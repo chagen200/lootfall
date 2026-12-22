@@ -14,6 +14,7 @@ var touch_damage := 8
 var touch_range := 24.0
 var touch_cd := 0.75
 var is_boss := false
+var stun_time := 0.0
 
 var _kb := Vector2.ZERO
 var _touch := 0.0
@@ -27,12 +28,15 @@ func _physics_process(delta: float) -> void:
     _kb = _kb.move_toward(Vector2.ZERO, 900.0 * delta)
     _touch = max(0.0, _touch - delta)
     _flash = max(0.0, _flash - delta)
+    stun_time = max(0.0, stun_time - delta)
     modulate = Color(2.4, 0.6, 0.6) if _flash > 0.0 else Color.WHITE
 
     if not is_instance_valid(_target):
         _target = _find_player()
-    velocity = chase_dir() * speed + _kb
-    _try_touch()
+    var push: Vector2 = chase_dir() * speed if stun_time <= 0.0 else Vector2.ZERO
+    velocity = push + _kb
+    if stun_time <= 0.0:
+        _try_touch()
     move_and_slide()
     queue_redraw()
 
@@ -56,6 +60,10 @@ func _try_touch() -> bool:
         _target.take_damage(touch_damage, global_position)
         return true
     return false
+
+## Stagger (Pocket Sand and friends): stand still, can't touch, keeps knockback.
+func stun(t: float) -> void:
+    stun_time = maxf(stun_time, t)
 
 func _find_player() -> Node:
     var ps := get_tree().get_nodes_in_group("player")

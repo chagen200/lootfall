@@ -1,9 +1,12 @@
 extends CharacterBody2D
 ## Arcade action hero: top-down 8-way move, mouse aim, a facing-arc attack that
 ## resolves against the "enemies" group, dash with i-frames, three weapon families.
-## Controls: WASD/arrows move, mouse aim, J or LMB attack, Shift dash.
+## Controls: WASD/arrows move, mouse aim, J or LMB attack, Shift dash,
+## F or RMB casts the class spell, C fires the race active.
 
 const Defs := preload("res://scripts/Defs.gd")
+const Spells := preload("res://scripts/Spells.gd")
+const CastScript := preload("res://scripts/Cast.gd")
 
 signal died
 signal health_changed(current: int, maximum: int)
@@ -54,6 +57,17 @@ var _flash := 0.0
 var _shake := 0.0
 var _cam: Camera2D
 
+# ---- active kit: Q casts the class spell, E fires the race active ----
+var spell_cd := 0.0
+var spell_cd_max := 1.0
+var race_cd := 0.0
+var race_cd_max := 1.0
+var buff_time := 0.0
+var _buff_dmg := 0.0
+var _buff_speed := 0.0
+var _cast_latch := false
+var _race_latch := false
+
 func _ready() -> void:
     add_to_group("player")
     _cam = Camera2D.new()
@@ -67,6 +81,14 @@ func _physics_process(delta: float) -> void:
     invuln = _iframes > 0.0
     _flash = max(0.0, _flash - delta)
     _shake = max(0.0, _shake - delta)
+    spell_cd = max(0.0, spell_cd - delta)
+    race_cd = max(0.0, race_cd - delta)
+    if buff_time > 0.0:
+        buff_time = max(0.0, buff_time - delta)
+        if buff_time == 0.0 and (_buff_dmg > 0.0 or _buff_speed > 0.0):
+            _buff_dmg = 0.0
+            _buff_speed = 0.0
+            _apply_ranks()
 
     if use_mouse_aim:
         var to_mouse := get_global_mouse_position() - global_position
@@ -94,6 +116,20 @@ func _physics_process(delta: float) -> void:
         dash()
     elif not dsh:
         _dash_latch = false
+
+    var cst := Input.is_physical_key_pressed(KEY_F) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+    if cst and not _cast_latch:
+        _cast_latch = true
+        cast_class_spell()
+    elif not cst:
+        _cast_latch = false
+
+    var rct := Input.is_physical_key_pressed(KEY_C)
+    if rct and not _race_latch:
+        _race_latch = true
+        cast_race_active()
+    elif not rct:
+        _race_latch = false
 
     if _dash_time > 0.0:
         _dash_time = max(0.0, _dash_time - delta)
@@ -150,6 +186,48 @@ func dash() -> bool:
     invuln = _iframes > 0.0
     _dash_dir = facing
     return true
+
+# ---- active kit -------------------------------------------------------
+## Name shown on the HUD for the Q slot.
+func class_spell_name() -> String:
+    return String(Spells.class_cast(class_id, class_rank).get("name", "-"))
+
+## Name shown on the HUD for the E slot.
+func race_active_name() -> String:
+    return String(Spells.race_cast(race_id, race_rank).get("name", "-"))
+
+## F / right mouse: cast the class signature spell along the aim direction.
+func cast_class_spell() -> bool:
+    if spell_cd > 0.0 or health <= 0:
+        return false
+    var d := Spells.class_cast(class_id, class_rank)
+    spell_cd_max = float(d["cd"])
+    spell_cd = spell_cd_max
+    var c := CastScript.new()
+    c.launch(get_parent(), self, d, facing)
+    return true
+
+## C: fire the race active. Heals/buffs/blinks land on us, novas on the room.
+func cast_race_active() -> bool:
+    if race_cd > 0.0 or health <= 0:
+        return false
+    var d := Spells.race_cast(race_id, race_rank)
+    race_cd_max = float(d["cd"])
+    race_cd = race_cd_max
+    var c := CastScript.new()
+    c.launch(get_parent(), self, d, facing)
+    return true
+
+func give_iframes(t: float) -> void:
+    _iframes = maxf(_iframes, t)
+    invuln = _iframes > 0.0
+
+## Overclock and friends: timed multipliers that ride on top of ranks + gear.
+func add_buff(dmg_bonus: float, speed_bonus: float, time: float) -> void:
+    _buff_dmg = dmg_bonus
+    _buff_speed = speed_bonus
+    buff_time = time
+    _apply_ranks()
 
 ## Catfolk Nine Lives: get back up once per run at a fraction of max HP.
 func revive(frac: float) -> void:
@@ -215,6 +293,10 @@ func _apply_ranks() -> void:
         apply_stat_bundle(it.get("per", {}), 1.0)
         if it.has("family"):
             weapon_family = String(it["family"])
+    if _buff_dmg > 0.0:
+        dmg_mult *= 1.0 + _buff_dmg
+    if _buff_speed > 0.0:
+        speed *= 1.0 + _buff_speed
     health = clampi(health + maxi(0, max_health - old_max), 1, max_health)
     health_changed.emit(health, max_health)
 

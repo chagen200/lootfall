@@ -15,6 +15,7 @@ const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
 const Quests := preload("res://scripts/Quests.gd")
+const Spells := preload("res://scripts/Spells.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -842,6 +843,56 @@ func _selftest() -> void:
     GameState.accept_bounty(ab)
     GameState.abandon_bounty(String(ab["id"]))
     _check("abandoning frees the pocket (%d left)" % GameState.bounties.size(), GameState.bounties.is_empty())
+    # --- active kit: class spell on Q, race active on E, both rank-scaled ---
+    _check("spell book covers %d classes + %d race actives" % [Spells.class_ids().size(), Spells.race_ids().size()],
+        Spells.class_ids().size() == 5 and Spells.race_ids().size() == 6)
+    var hex1: Dictionary = Spells.class_cast("hexer", 1)
+    var hex5: Dictionary = Spells.class_cast("hexer", 5)
+    _check("Void Lance rank 5 is stronger and faster (%.0f dmg/%.2fs vs %.0f dmg/%.2fs)" % [float(hex5["dmg"]), float(hex5["cd"]), float(hex1["dmg"]), float(hex1["cd"])],
+        float(hex5["dmg"]) > float(hex1["dmg"]) and float(hex5["cd"]) < float(hex1["cd"]))
+    var caster := PLAYER_SCRIPT.new()
+    add_child(caster)
+    caster.class_id = "warden"
+    caster.race_id = "goblin"
+    caster.facing = Vector2.RIGHT
+    var mob := ENEMY_SCRIPT.new()
+    add_child(mob)
+    mob.max_health = 200
+    mob.health = 200
+    mob.global_position = caster.global_position + Vector2(40, 0)
+    var mh0: int = mob.health
+    var q0: bool = caster.cast_class_spell()
+    _check("F lands Bulwark Slam on a mob 40px away (%d -> %d hp)" % [mh0, mob.health],
+        q0 and mob.health < mh0)
+    _check("cooldown blocks a second cast (%.1fs left)" % caster.spell_cd,
+        not caster.cast_class_spell() and caster.spell_cd > 0.0)
+    var mh1: int = mob.health
+    var e0: bool = caster.cast_race_active()
+    _check("C throws Pocket Sand: %d -> %d hp, stunned %.1fs" % [mh1, mob.health, mob.stun_time],
+        e0 and mob.health < mh1 and mob.stun_time > 0.0)
+    caster.race_id = "human"
+    caster.race_cd = 0.0
+    caster.health = 10
+    caster.cast_race_active()
+    _check("Second Wind heals 35%% of max (10 -> %d of %d)" % [caster.health, caster.max_health],
+        caster.health == 10 + int(round(float(caster.max_health) * 0.35)))
+    caster.snapshot_base()
+    var base_dmg: float = caster.dmg_mult
+    caster.race_id = "automaton"
+    caster.race_cd = 0.0
+    caster.cast_race_active()
+    _check("Overclock buffs damage x%.2f for %.1fs" % [caster.dmg_mult, caster.buff_time],
+        caster.buff_time > 4.0 and caster.dmg_mult > base_dmg)
+    caster.buff_time = 0.0
+    caster._buff_dmg = 0.0
+    caster._buff_speed = 0.0
+    caster._apply_ranks()
+    _check("buff expiry re-derives clean stats (dmg x%.2f)" % caster.dmg_mult,
+        is_equal_approx(caster.dmg_mult, base_dmg))
+    _check("HUD has names for both slots (%s / %s)" % [caster.class_spell_name(), caster.race_active_name()],
+        caster.class_spell_name() != "-" and caster.race_active_name() != "-")
+    mob.queue_free()
+    caster.queue_free()
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")

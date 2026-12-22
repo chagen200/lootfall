@@ -21,6 +21,8 @@ var _boss_bg: ColorRect
 var _boss_fill: ColorRect
 var _boss_name: Label
 var _msg: Label
+var _q: Label
+var _e: Label
 var _msg_t := 0.0
 
 func _ready() -> void:
@@ -72,6 +74,18 @@ func _ready() -> void:
     _boss_name.text = "THE GATEKEEPER"
     _boss_name.visible = false
     add_child(_boss_name)
+
+    _q = Label.new()
+    _q.position = Vector2(16, 134)
+    _q.add_theme_font_size_override("font_size", 16)
+    _q.text = ""
+    add_child(_q)
+
+    _e = Label.new()
+    _e.position = Vector2(16, 156)
+    _e.add_theme_font_size_override("font_size", 16)
+    _e.text = ""
+    add_child(_e)
 
     _msg = Label.new()
     _msg.position = Vector2(0, 300)
@@ -134,6 +148,18 @@ func _process(delta: float) -> void:
         _boss_name.visible = live_boss
         if live_boss and boss.max_health > 0:
             _boss_fill.size.x = 376.0 * clampf(float(boss.health) / float(boss.max_health), 0.0, 1.0)
+
+    if _q and player and is_instance_valid(player) and player.has_method("class_spell_name"):
+        var q_txt := "[F] " + String(player.class_spell_name())
+        if player.spell_cd > 0.0:
+            q_txt += "  %.1fs" % player.spell_cd
+        _q.text = q_txt
+        _q.add_theme_color_override("font_color", Color(0.55, 0.7, 1.0) if player.spell_cd <= 0.0 else Color(0.42, 0.44, 0.52))
+        var e_txt := "[C] " + String(player.race_active_name())
+        if player.race_cd > 0.0:
+            e_txt += "  %.1fs" % player.race_cd
+        _e.text = e_txt
+        _e.add_theme_color_override("font_color", Color(0.95, 0.7, 0.45) if player.race_cd <= 0.0 else Color(0.42, 0.44, 0.52))
 
     if player and is_instance_valid(player):
         var frac := 0.0
