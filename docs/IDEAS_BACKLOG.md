@@ -1,4 +1,4 @@
-# SPOILSPORT — IDEAS BACKLOG
+# LOOTFALL — IDEAS BACKLOG
 > Parked, not scheduled. Nothing here blocks the vertical slice. Capture-and-forget so ideas aren't lost and don't yank the build sideways.
 
 ## Parked by Chase (2026-12-21)

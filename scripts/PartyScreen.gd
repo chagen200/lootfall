@@ -121,7 +121,7 @@ func _refresh() -> void:
 		"host":
 			var with_me: int = maxi(peers - 1, g._remotes.size())
 			_head.text = "HOSTING - %d crawler%s down here with you - port %d" % [with_me, "" if with_me == 1 else "s", Net.PORT]
-			_host_ip.text = "friends launch:  the-descent.exe --join=%s" % _local_ip()
+			_host_ip.text = "friends launch:  lootfall.exe --join=%s" % _local_ip()
 			_foot.text = "The floor is yours: you spawn the monsters, you own their health, kills pay the whole party."
 		"client":
 			var st := "connected" if Net.connected else "dialing / dropped (%s)" % Net.last_error
@@ -130,7 +130,7 @@ func _refresh() -> void:
 			_foot.text = "P close     attacks and hits travel to the host; your look is what everyone else sees."
 		_:
 			_head.text = "SOLO - nobody down here but you and the dark"
-			_host_ip.text = "to host:  the-descent.exe --host      to join:  the-descent.exe --join=<host ip>"
+			_host_ip.text = "to host:  lootfall.exe --host      to join:  lootfall.exe --join=<host ip>"
 			_foot.text = "Up to 4 crawlers. Gatekeeper kills pay everyone still standing in the party."
 
 	# roster: you first

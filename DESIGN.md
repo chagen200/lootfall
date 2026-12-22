@@ -1,5 +1,5 @@
-# SPOILSPORT — working title
-*(placeholder name; DCC-inspired roguelite crawl, ORIGINAL IP — no Dungeon Crawler Carl branding, ever, anywhere)*
+# LOOTFALL
+*(name locked 2026-12-22 — Steam search clear; DCC-inspired roguelite crawl, ORIGINAL IP — no Dungeon Crawler Carl branding, ever, anywhere)*
 
 **One-liner:** A comedic roguelite dungeon crawl. You and a personality-forward companion descend a 10-floor mega-dungeon against a per-floor clock. Every run you come back a little tougher; every floor the dungeon comes back a little bigger. Outlandish achievements are the real loot.
 
@@ -150,7 +150,7 @@ replicating, each with race/class, floor, and a colour-coded health bar. The fou
 chair is drawn as **open slot — a friend can join here** so a co-op cap of four reads
 as capacity instead of an empty panel.
 
-It also prints the invite line (`the-descent.exe --join=<tailnet ip>`), preferring a
+It also prints the invite line (`lootfall.exe --join=<tailnet ip>`), preferring a
 `100.x` Tailscale address so a friend can join from outside the house, falling back to
 LAN `192.168./10./172.`, never `127.0.0.1`.
 

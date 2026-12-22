@@ -55,7 +55,7 @@ func _ready() -> void:
     var title := Label.new()
     title.position = Vector2(COL_L, 58)
     title.size = Vector2(540, 64)
-    title.text = "SPOILSPORT"
+    title.text = "LOOTFALL"
     title.add_theme_font_size_override("font_size", 52)
     title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
     root.add_child(title)
@@ -359,7 +359,7 @@ func _refresh_coop() -> void:
         var ip: String = Net.local_ip()
         _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\nparty of 4 max; you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip"]
     elif String(g._net_join) != "":
-        _coop.text = "JOINING %s:%d on descend" % [String(g._net_join), Net.PORT]
+        _coop.text = "JOINING %s:%d on lootfall" % [String(g._net_join), Net.PORT]
     else:
         _coop.text = "solo run. press HOST to run the floor for up to 3 friends"
 

@@ -4,7 +4,7 @@
 Scans gallery/shots/*.png and writes a self-contained gallery/index.html.
 Captions live here so a shot can never ship without words.
 
-Usage:  py -3 scripts/dev/descent_gallery.py
+Usage:  py -3 scripts/dev/gallery_gen.py
 """
 from __future__ import annotations
 

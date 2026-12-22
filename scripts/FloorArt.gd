@@ -1,5 +1,5 @@
 extends Node2D
-## Procedural "set dressing" for a SPOILSPORT floor: stone tiles, cracks, rubble and
+## Procedural "set dressing" for a LOOTFALL floor: stone tiles, cracks, rubble and
 ## chunky wall blocks with a top face, a highlight and a cast shadow. No art assets.
 ## Every mark is hashed off the tile index, so the same floor always looks the same
 ## and a reshuffled floor only costs one _draw().
