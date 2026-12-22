@@ -129,6 +129,12 @@ static func resolve(look: Dictionary) -> Dictionary:
 static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2) -> void:
 	var c: Dictionary = resolve(look)
 	var side: Vector2 = facing.orthogonal()
+	# ground cue: a soft shadow plus a thin footing ring so the hero never gets lost
+	if s >= 0.9:
+		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
+		ci.draw_circle(Vector2.ZERO, 12.4 * s, Color(0.0, 0.0, 0.0, 0.34))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		ci.draw_arc(at, 15.2 * s, 0.0, TAU, 36, Color(0.45, 0.85, 1.0, 0.42), 1.6)
 	# cloak: an ellipse of cloth trailing behind the shoulders
 	var back: Vector2 = at - facing * 2.6 * s
 	ci.draw_set_transform(back, 0.0, Vector2(1.0, 1.25))

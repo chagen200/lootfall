@@ -2087,6 +2087,11 @@ func _selftest() -> void:
         _check("the gate ring seals with the exit", rd.gate_open == false)
         rd.queue_free()
 
+    # --- The hero reads as an individual, not a dot: full look keys + ground cue ---
+    var hero_look: Dictionary = {"race": "elf", "class_id": "hook"}
+    var pal: Dictionary = LooksData.resolve(hero_look)
+    _check("a hero look resolves to a full palette", pal.has("cloak") and pal.has("body") and pal.has("accent") and pal.has("glow"))
+
     # --- The bestiary: three silhouettes, one easy threat model ---
     var wretch = ENEMY_SCRIPT.new()
     add_child(wretch)

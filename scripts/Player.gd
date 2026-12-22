@@ -365,5 +365,5 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
         died.emit()
 
 func _draw() -> void:
-    Looks.draw_hero(self, Vector2.ZERO, 1.0, look, facing)
+    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing)
 
