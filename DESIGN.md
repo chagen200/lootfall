@@ -11,6 +11,7 @@
 
 ## 1. Core loop (locked from Chase's spec)
 - **10-floor descent.** Reaching Floor 10 = the campaign win.
+- **Floor count is 10 — deliberately (Chase, 2026-12-21).** Ten is the campaign, full stop. Shipping **18 would be a straight rip-off** of the DCC number, so we don't. **Prestige floors** — an endless / NG+ ladder *past* Floor 10, deeper and harder, bragging-rights only — are a strong **post-launch** addition, framed as our own thing (banner content), never the marketing hook.
 - **Per-floor timer: 20–30 min** (the "collapse clock"). Timer is the design engine — it forces decisions and makes every second a resource.
 - **Floors grow with depth.** Floor 1 is a tutorial-sized taste; Floor 10 is a sprawl.
 - **Outlandish achievements.** Named, snarky, collectible. NOT a side menu — a core system.
@@ -68,6 +69,7 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - Runs short enough that a bad one costs 20 min, not an evening.
 - The **comedy and the companion** carry the tone — tone is the product.
 - First 20 minutes must feel AAA and be fun before any breadth.
+- **Difficulty is a gradient by ROLE, not a dial (Chase, 2026-12-21).** **Base mobs are easy on purpose** — a relaxing, mow-them-down grind you clear on reflex alone, so the crawl feels good even when you're just farming. The *only* real threats are **elites, floor bosses, and other players.** Trash never suddenly spikes; danger has a face you can see coming. Easy to learn, sharp exactly where it counts.
 
 ## 8. Art & pipeline (all local)
 - **2D top-down**, one unified look, sprites generated on-machine:
@@ -79,6 +81,7 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 
 ## 9. OPEN FORKS (decide before deep build)
 1. **Combat model + perspective — DECIDED (Chase, 2026-12-21): (A) Top-down action, arcade co-op.** Reference is **couch-co-op TMNT / X-Men arcade** — four players, explosive readable combat, drop-in energy — crossed with Hades' reflex punch. Rejected: (B) isometric tactical, (C) turn-based/card. **Loadout families: guns + swords + magic** (Chase's call) — three weapon families to mix, distinct verbs, not stat skins.
+   - **Isometric re-check (Chase asked again, 2026-12-21) — stays top-down.** Chase's own references answer it: *Hades* and *TMNT: Splintered Fate* are **both top-down 3/4 arcade action** (Splintered Fate is co-op Hades with a TMNT skin). True isometric (Diablo / Grim Dawn) reads more 'loot-MMO', but it fights every goal here: reflex brawling, 4-player screen readability, and PvP aiming — a sword arc or gun line goes mushy when projected onto a fixed iso plane — and it roughly doubles art cost (iso-projected sprites + iso tiles). **Decision: arcade top-down is the model.** If the grind later wants the premium look, iso becomes an optional **camera-view skin over the same sim** — never a rebuild.
 2. Engine: **Godot 4** (chosen — free, solo-fast, exports everywhere).
 3. Mascot/companion identity. **Tone DECIDED (Chase, 2026-12-21): R-rated by default, with a content toggle** — a **"Clean / Family mode"** switch that mutes profanity and tones down gore so younger players can join the same build. Implementation rule: author *every* companion/narrator line as a **tagged pair** (R variant + clean variant) so the toggle is a data flag, never a rewrite. Companion identity itself still open.
 4. **Netcode authority** (only matters once we go networked): server-authoritative vs peer-host. Recommend a host-authoritative model on Godot's built-in **ENet high-level multiplayer** for co-op; decide before any networked build starts.
@@ -86,7 +89,10 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 ## 10. Status
 - [x] Combat fork decided — **top-down arcade action co-op; guns/swords/magic loadouts** (2026-12-21)
 - [x] Godot project scaffolded (spine: timed floor loop + achievement system + meta save) — **Godot 4.8 staged, self-test green**
+- [x] Isometric re-checked → stays **arcade top-down**, iso deferred to an optional view skin (2026-12-21)
+- [x] Difficulty gradient locked (easy trash; elites/bosses/players are the only threats) + **The Pact** (temp co-op for bosses = bonus XP/loot) (2026-12-21)
 - [ ] First-floor vertical slice playable
+- [x] Floor count pinned at **10**; 18 demoted to post-launch **prestige floors** (not a DCC copy) (2026-12-21)
 - [ ] ~40 achievements written
 
 ## 11. Multiplayer & the extraction loop (Chase's pivot — 2026-12-21)
@@ -102,6 +108,14 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - This is the **Tarkov/CoD tension** grafted onto the collapse clock: the clock pushes you *down*, the loot pulls you *out*. Every floor boundary is a real decision, not a walk.
 - **Deeper = richer (Chase's rule).** Every floor you survive adds to what you can haul out — extraction value scales with depth (F9 spoils dwarf F2's). This gradient is what makes "one more floor" irresistible and the bail-or-descend call genuinely agonizing.
 - **The "MMO" spine:** the persistent stash + long-term power budget *is* the MMO layer — a hub you return to between crawls, not a separate mode. Optional later: open social hub, trading, seasonal ladders.
+- **PvEvP, three factions (Chase, 2026-12-21).** It's not just PvP — the *environment* is the third faction and it kills for free: the collapse clock kills the slow, the boss kills the under-geared, greed kills the pacted. Design enemy AI and the clock as *forces that punish bad players*, not just obstacles.
+
+**The Pact — friend-or-foe on a timer (Chase, 2026-12-21).** The best tension in a PvEvP crawl isn't the fight, it's the *doorway*: do you need a second pair of hands for the boss — and do you trust them the second it drops?
+- Near another crawler you can form a **temporary Pact** — friendly-fire off, shared boss health bar, shared kill credit.
+- **A shared boss kill pays bonus XP and splits the loot** — teaming is genuinely rewarding, not bait.
+- The Pact **expires the instant the boss dies** (or if either player breaks range) — then the loot is contested and the collapse clock decides the rest. *One rule, infinite emergent drama.*
+- Opt-in only, never forced: solo players and hostile players keep the pure free-for-all.
+- Achievement hook: **extract while still pacted** for a rare 'partners in crime' unlock.
 
 **Build order (do NOT invert this):**
 1. **Solo/co-op-capable vertical slice FIRST** — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
