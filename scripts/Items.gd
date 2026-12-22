@@ -19,6 +19,12 @@ const ITEMS := {
         "family": "magic", "per": {"magic": 0.18}, "blurb": "+18% magic damage"},
     "void_lens": {"name": "Void Lens", "slot": "weapon", "tier": 3, "price": 420,
         "family": "magic", "per": {"magic": 0.42, "cd": -0.05}, "blurb": "+42% magic, -5% cooldown"},
+    "toothpicker": {"name": "Toothpicker", "slot": "weapon", "tier": 2, "price": 265,
+        "family": "gun", "per": {"gun": 0.34, "cd": -0.03}, "blurb": "+34% gun, -3% cooldown"},
+    "grave_morse": {"name": "Grave Morse", "slot": "weapon", "tier": 3, "price": 440,
+        "family": "magic", "per": {"magic": 0.45, "cd": -0.06}, "blurb": "+45% magic, -6% cooldown"},
+    "world_breaker": {"name": "World Breaker", "slot": "weapon", "tier": 3, "price": 470,
+        "family": "sword", "per": {"sword": 0.48, "dmg": 0.05}, "blurb": "+48% sword, +5% all damage"},
     # ---- armor
     "padded_vest": {"name": "Padded Vest", "slot": "armor", "tier": 1, "price": 50,
         "per": {"hp": 20, "taken": -0.05}, "blurb": "+20 HP, -5% damage taken"},
@@ -26,6 +32,10 @@ const ITEMS := {
         "per": {"hp": 45, "taken": -0.12}, "blurb": "+45 HP, -12% damage taken"},
     "spiked_plate": {"name": "Spiked Plate", "slot": "armor", "tier": 2, "price": 240,
         "per": {"hp": 30, "taken": -0.06, "sword": 0.10}, "blurb": "+30 HP, -6% taken, +10% sword"},
+    "jinx_plate": {"name": "Jinx Plate", "slot": "armor", "tier": 2, "price": 250,
+        "per": {"hp": 30, "taken": -0.07, "magic": 0.10}, "blurb": "+30 HP, -7% taken, +10% magic"},
+    "void_aegis": {"name": "Void Aegis", "slot": "armor", "tier": 3, "price": 430,
+        "per": {"hp": 70, "taken": -0.18}, "blurb": "+70 HP, -18% damage taken"},
     # ---- trinkets
     "lucky_coin": {"name": "Lucky Coin", "slot": "trinket", "tier": 1, "price": 70,
         "per": {"gold": 0.25}, "blurb": "+25% gold found"},
@@ -39,6 +49,12 @@ const ITEMS := {
         "per": {"hp": 25, "dmg": 0.08}, "blurb": "+25 HP, +8% damage"},
     "executioner_sigil": {"name": "Executioner Sigil", "slot": "trinket", "tier": 3, "price": 380,
         "per": {"dmg": 0.18}, "blurb": "+18% all damage"},
+    "hair_trigger": {"name": "Hair Trigger", "slot": "trinket", "tier": 1, "price": 110,
+        "per": {"speed": 26.0, "cd": -0.04}, "blurb": "+26 speed, -4% cooldown"},
+    "graves_lantern": {"name": "Grave Lantern", "slot": "trinket", "tier": 2, "price": 235,
+        "per": {"burst": 14.0, "heal_on_kill": 1}, "blurb": "+14 burst damage, +1 HP per kill"},
+    "midas_core": {"name": "Midas Core", "slot": "trinket", "tier": 3, "price": 400,
+        "per": {"gold": 0.50}, "blurb": "+50% gold found"},
 }
 
 static func ids() -> Array:
