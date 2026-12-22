@@ -26,6 +26,8 @@ var _e: Label
 var _party: Label
 var _msg_t := 0.0
 var radar: Control = null
+var _gate: Label = null
+var _gate_t := 0.0
 
 func _ready() -> void:
     _lbl = Label.new()
@@ -104,12 +106,32 @@ func _ready() -> void:
     _msg.text = ""
     add_child(_msg)
 
+    _gate = Label.new()
+    _gate.position = Vector2(0, 232)
+    _gate.size = Vector2(1280, 26)
+    _gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _gate.add_theme_font_size_override("font_size", 18)
+    _gate.add_theme_color_override("font_color", Color(0.62, 0.9, 0.72))
+    _gate.text = ""
+    add_child(_gate)
+
     var radar_script := load("res://scripts/Radar.gd")
     if radar_script != null:
         radar = radar_script.new()
         radar.name = "Radar"
         radar.position = Vector2(1280 - 184, 720 - 184)
         add_child(radar)
+
+## The crossroads: once the floor is open, both doors and both stakes, always visible.
+func show_gate(bank: int, next_floor: int, mult: float) -> void:
+    if _gate == null:
+        return
+    _gate.text = "E  BANK %dg      |      Q  DESCEND to floor %d  (deeper loot x%.2f)" % [bank, next_floor, mult]
+    _gate.modulate.a = 0.72 + 0.28 * absf(sin(_gate_t * 2.0))
+
+func hide_gate() -> void:
+    if _gate != null:
+        _gate.text = ""
 
 func show_message(text: String, seconds: float = 2.5) -> void:
     if _msg == null:
@@ -126,6 +148,7 @@ func _process(delta: float) -> void:
     if _lbl == null:
         return
     _msg_t = max(0.0, _msg_t - delta)
+    _gate_t += delta
     if _msg and _msg_t <= 0.0:
         _msg.text = ""
 

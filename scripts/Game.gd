@@ -79,6 +79,8 @@ func _ready() -> void:
         var s := String(a)
         if s == "--kick":
             _want_kick = true
+        elif s == "--gate":
+            _want_gate = true
         elif s.begins_with("--shot="):
             _shot_path = s.substr(7)
         elif s == "--shop":
@@ -331,6 +333,12 @@ func _build_scene() -> void:
     _spawn_wave(4)
 
 func _capture_after(sec: float) -> void:
+    if _want_gate and is_instance_valid(fm):
+        fm.boss_defeated = true
+        if carried <= 0:
+            carried = 120
+            if hud != null:
+                hud.carried = carried
     await get_tree().create_timer(sec).timeout
     if _want_kick:
         var pp: Node2D = get_tree().get_first_node_in_group("player")
@@ -390,7 +398,12 @@ func _process(delta: float) -> void:
             Sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
         _lvl_seen = GameState.level()
     if hud != null and hud.radar != null and is_instance_valid(fm):
-        hud.radar.gate_open = fm.exit_open()
+        var open_now: bool = fm.exit_open() and not _dead
+        hud.radar.gate_open = open_now
+        if open_now:
+            hud.show_gate(carried, int(fm.floor_num) + 1, float(int(fm.floor_num) + 1) / float(maxi(1, int(fm.floor_num))))
+        else:
+            hud.hide_gate()
     if _sfx_dump != "":
         var dir := _sfx_dump
         _sfx_dump = ""
@@ -575,6 +588,7 @@ var _ticker = null
 var _muster = null
 var _lvl_seen := 0
 var _want_kick := false
+var _want_gate := false
 var _sfx_dump := ""
 var _sound_applied := false
 var _want_muster := false
@@ -707,7 +721,7 @@ func _on_boss_died(b: Node) -> void:
     if is_instance_valid(hud):
         hud.boss = null
         hud.kills = kills
-        hud.show_message("EXIT OPEN - press E to descend", 5.0)
+        hud.show_message("EXIT OPEN - E banks it, Q goes deeper", 5.0)
     if is_instance_valid(fm):
         fm.boss_defeated = true
     if Net.is_host() and is_instance_valid(fm):
@@ -989,7 +1003,7 @@ func _on_party_boss_down(fnum: int, xp: int, gold: int) -> void:
     if is_instance_valid(hud):
         hud.boss = null
         hud.carried = carried
-        hud.show_message("PARTY KILL - the Gatekeeper is down. +%d xp, +%dg, EXIT OPEN (E)" % [xp, gold], 5.0)
+        hud.show_message("PARTY KILL - the Gatekeeper is down. +%d xp, +%dg, EXIT OPEN (E banks, Q descends)" % [xp, gold], 5.0)
     Achievements.unlock("boss_hunter")
 
 func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
@@ -2040,6 +2054,18 @@ func _selftest() -> void:
         rd.gate_open = false
         _check("the gate ring seals with the exit", rd.gate_open == false)
         rd.queue_free()
+
+    # --- The crossroads: both doors, both stakes ---
+    var htest = HUD_SCRIPT.new()
+    add_child(htest)
+    htest.show_gate(120, 4, 1.33)
+    var gtxt: String = htest._gate.text if htest._gate != null else ""
+    _check("the gate bar offers the bank (%s)" % gtxt, gtxt.find("BANK 120g") >= 0)
+    _check("the gate bar offers the descent", gtxt.find("DESCEND") >= 0 and gtxt.find("floor 4") >= 0)
+    _check("the gate bar states the depth payoff", gtxt.find("x1.33") >= 0)
+    htest.hide_gate()
+    _check("the gate bar clears on descent", htest._gate.text == "")
+    htest.queue_free()
 
     # --- The door: co-op without a command line ---
     Net.mode = "solo"
