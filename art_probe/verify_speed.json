@@ -1,0 +1,8 @@
+{
+ "load_s": 14.43,
+ "cold_first_batch4_16s": 3.996,
+ "same_caption_new_seed_batch4_16s": 2.494,
+ "same_caption_batch1_16s": 1.307,
+ "new_caption_batch4_16s": 2.593,
+ "new_caption_batch8_16s": 5.392
+}

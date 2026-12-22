@@ -189,7 +189,10 @@ Ordered by value per hour spent:
 - `art_probe/cultist_angles_norm.png` — the four normalised frames as one sheet.
 - `art_probe/mirror_test.png` — generated left frame beside its horizontal flip.
 
-## Throughput on the 3060 (measured 2026-12-22, direct `Pipeline` calls)
+## Throughput on the 3060 — first pass, THRASH-CONTAMINATED (kept for the record)
+
+> These numbers were taken while ComfyUI still held ~6.7 GB, so WDDM spilled and every draw
+> ran 10–20x slow. Trust the *Corrected* section at the bottom of this file instead.
 
 Run with `comfyui-env312` python (the 3.14 `comfyui-env` is missing `typing_extensions`
 and cannot import torch). ComfyUI's models were unloaded via `POST /free` first.
@@ -212,3 +215,37 @@ ComfyUI, and was killed. Re-run it with ComfyUI stopped before trusting low-step
 Never start a second CUDA process while ComfyUI is holding RD Flow's ~11 GB on a 12 GB
 card. `POST /free {"unload_models":true,"free_memory":true}` first, verify with
 `nvidia-smi --query-gpu=memory.used`, and only then run anything else on the GPU.
+
+## Throughput on the 3060 — CORRECTED, clean card (2026-12-22)
+
+ComfyUI's processes (`python main.py` under `comfyui-env312`, plus its launcher) killed first:
+`memory.used` 7.1 GB -> 460 MB. Same env, direct `Pipeline` calls, 64x64, 16 steps.
+
+| stage | wall time |
+|---|---|
+| `Pipeline.load()` (weights already in OS page cache) | 14.4 s |
+| 4 images, new caption, 16 steps (cold) | 4.0 s |
+| 4 images, same caption, new seed, 16 steps | 2.5 s (~0.62 s/img) |
+| 1 image, same caption, 16 steps | 1.3 s |
+| 4 images, new caption, 16 steps | 2.6 s |
+| 8 images, same caption, 16 steps | 5.4 s (~0.67 s/img) |
+
+The draw model is 271M params / 542 MB; the 6.8 GB is the prompt reader. On a card that is not
+already full, a caption costs ~1–1.5 s and each image ~0.6 s. A whole 4-angle enemy set is a
+two-second job, not a two-minute one.
+
+### Step ladder (same seed, 4 samples per row, `art_probe/step_ladder.png`)
+
+- **2 steps** — broken. Dark blobs, no outline, malformed limbs, occasional silhouette mess. Unusable.
+- **4 steps** — already ships. Clean outline, red eyes, bow and loincloth read correctly, shadow present.
+- **8 steps** — the sweet spot. Ribcage and leather wrap resolved, no visible smear.
+- **16 steps** — a marginal polish over 8, not worth 2x the time for bulk sheets.
+
+Default to **8 steps for production**, drop to 4 only for cheap pose/angle exploration.
+
+### License note (matters if the sprites ever ship)
+
+RD Flow 64's weights are free for **non-commercial** use only, and a product may not embed the model
+or call it at runtime. But section 5 is explicit: the **outputs are ours**, and pre-generating images and
+shipping them as game assets is allowed. So local generation -> committed PNGs is clean; a shipped
+game that generates sprites live would not be.

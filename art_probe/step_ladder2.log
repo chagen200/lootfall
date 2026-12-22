@@ -1,0 +1,11 @@
+W1222 11:45:31.501000 7568 torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1535.88it/s]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1053.90it/s]
+load 37.4s
+warm done 41.1s
+steps= 2    1.86s  (0.47s per image)
+steps= 4    0.67s  (0.17s per image)
+steps= 8    1.37s  (0.34s per image)
+steps=16    2.62s  (0.66s per image)
+timings {"2": 1.86, "4": 0.67, "8": 1.37, "16": 2.62}
+DONE
