@@ -10,6 +10,7 @@ var facing := Vector2.RIGHT
 var hp := 100
 var max_hp := 100
 var tag := ""
+var last_state: Dictionary = {}   # last wire snapshot, for panels that read it
 var target := Vector2.ZERO
 var alpha := 1.0
 
@@ -28,6 +29,7 @@ func apply(state: Dictionary) -> void:
 	hp = int(state.get("hp", 100))
 	max_hp = maxi(1, int(state.get("mhp", 100)))
 	tag = String(state.get("name", "crawler"))
+	last_state = state
 	alpha = 1.0 if hp > 0 else 0.35
 	queue_redraw()
 

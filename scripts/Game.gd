@@ -105,6 +105,8 @@ func _ready() -> void:
                 GameState.look = _dev_look
         elif s == "--party-demo":
             _party_demo = true
+        elif s == "--muster":
+            _want_muster = true
         elif s == "--host":
             _net_host = true
         elif s.begins_with("--join="):
@@ -319,6 +321,8 @@ func _build_scene() -> void:
         _spawn_party_demo()
     else:
         _start_net()
+    if _want_muster:
+        _open_muster()
 
     _spawn_wave(4)
 
@@ -533,6 +537,8 @@ func _rank_line() -> String:
 ## The achievement sheet. Pauses the floor like the shop does, and unlike the
 ## shop it can be opened after you die so you can read what you just earned.
 var _ticker = null
+var _muster = null
+var _want_muster := false
 
 func _open_ticker() -> void:
     if is_instance_valid(_ticker):
@@ -719,6 +725,18 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_shop()
     elif k == KEY_T:
         _open_ticker()
+    elif k == KEY_P:
+        _open_muster()
+
+func _open_muster() -> void:
+    if is_instance_valid(_muster):
+        _muster.queue_free()
+        _muster = null
+        return
+    _muster = preload("res://scripts/PartyScreen.gd").new()
+    _muster.name = "Muster"
+    add_child(_muster)
+    _muster.closed.connect(func(): _muster = null)
 
 func _try_descend() -> void:
     if not is_instance_valid(fm) or not fm.exit_open():
@@ -1862,6 +1880,22 @@ func _selftest() -> void:
     Net.mode = "solo"
     carried = gold0
     GameState.reset()
+
+    # --- The Muster: the party sheet ---
+    Net.mode = "solo"
+    _open_muster()
+    _check("P opens THE MUSTER as a layer-27 sheet", _muster != null and _muster.layer == 27 and _muster.get_parent() == self)
+    _check("the sheet hangs 4 chairs (one per crawler)", _muster._rows.size() == 4)
+    var m0: String = String((_muster._rows[0]["name"] as Label).text)
+    _check("row 1 is me, labelled as such ('%s')" % m0, m0.contains("you"))
+    _check("solo reads as solo, not a fake party ('%s')" % String(_muster._head.text), String(_muster._head.text).begins_with("SOLO"))
+    _check("empty chairs say 'open slot' (%s)" % String((_muster._rows[3]["name"] as Label).text),
+        String((_muster._rows[3]["name"] as Label).text) == "open slot")
+    var ip: String = _muster._local_ip()
+    _check("invite line finds a real address to hand out (%s)" % ip, ip.contains(".") and ip != "")
+    _muster._close()
+    _check("closing the sheet frees it", _muster == null or not is_instance_valid(_muster))
+    _muster = null
 
     GameState.reset()
     GameState.save_game()

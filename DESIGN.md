@@ -141,3 +141,22 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 ## The Look - cosmetics (built 2026-12-21)
 
 Four slots - **body, cloak, accent (eyes/sigils), weapon glow** - eight colours each, cycled with A/D on the intake sheet (C). Every choice is pure paint: `scripts/Looks.gd` holds the palettes and one shared painter, `draw_hero()`, that both the live player and the preview call, so the sheet cannot lie about what you get. Cosmetics never pay for power; the shop hangs on that rule. The sheet also shows the hero at 1:1 on a tile grid so nobody mistakes the blown-up preview for in-world size.
+
+## The Muster (P)
+
+The party sheet. Press **P** anywhere in a run and a layer-27 overlay lists every crawler
+down here with you: row one is you, the rest are the remote heroes the wire is
+replicating, each with race/class, floor, and a colour-coded health bar. The fourth
+chair is drawn as **open slot — a friend can join here** so a co-op cap of four reads
+as capacity instead of an empty panel.
+
+It also prints the invite line (`the-descent.exe --join=<tailnet ip>`), preferring a
+`100.x` Tailscale address so a friend can join from outside the house, falling back to
+LAN `192.168./10./172.`, never `127.0.0.1`.
+
+**Read-only by design.** The host is authoritative in netcode; this sheet draws what the
+wire says and never edits it. That keeps the display from ever disagreeing with the
+simulation — the failure mode that makes party UIs lie to players.
+
+The HUD carries a one-line pointer (`[P] party N crawlers`) so the key is discoverable
+without a tutorial. Demo/screenshot runs force the sheet open with `--muster`.

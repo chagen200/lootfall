@@ -23,6 +23,7 @@ var _boss_name: Label
 var _msg: Label
 var _q: Label
 var _e: Label
+var _party: Label
 var _msg_t := 0.0
 
 func _ready() -> void:
@@ -86,6 +87,13 @@ func _ready() -> void:
     _e.add_theme_font_size_override("font_size", 16)
     _e.text = ""
     add_child(_e)
+
+    _party = Label.new()
+    _party.position = Vector2(16, 178)
+    _party.add_theme_font_size_override("font_size", 14)
+    _party.add_theme_color_override("font_color", Color(0.55, 0.78, 0.76))
+    _party.text = ""
+    add_child(_party)
 
     _msg = Label.new()
     _msg.position = Vector2(0, 300)
@@ -162,6 +170,12 @@ func _process(delta: float) -> void:
             e_txt += "  %.1fs" % player.race_cd
         _e.text = e_txt
         _e.add_theme_color_override("font_color", Color(0.95, 0.7, 0.45) if player.race_cd <= 0.0 else Color(0.42, 0.44, 0.52))
+
+    if _party:
+        if Net.is_online():
+            _party.text = "[P] party  %d crawler%s" % [Net.peer_count(), "" if Net.peer_count() == 1 else "s"]
+        else:
+            _party.text = "[P] the muster"
 
     if player and is_instance_valid(player):
         var frac := 0.0
