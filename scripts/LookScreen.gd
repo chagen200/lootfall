@@ -200,6 +200,7 @@ func _commit() -> void:
 func _cycle(dir: int) -> void:
 	_look = LooksData.cycle(_look, String(LooksData.SLOTS[_sel]), dir)
 	_commit()
+	Achievements.note("look_changes")
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:

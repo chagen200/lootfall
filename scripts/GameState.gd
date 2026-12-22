@@ -8,6 +8,8 @@ const SAVE_PATH := "user://save.json"
 
 var credits: int = 0
 var achievement_points: int = 0
+var achievements: Array = []   # unlocked ids, see Achievements.gd
+var stats: Dictionary = {}     # lifetime counters (kills, gold_banked, depth...)
 var unlocked_races: Array = ["Human"]
 var unlocked_classes: Array = ["Wretch"]
 var power_budget: float = 1.0
@@ -171,6 +173,8 @@ func save_game() -> void:
 	var d := {
 		"credits": credits,
 		"achievement_points": achievement_points,
+		"achievements": achievements,
+		"stats": stats,
 		"unlocked_races": unlocked_races,
 		"unlocked_classes": unlocked_classes,
 		"power_budget": power_budget,
@@ -199,6 +203,8 @@ func load_game() -> bool:
 		return false
 	credits = int(d.get("credits", 0))
 	achievement_points = int(d.get("achievement_points", 0))
+	achievements = d.get("achievements", [])
+	stats = d.get("stats", {})
 	unlocked_races = d.get("unlocked_races", ["Human"])
 	unlocked_classes = d.get("unlocked_classes", ["Wretch"])
 	power_budget = float(d.get("power_budget", 1.0))
@@ -219,6 +225,8 @@ func reset() -> void:
 	look = Looks.default()
 	credits = 0
 	achievement_points = 0
+	achievements = []
+	stats = {}
 	unlocked_races = ["Human"]
 	unlocked_classes = ["Wretch"]
 	power_budget = 1.0

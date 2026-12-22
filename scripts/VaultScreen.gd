@@ -110,6 +110,7 @@ func _buy(i: int) -> void:
 		else:
 			_msg = "%s -> rank %d/%d for %dg. It follows you in." % [
 				String(e["name"]), GameState.vault_rank(id), VaultData.max_of(id), paid]
+			Achievements.note("vault_buys")
 	_msg_t = 2.4
 	_refresh()
 

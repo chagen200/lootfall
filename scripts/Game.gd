@@ -25,6 +25,7 @@ const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
 const MAX_ALIVE := 14
 const FLOOR_MAX := 10
+const FLOOR_SECONDS := 60.0 * 20.0
 
 var fm
 var clock
@@ -50,6 +51,7 @@ var _fails := 0
 var _dev_gold := 0
 var _shot_bounties := false
 var _shot_vault := false
+var _shot_ticker := false
 var _shot_look := false
 var _demo := ""
 var _dev_look: Dictionary = {}
@@ -77,6 +79,8 @@ func _ready() -> void:
             _shot_look = true
         elif s == "--vault":
             _shot_vault = true
+        elif s == "--ticker":
+            _shot_ticker = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
@@ -104,12 +108,42 @@ func _ready() -> void:
             _demo_scene()
         if _shot_shop:
             _open_shop()
+        if _shot_ticker:
+            _demo_ticker()
+            _open_ticker()
         if _shot_path != "":
             _capture_after(0.2 if _demo == "charge" else (0.45 if _demo != "" else 0.9))
     else:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
         _show_intake()
+
+## Seed a plausible mid-career save so the ticker screenshot shows the whole
+## spread - unlocked, half-done and untouched, one per column.
+func _demo_ticker() -> void:
+    GameState.achievements = []
+    GameState.achievement_points = 0
+    GameState.stats = {}
+    Achievements.note("kills", 133)
+    Achievements.note("elites", 7)
+    Achievements.note("bosses", 4)
+    Achievements.note("depth", 5, true)
+    Achievements.note("floors", 23)
+    Achievements.note("gold_banked", 2380)
+    Achievements.note("loot", 96)
+    Achievements.note("spells", 61)
+    Achievements.note("race_acts", 14)
+    Achievements.note("deaths", 6)
+    Achievements.note("extracts", 4)
+    Achievements.note("look_changes", 9)
+    Achievements.note("vault_buys", 3)
+    Achievements.note("bounties", 7)
+    Achievements.note("credits_spent", 210)
+    Achievements.note("shops", 5)
+    Achievements.unlock("first_steps")
+    Achievements.unlock("boss_hunter")
+    Achievements.unlock("you_have_died")
+    Achievements.unlock("fast_one")
 
 ## Capture helper: park one of each elite in a ring plus a boss mid-telegraph.
 func _demo_scene() -> void:
@@ -180,7 +214,13 @@ func _on_intake_started(r: String, c: String) -> void:
     if _shot_path != "":
         _capture_after(0.9)
 
+var _run_kills := 0
+var _run_bosses := 0
+
 func _build_scene() -> void:
+    Achievements.note("runs")
+    _run_kills = 0
+    _run_bosses = 0
     GameState.load_game()
     if not _dev_look.is_empty():
         GameState.look = _dev_look     # a --wear seed outranks whatever the save held
@@ -195,7 +235,7 @@ func _build_scene() -> void:
     clock = CLOCK_SCRIPT.new()
     clock.name = "Clock"
     add_child(clock)
-    clock.start(60.0 * 20.0)
+    clock.start(FLOOR_SECONDS)
 
     player = PLAYER_SCRIPT.new()
     player.name = "Player"
@@ -382,7 +422,12 @@ func _on_enemy_died(e: Node) -> void:
     if not is_instance_valid(e) or e.is_boss:
         return
     kills += 1
+    var was_elite: bool = e.elite
     _bounty_book("kill", 1)
+    Achievements.note("kills")
+    _run_kills += 1
+    if was_elite:
+        Achievements.note("elites")
     _drop_loot(e.global_position, _loot_value(false))
     if e.elite:
         _drop_loot(e.global_position + Vector2(20, 0), _loot_value(false) + 3)
@@ -426,6 +471,24 @@ func _rank_line() -> String:
         line += "\n" + g
     return line
 
+## The achievement sheet. Pauses the floor like the shop does, and unlike the
+## shop it can be opened after you die so you can read what you just earned.
+var _ticker = null
+
+func _open_ticker() -> void:
+    if is_instance_valid(_ticker):
+        return
+    _ticker = preload("res://scripts/AchievementsScreen.gd").new()
+    _ticker.name = "Ticker"
+    add_child(_ticker)
+    _ticker.closed.connect(_on_ticker_closed)
+    get_tree().paused = true
+
+func _on_ticker_closed() -> void:
+    _ticker = null
+    if not _dead:
+        get_tree().paused = false
+
 ## The mid-floor smuggler. Spends the gold you are carrying — spending it is safe,
 ## walking out with it is safer, dying loses whatever you did not bank.
 func _open_shop() -> void:
@@ -439,12 +502,14 @@ func _open_shop() -> void:
     _shop.owned = run_owned.duplicate()
     _shop.scope = run_gear.duplicate()
     add_child(_shop)
+    Achievements.note("shops")
     _shop.bought.connect(_on_shop_bought)
     _shop.closed.connect(_on_shop_closed)
     get_tree().paused = true
 
 func _on_shop_bought(item_id: String, cost: int) -> void:
     carried -= cost
+    Achievements.note("credits_spent", cost)
     if not run_owned.has(item_id):
         run_owned.append(item_id)
     var bought := Items.get_item(item_id)
@@ -488,6 +553,10 @@ func _on_boss_died(b: Node) -> void:
     if is_instance_valid(fm):
         fm.boss_defeated = true
     Achievements.unlock("boss_hunter")
+    Achievements.note("bosses")
+    _run_bosses += 1
+    if _run_bosses >= 2:
+        Achievements.unlock("two_for_one")
 
 func _on_health_changed(_cur: int, _maximum: int) -> void:
     pass
@@ -505,6 +574,9 @@ func _on_player_died() -> void:
     var lost := carried
     carried = 0
     Achievements.unlock("you_have_died")
+    Achievements.note("deaths")
+    if lost > 0:
+        Achievements.note("gold_lost", lost)
     GameState.save_game()
     if is_instance_valid(hud):
         hud.carried = 0
@@ -525,6 +597,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _try_descend()
     elif k == KEY_B and not _dead:
         _open_shop()
+    elif k == KEY_T:
+        _open_ticker()
 
 func _try_descend() -> void:
     if not is_instance_valid(fm) or not fm.exit_open():
@@ -547,10 +621,16 @@ func _try_descend() -> void:
     _wave_t = 0.0
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, next)
+    Achievements.note("floors")
+    if _run_kills == 0:
+        Achievements.unlock("pacifist")
+    Achievements.note("depth", next, true)
+    if clock and clock.time_left > FLOOR_SECONDS * 0.5:
+        Achievements.unlock("fast_one")
     _bounty_book("depth", next, true)
     GameState.save_game()
     if clock:
-        clock.start(60.0 * 20.0)
+        clock.start(FLOOR_SECONDS)
     if is_instance_valid(player):
         player.global_position = Vector2.ZERO
         player.health = player.max_health
@@ -588,7 +668,9 @@ func _drop_loot(pos: Vector2, value: int) -> void:
 
 func _on_loot_collected(v: int) -> void:
     carried += v
+    Achievements.note("loot")
     _bounty_book("loot", 1)
+    Achievements.note("loot")
     if is_instance_valid(hud):
         hud.carried = carried
 
@@ -606,6 +688,11 @@ func _try_extract() -> bool:
         return false
     _collect_all_loot()
     var banked := carried
+    Achievements.note("extracts")
+    Achievements.note("best_purse", carried, true)
+    Achievements.note("gold_banked", banked)
+    Achievements.note("floors")
+    Achievements.note("depth", int(fm.floor_num), true)
     _bounty_book("gold", banked, true)
     GameState.credits += banked
     GameState.floors_cleared += 1
@@ -630,6 +717,7 @@ func _bounty_book(kind: String, amount: int, absolute: bool = false) -> void:
         hud.contracts = _contract_line()
     if done.is_empty():
         return
+    Achievements.note("bounties", done.size())
     for q in done:
         if is_instance_valid(hud):
             hud.show_message("BOUNTY PAID  %s  +%dxp +%dg" % [
@@ -666,10 +754,6 @@ func _selftest() -> void:
     fm.special_exit_met = true
     print("F2 exit via back door:    %s (expect true)" % fm.exit_open())
 
-    Achievements.unlock("first_steps")
-    Achievements.unlock("boss_hunter")
-    Achievements.unlock("first_steps")
-    print("AP=%d count=%d (expect 25, 2)" % [GameState.achievement_points, Achievements.count()])
 
     clock = CLOCK_SCRIPT.new()
     add_child(clock)
@@ -1269,6 +1353,114 @@ func _selftest() -> void:
     _check("a look survives a save/load round trip (body %d, glow %d)" % [
         int(GameState.look.get("body", -1)), int(GameState.look.get("glow", -1))],
         int(GameState.look.get("body", -1)) == 5 and int(GameState.look.get("glow", -1)) == 1)
+
+    # ---- achievements: defs, counters, chained unlocks, persistence
+    GameState.achievements = []
+    GameState.achievement_points = 0
+    GameState.stats = {}
+    var got: Array = []
+    Achievements.achievement_unlocked.connect(func(id, nm, ap): got.append([id, nm, ap]))
+
+    var bad_def: Array = []
+    for aid in Achievements.all_ids():
+        var ad: Dictionary = Achievements.def_of(aid)
+        if not (ad.has("name") and ad.has("desc") and ad.has("ap") and ad.has("cat")):
+            bad_def.append(aid)
+        elif not Achievements.CAT_NAMES.has(String(ad["cat"])):
+            bad_def.append(aid)
+    _check("achievement table holds %d defs, all named/described/pointed/categorised (%s)" % [
+        Achievements.total(), str(bad_def)], Achievements.total() >= 45 and bad_def.is_empty())
+    _check("six categories, one per flavour of bad decision (%s)" % str(Achievements.CAT_NAMES.values()),
+        Achievements.CAT_NAMES.size() == 6)
+
+    var known := ["kills", "elites", "bosses", "spells", "race_acts", "gold_banked", "loot",
+        "credits_spent", "shops", "extracts", "gold_lost", "depth", "floors", "deaths",
+        "look_changes", "vault_buys", "bounties", "runs", "best_purse"]
+    var orphan_conds: Array = []
+    for aid in Achievements.all_ids():
+        var ad: Dictionary = Achievements.def_of(aid)
+        if not ad.has("cond"):
+            continue
+        for k in (ad["cond"] as Dictionary).keys():
+            if not known.has(String(k)):
+                orphan_conds.append("%s/%s" % [aid, k])
+    _check("every counter condition points at a hooked key (%s)" % str(orphan_conds), orphan_conds.is_empty())
+
+    var fresh_ok := Achievements.count() == 0 and Achievements.progress("kills_100") == 0.0
+    _check("fresh save starts at 0/%d with every bar empty" % Achievements.total(), fresh_ok)
+
+    Achievements.note("kills", 24)
+    _check("the first kill banks First Blood on its own (AP=%d, %s)" % [
+        GameState.achievement_points, str(got)],
+        Achievements.is_unlocked("first_blood") and GameState.achievement_points == 5 and got.size() == 1)
+    _check("24 kills: Rent Collector still short, bar at %.0f%% (%s)" % [
+        Achievements.progress("kills_25") * 100.0, Achievements.progress_text("kills_25")],
+        not Achievements.is_unlocked("kills_25") and absf(Achievements.progress("kills_25") - 0.96) < 0.02)
+    Achievements.note("kills")
+    _check("the 25th kill fires Rent Collector on top (AP=%d, count=%d)" % [
+        GameState.achievement_points, Achievements.count()],
+        Achievements.is_unlocked("kills_25") and GameState.achievement_points == 15 and Achievements.count() == 2)
+    _check("each signal carried its own id (%s)" % str(got),
+        got.size() == 2 and got[1][0] == "kills_25" and int(got[1][2]) == 10)
+
+    Achievements.note("kills", 76)
+    _check("one 76-kill report clears Pest Control too (now %d unlocked, %d AP)" % [
+        Achievements.count(), GameState.achievement_points],
+        Achievements.is_unlocked("kills_100") and Achievements.is_unlocked("kills_25") and GameState.achievement_points == 35)
+
+    var once := Achievements.unlock("you_have_died")
+    var twice := Achievements.unlock("you_have_died")
+    _check("one-shots are idempotent (%s then %s, AP %d)" % [str(once), str(twice), GameState.achievement_points],
+        once and not twice and GameState.achievement_points == 40)
+    _check("unknown ids are refused, not invented (%s)" % str(Achievements.unlock("dungeon_crawler_carl")),
+        not Achievements.unlock("nope_not_real"))
+
+    var before_chain := Achievements.count()
+    Achievements.note("depth", 6, true)
+    _check("hitting floor 6 clears Going Down / Not The Stairs / Deep End in one scan (%d -> %d)" % [
+        before_chain, Achievements.count()], Achievements.count() - before_chain == 3)
+
+    Achievements.note("depth", 3, true)
+    _check("absolute counters never go backwards (depth still %d, Somebody Has To %.0f%%)" % [
+        int(GameState.stats["depth"]), Achievements.progress("depth_8") * 100.0],
+        int(GameState.stats["depth"]) == 6 and absf(Achievements.progress("depth_8") - 0.75) < 0.02)
+
+    Achievements.note("gold_banked", 100)
+    var g100 := Achievements.is_unlocked("gold_banked_100") and not Achievements.is_unlocked("gold_banked_1000")
+    Achievements.note("gold_banked", 900)
+    _check("banking 1000 gold in two trips clears both tiers (%s -> %s, %s)" % [
+        str(g100), str(Achievements.is_unlocked("gold_banked_1000")), Achievements.progress_text("gold_banked_10000")],
+        g100 and Achievements.is_unlocked("gold_banked_1000") and Achievements.is_unlocked("gold_banked_100"))
+
+    var ap_total := GameState.achievement_points
+    var unlocked_ids := GameState.achievements.duplicate()
+    GameState.save_game()
+    GameState.achievements = []
+    GameState.stats = {}
+    GameState.achievement_points = 0
+    GameState.load_game()
+    _check("achievements + counters + AP survive a save/load (%d ids, %d AP)" % [
+        GameState.achievements.size(), GameState.achievement_points],
+        GameState.achievements.size() == unlocked_ids.size() and GameState.achievement_points == ap_total
+        and int(GameState.stats.get("kills", 0)) == 101)
+    _check("a reloaded save does not re-pay the same achievements (%d AP after unlock attempt)" % GameState.achievement_points,
+        not Achievements.unlock("kills_25") and GameState.achievement_points == ap_total)
+
+    var scr = preload("res://scripts/AchievementsScreen.gd").new()
+    add_child(scr)
+    _check("the ticker builds %d cells for %d defs across 2 pages" % [scr._cells.size(), Achievements.total()],
+        scr._cells.size() == 24 and Achievements.total() > 24)
+    scr._page = 1
+    scr._refresh()
+    var tail_visible := 0
+    for c in scr._cells:
+        if c["cell"].visible:
+            tail_visible += 1
+    _check("page 2 fills the remaining %d rows" % tail_visible,
+        tail_visible == Achievements.total() - 24)
+    scr.queue_free()
+
+    GameState.reset()
 
     GameState.reset()
     GameState.save_game()

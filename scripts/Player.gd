@@ -207,6 +207,7 @@ func cast_class_spell() -> bool:
     spell_cd = spell_cd_max
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
+    Achievements.note("spells")
     return true
 
 ## C: fire the race active. Heals/buffs/blinks land on us, novas on the room.
@@ -218,6 +219,7 @@ func cast_race_active() -> bool:
     race_cd = race_cd_max
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
+    Achievements.note("race_acts")
     return true
 
 func give_iframes(t: float) -> void:
