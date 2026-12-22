@@ -959,6 +959,174 @@
    },
    "seconds": 7.1,
    "created": "2026-12-22T10:20:35"
+  },
+  {
+   "name": "enemy/husk",
+   "tag": "husk",
+   "files": [
+    "assets/sprites/enemy/husk.png",
+    "assets/sprites/enemy/husk.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, armored undead soldier with a rusted sword and cracked helm, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, armored undead soldier with a rusted sword and cracked helm, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-husk-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "d2aa2451aa9338dbd0c774c897fcd864a4fc55bac1d02e4de1dce5a9d4463c9f",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 1,
+    "back": 1
+   }
+  },
+  {
+   "name": "enemy/sporeling",
+   "tag": "sporeling",
+   "files": [
+    "assets/sprites/enemy/sporeling.png",
+    "assets/sprites/enemy/sporeling.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, small fungal creature with a bulbous glowing spore cap, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, small fungal creature with a bulbous glowing spore cap, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-sporeling-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "a13e444e331155a8127b28ccbab238596e2b0223068395204846f323a8889cfe",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 0,
+    "back": 2
+   }
+  },
+  {
+   "name": "enemy/wisp",
+   "tag": "wisp",
+   "files": [
+    "assets/sprites/enemy/wisp.png",
+    "assets/sprites/enemy/wisp.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, floating spell-orb spirit with trailing tattered robes, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, floating spell-orb spirit with trailing tattered robes, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-wisp-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "8a0e93e542d1764a4fc22d9d533d1fd3eaae43259fe2ce2d0c3bc9695b6b70d2",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 2,
+    "back": 1
+   }
+  },
+  {
+   "name": "enemy/hound",
+   "tag": "hound",
+   "files": [
+    "assets/sprites/enemy/hound.png",
+    "assets/sprites/enemy/hound.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, lean two-headed dungeon hound with matted fur, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, lean two-headed dungeon hound with matted fur, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-hound-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "da17fdbc748f51552a416045b0f2a7860532bd21843893708aa212ba3962c1ad",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 0,
+    "back": 2
+   }
+  },
+  {
+   "name": "enemy/golem",
+   "tag": "golem",
+   "files": [
+    "assets/sprites/enemy/golem.png",
+    "assets/sprites/enemy/golem.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, hulking stone construct with glowing rune seams, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, hulking stone construct with glowing rune seams, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-golem-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "f4d4cf862b0d7df39fe087b4e558fd0e8527b794dcb48b38b0e848d3fde4c839",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 0,
+    "back": 1
+   }
+  },
+  {
+   "name": "enemy/mimic",
+   "tag": "mimic",
+   "files": [
+    "assets/sprites/enemy/mimic.png",
+    "assets/sprites/enemy/mimic.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, loot chest mimic with teeth in the lid and a long tongue, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, loot chest mimic with teeth in the lid and a long tongue, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-mimic-1797962861",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 4242,
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "920c74b104cb8a1f3dc04334802841cb59b6caaa981508e9e4da5fa75ac5678c",
+   "note": "front/back local gen, left mirrored, no walk frames",
+   "picks": {
+    "front": 2,
+    "back": 2
+   }
   }
  ]
 }

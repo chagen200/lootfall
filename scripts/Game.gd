@@ -277,6 +277,26 @@ func _demo_scene() -> void:
             m.set_kind(String(all_kinds[i]))
             m.global_position = bp.global_position + row[i]
         return
+    if _demo == "skins":
+        ## the local rd-flow-64 skins, same staging as the bestiary card
+        var sp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            sp = n
+            break
+        if sp == null:
+            return
+        var skin_kinds := ["husk", "hound", "sporeling", "wisp", "golem", "mimic"]
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != sp:
+                e.queue_free()
+        var srow := [Vector2(-196, -70), Vector2(-84, 74), Vector2(38, -70),
+            Vector2(150, 74), Vector2(258, -58), Vector2(352, 66)]
+        for i in skin_kinds.size():
+            var m = ENEMY_SCRIPT.new()
+            add_child(m)
+            m.set_kind(String(skin_kinds[i]))
+            m.global_position = sp.global_position + srow[i]
+        return
     if _demo == "mobs":
         var mp: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -1176,36 +1196,52 @@ func _spawn_wave(n: int) -> Array:
 ## Silhouette mix: floor 1 teaches on wretches; skitters arrive as dodging practice,
 ## brutes as the first "don't facetank" lesson from floor 2. Deeper floors add the
 ## spellcaster (cultist) and the armoured wall (sentinel) so the roster keeps moving.
+## Same threat model, more faces: a tier may wear several skins (SKIN_POOL), each
+## sharing that tier's stats exactly (Enemy.set_kind), so deep floors stop looking cloned.
+const SKIN_POOL := {
+    "wretch": ["wretch", "husk"],
+    "skitter": ["skitter", "hound", "sporeling"],
+    "brute": ["brute", "golem"],
+    "cultist": ["cultist", "wisp"],
+}
+
+func _skin(tier: String) -> String:
+    var pool: Array = SKIN_POOL.get(tier, [tier])
+    return String(pool[randi() % pool.size()])
+
 func _roll_kind() -> String:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var r := randf()
+    # the chest that bites: rare deep-floor treat, default soldier tier
+    if f >= 4 and randf() < 0.05:
+        return "mimic"
     if f <= 1:
-        return "skitter" if r < 0.25 else "wretch"
+        return _skin("skitter") if r < 0.25 else _skin("wretch")
     if f == 2:
         if r < 0.25:
-            return "skitter"
+            return _skin("skitter")
         if r < 0.45:
-            return "brute"
-        return "wretch"
+            return _skin("brute")
+        return _skin("wretch")
     if f == 3:
         if r < 0.20:
-            return "skitter"
+            return _skin("skitter")
         if r < 0.42:
-            return "brute"
+            return _skin("brute")
         if r < 0.62:
-            return "cultist"
-        return "wretch"
+            return _skin("cultist")
+        return _skin("wretch")
     if r < 0.15:
-        return "skitter"
+        return _skin("skitter")
     if r < 0.32:
-        return "crawler"
+        return _skin("crawler")
     if r < 0.55:
-        return "brute"
+        return _skin("brute")
     if r < 0.75:
-        return "cultist"
+        return _skin("cultist")
     if r < 0.88:
-        return "sentinel"
-    return "wretch"
+        return _skin("sentinel")
+    return _skin("wretch")
 
 ## Elites show up more often the deeper the run: 10% on floor 1, +5% per floor, capped at 45%.
 func elite_chance() -> float:
@@ -2875,7 +2911,8 @@ func _selftest() -> void:
     for i in 200:
         kinds_seen[_roll_kind()] = true
     _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
-    var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel"]
+    var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel",
+	"husk", "mimic", "hound", "sporeling", "wisp", "golem"]
     _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in known_kinds))
     _check("every kind has a tuned silhouette", known_kinds.all(func(k): return ENEMY_SCRIPT.MOB_SCALE.has(k)))
 
