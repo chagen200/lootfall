@@ -20,6 +20,7 @@ const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
 const Bosses := preload("res://scripts/Bosses.gd")
 const VaultData := preload("res://scripts/Vault.gd")
 const LooksData := preload("res://scripts/Looks.gd")
+const SUMMARY_SCRIPT := preload("res://scripts/RunSummary.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -81,6 +82,11 @@ func _ready() -> void:
             _shot_vault = true
         elif s == "--ticker":
             _shot_ticker = true
+        elif s == "--autopsy":
+            _shot_autopsy = true
+        elif s == "--autopsy=death":
+            _shot_autopsy = true
+            _autopsy_death = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
@@ -111,6 +117,9 @@ func _ready() -> void:
         if _shot_ticker:
             _demo_ticker()
             _open_ticker()
+        if _shot_autopsy:
+            _demo_autopsy()
+            _open_autopsy("death" if _autopsy_death else "extract", 340 if _autopsy_death else 0, 0 if _autopsy_death else 1180)
         if _shot_path != "":
             _capture_after(0.2 if _demo == "charge" else (0.45 if _demo != "" else 0.9))
     else:
@@ -216,12 +225,21 @@ func _on_intake_started(r: String, c: String) -> void:
 
 var _run_kills := 0
 var _run_bosses := 0
+var _run_snap: Dictionary = {}
+var _run_ap0 := 0
+var _run_achs: Array = []
+var _summary
+var _shot_autopsy := false
+var _autopsy_death := false
 
 func _build_scene() -> void:
     Achievements.note("runs")
     _run_kills = 0
     _run_bosses = 0
     GameState.load_game()
+    _run_snap = GameState.stats.duplicate()
+    _run_ap0 = GameState.achievement_points
+    _run_achs.clear()
     if not _dev_look.is_empty():
         GameState.look = _dev_look     # a --wear seed outranks whatever the save held
     carried = int(GameState.vault_bonus("startgold"))   # Headstart ranks pay out at spawn
@@ -266,6 +284,14 @@ func _build_scene() -> void:
     hud.carried = carried
     hud.ranks = _rank_line()
     hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
+
+    _summary = SUMMARY_SCRIPT.new()
+    _summary.name = "Autopsy"
+    add_child(_summary)
+    _summary.retry_pressed.connect(_on_autopsy_retry)
+    _summary.lobby_pressed.connect(_on_autopsy_lobby)
+    if not Achievements.achievement_unlocked.is_connected(_on_ach_unlocked):
+        Achievements.achievement_unlocked.connect(_on_ach_unlocked)
 
     _spawn_wave(4)
 
@@ -489,6 +515,60 @@ func _on_ticker_closed() -> void:
     if not _dead:
         get_tree().paused = false
 
+## THE AUTOPSY. Reads the run's own accounting (snapshot diff of GameState.stats)
+## so the sheet can never disagree with the Ticker.
+func _on_ach_unlocked(_id: String, ach_name: String, _ap: int) -> void:
+    if _run_achs.size() < 8:
+        _run_achs.append(ach_name)
+
+func _run_count(key: String) -> int:
+    return int(GameState.stats.get(key, 0)) - int(_run_snap.get(key, 0))
+
+func _open_autopsy(reason: String, lost: int = 0, banked: int = 0) -> void:
+    if not is_instance_valid(_summary):
+        return
+    var rows: Array = []
+    rows.append({"k": "FLOOR REACHED", "v": "%d / %d" % [int(fm.floor_num), FLOOR_MAX], "t": "lit"})
+    rows.append({"k": "KILLS", "v": str(maxi(_run_kills, 0)), "t": "lit"})
+    rows.append({"k": "ELITES BROKEN", "v": str(maxi(0, _run_count("elites"))), "t": "lit"})
+    rows.append({"k": "KEEPERS DOWNED", "v": str(maxi(_run_bosses, 0)), "t": "lit"})
+    rows.append({"k": "SPELLS CAST", "v": str(maxi(0, _run_count("spells") + _run_count("race_acts"))), "t": "lit"})
+    if reason == "extract":
+        rows.append({"k": "GOLD EXTRACTED", "v": "+%d" % banked, "t": "gold"})
+        rows.append({"k": "BANK TOTAL", "v": "%dg" % GameState.credits, "t": "gold"})
+    else:
+        rows.append({"k": "GOLD LOST", "v": "-%d" % lost, "t": "red" if lost > 0 else "dim"})
+        rows.append({"k": "BANK TOTAL", "v": "%dg" % GameState.credits, "t": "dim"})
+    var sub_line := "floor %d · %s %s" % [int(fm.floor_num), String(Defs.race(race_id)["name"]), String(Defs.hero_class(class_id)["name"])]
+    if reason == "death":
+        sub_line = "killed on " + sub_line
+    else:
+        sub_line = "walked out alive from " + sub_line
+    _summary.open(reason, sub_line, rows, GameState.achievement_points - _run_ap0, _run_achs)
+
+func _on_autopsy_retry() -> void:
+    get_tree().paused = false
+    get_tree().reload_current_scene()
+
+func _on_autopsy_lobby() -> void:
+    get_tree().paused = false
+    get_tree().reload_current_scene()
+
+## Seed the sheet for a screenshot: a run that got deep, killed things, and
+## walked out with a purse.
+func _demo_autopsy() -> void:
+    GameState.stats["kills"] = int(GameState.stats.get("kills", 0)) + 118
+    GameState.stats["elites"] = int(GameState.stats.get("elites", 0)) + 9
+    GameState.stats["bosses"] = int(GameState.stats.get("bosses", 0)) + 3
+    GameState.stats["spells"] = int(GameState.stats.get("spells", 0)) + 26
+    GameState.achievement_points += 65
+    _run_kills = 118
+    _run_bosses = 3
+    GameState.credits = 1180
+    if is_instance_valid(fm):
+        fm.floor_num = 6
+    _run_achs = ["Everything Bleeds", "Rent Collector", "Out Alive", "Two For One"]
+
 ## The mid-floor smuggler. Spends the gold you are carrying — spending it is safe,
 ## walking out with it is safer, dying loses whatever you did not bank.
 func _open_shop() -> void:
@@ -581,9 +661,10 @@ func _on_player_died() -> void:
     if is_instance_valid(hud):
         hud.carried = 0
         if lost > 0:
-            hud.show_message("YOU DIED - %d carried gold lost. R to run it back" % lost, 9999.0)
+            hud.show_message("YOU DIED - %d carried gold lost" % lost, 9999.0)
         else:
-            hud.show_message("YOU DIED - press R to run it back", 9999.0)
+            hud.show_message("YOU DIED", 9999.0)
+    _open_autopsy("death", lost, 0)
 
 func _unhandled_input(event: InputEvent) -> void:
     if not (event is InputEventKey) or not event.pressed or event.echo:
@@ -706,7 +787,8 @@ func _try_extract() -> bool:
     if is_instance_valid(hud):
         hud.carried = 0
         hud.boss = null
-        hud.show_message("EXTRACTED - banked %d gold (total %d). R to run it back" % [banked, GameState.credits], 9999.0)
+        hud.show_message("EXTRACTED - banked %d gold (total %d)" % [banked, GameState.credits], 9999.0)
+    _open_autopsy("extract", 0, banked)
     return true
 
 ## Book contract progress. Turn-ins pay into the bank right here, so a run
@@ -1385,6 +1467,20 @@ func _selftest() -> void:
             if not known.has(String(k)):
                 orphan_conds.append("%s/%s" % [aid, k])
     _check("every counter condition points at a hooked key (%s)" % str(orphan_conds), orphan_conds.is_empty())
+
+    # ---- autopsy: the sheet reads both verdicts and banks the run's points
+    var sheet = load("res://scripts/RunSummary.gd").new()
+    add_child(sheet)
+    sheet.open("death", "killed on floor 3", [{"k": "KILLS", "v": "12", "t": "lit"}], 25, ["A", "B"])
+    _check("the autopsy opens red with its rows and its AP (%s / %s)" % [sheet._title.text, sheet._ap_lbl.text],
+        sheet.is_open() and sheet._title.text == "RUN OVER" and sheet._rows.get_child_count() == 1
+        and sheet._ap_lbl.text.contains("+25") and sheet._ach_lbl.text.contains("A · B"))
+    sheet.open("extract", "walked out alive", [{"k": "GOLD EXTRACTED", "v": "+900", "t": "gold"}], 0, [])
+    _check("the extraction verdict reads gold, not red (%s / %s)" % [sheet._title.text, sheet._ach_lbl.text],
+        sheet._title.text == "EXTRACTED" and sheet._ach_lbl.text.contains("No new entries"))
+    sheet.close()
+    _check("closing the sheet leaves the dungeon in charge", not sheet.is_open() and not sheet.visible)
+    sheet.queue_free()
 
     var fresh_ok := Achievements.count() == 0 and Achievements.progress("kills_100") == 0.0
     _check("fresh save starts at 0/%d with every bar empty" % Achievements.total(), fresh_ok)
