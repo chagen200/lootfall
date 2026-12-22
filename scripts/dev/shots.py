@@ -45,6 +45,9 @@ SHOT_ARGS = {
     "21_elites": "--pick=human,wretch --floor=3 --demo=elites",
     "22_boss": "--pick=human,wretch --floor=4 --demo=charge",
     "23_shop_rich": "--pick=human,wretch --floor=6 --shop --gold=2400",
+    "24_firstrun": "--pick=human,warden --floor=1 --demo=firstrun",
+    "25_quickstart": "--muster",
+    "26_bestiary_full": "--pick=human,warden --floor=4 --demo=bestiary",
 }
 
 

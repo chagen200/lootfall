@@ -23,6 +23,7 @@ const VaultData := preload("res://scripts/Vault.gd")
 const LooksData := preload("res://scripts/Looks.gd")
 const SUMMARY_SCRIPT := preload("res://scripts/RunSummary.gd")
 const REMOTE_SCRIPT := preload("res://scripts/RemoteHero.gd")
+const TUT_SCRIPT := preload("res://scripts/Tutorial.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -219,8 +220,24 @@ func _demo_ticker() -> void:
     Achievements.unlock("you_have_died")
     Achievements.unlock("fast_one")
 
+func _on_tutorial_done() -> void:
+    if _shot_path != "":
+        return                        # screenshot runs never touch the real save
+    GameState.first_run_done = true
+    GameState.save_game()
+    if is_instance_valid(hud):
+        hud.show_message("FIRST DIVE CLEARED - the deep is yours", 3.5)
+
 ## Capture helper: park one of each elite in a ring plus a boss mid-telegraph.
 func _demo_scene() -> void:
+    if _demo == "firstrun":
+        _tutorial = TUT_SCRIPT.new()
+        _tutorial.name = "Tutorial"
+        add_child(_tutorial)
+        _tutorial.finished.connect(_on_tutorial_done)
+        _tutorial.move_done = true
+        _tutorial.add_kill()
+        _tutorial.add_kill()
     if _demo != "":
         ## screenshot demos: strip the floor banner, it cuts across the frame
         hud.show_message("", 0.01)
@@ -238,6 +255,27 @@ func _demo_scene() -> void:
         cb._charge_dir = (pb.global_position - cb.global_position).normalized()
         cb.slam_state = 3
         cb.slam_timer = 0.26
+        return
+    if _demo == "bestiary":
+        ## full roster line-up: six silhouettes on one card, so any drift in the
+        ## art shows up next to its neighbours instead of in isolation
+        var bp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            bp = n
+            break
+        if bp == null:
+            return
+        var all_kinds := ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel"]
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != bp:
+                e.queue_free()
+        var row := [Vector2(-196, -70), Vector2(-84, 74), Vector2(38, -70),
+            Vector2(150, 74), Vector2(258, -58), Vector2(352, 66)]
+        for i in all_kinds.size():
+            var m = ENEMY_SCRIPT.new()
+            add_child(m)
+            m.set_kind(String(all_kinds[i]))
+            m.global_position = bp.global_position + row[i]
         return
     if _demo == "mobs":
         var mp: Node2D = null
@@ -383,6 +421,7 @@ var _run_snap: Dictionary = {}
 var _run_ap0 := 0
 var _run_achs: Array = []
 var _summary
+var _tutorial = null
 var _shot_autopsy := false
 var _autopsy_death := false
 
@@ -456,6 +495,13 @@ func _build_scene() -> void:
     hud.carried = carried
     hud.ranks = _rank_line()
     _banner_floor.call_deferred()   # exits finish building this frame
+
+    ## FIRST DIVE: three objectives, once per save, gone the moment they're done
+    if not GameState.first_run_done and _shot_path == "" and _demo == "":
+        _tutorial = TUT_SCRIPT.new()
+        _tutorial.name = "Tutorial"
+        add_child(_tutorial)
+        _tutorial.finished.connect(_on_tutorial_done)
 
     _summary = SUMMARY_SCRIPT.new()
     _summary.name = "Autopsy"
@@ -1045,6 +1091,9 @@ func _process(delta: float) -> void:
             _exit_field.queue_redraw()
         if is_instance_valid(hud):
             hud.show_message("the deck dims - every way down lights up", 3.0)
+    if is_instance_valid(_tutorial) and is_instance_valid(player) and not _tutorial.move_done:
+        if player.global_position.length() > 56.0:
+            _tutorial.step("move")
     if hud != null and hud.radar != null and is_instance_valid(fm):
         hud.radar.exits = exits
         hud.radar.gate_open = exits_ready() > 0 and not _dead
@@ -1062,6 +1111,8 @@ func _process(delta: float) -> void:
         if idx >= 0 and exit_ready(exits[idx]):
             var f_now: int = int(fm.floor_num)
             hud.show_gate(carried, f_now + 1, float(f_now + 1) / float(maxi(1, f_now)))
+            if is_instance_valid(_tutorial) and _tutorial.move_done and _tutorial.kills >= _tutorial.kills_goal:
+                _tutorial.step("decide")
         else:
             hud.hide_gate()
     if _sfx_dump != "":
@@ -1123,7 +1174,8 @@ func _spawn_wave(n: int) -> Array:
     return out
 
 ## Silhouette mix: floor 1 teaches on wretches; skitters arrive as dodging practice,
-## brutes as the first "don't facetank" lesson from floor 2.
+## brutes as the first "don't facetank" lesson from floor 2. Deeper floors add the
+## spellcaster (cultist) and the armoured wall (sentinel) so the roster keeps moving.
 func _roll_kind() -> String:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var r := randf()
@@ -1135,10 +1187,24 @@ func _roll_kind() -> String:
         if r < 0.45:
             return "brute"
         return "wretch"
-    if r < 0.3:
+    if f == 3:
+        if r < 0.20:
+            return "skitter"
+        if r < 0.42:
+            return "brute"
+        if r < 0.62:
+            return "cultist"
+        return "wretch"
+    if r < 0.15:
         return "skitter"
-    if r < 0.6:
+    if r < 0.32:
+        return "crawler"
+    if r < 0.55:
         return "brute"
+    if r < 0.75:
+        return "cultist"
+    if r < 0.88:
+        return "sentinel"
     return "wretch"
 
 ## Elites show up more often the deeper the run: 10% on floor 1, +5% per floor, capped at 45%.
@@ -1218,6 +1284,8 @@ func _on_enemy_died(e: Node) -> void:
     if not is_instance_valid(e) or e.is_boss:
         return
     kills += 1
+    if is_instance_valid(_tutorial):
+        _tutorial.add_kill()
     var was_elite: bool = e.elite
     _bounty_book("kill", 1)
     Achievements.note("kills")
@@ -2807,7 +2875,9 @@ func _selftest() -> void:
     for i in 200:
         kinds_seen[_roll_kind()] = true
     _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
-    _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in ["wretch", "skitter", "brute"]))
+    var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel"]
+    _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in known_kinds))
+    _check("every kind has a tuned silhouette", known_kinds.all(func(k): return ENEMY_SCRIPT.MOB_SCALE.has(k)))
 
     # --- The crossroads: both doors, both stakes ---
     var htest = HUD_SCRIPT.new()

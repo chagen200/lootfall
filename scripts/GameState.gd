@@ -27,6 +27,7 @@ var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
 var vault: Dictionary = {}     # vault upgrade id -> permanent rank
 var sound_off := false         # audio preference, survives death and save reloads but not a reset
+var first_run_done := false    # FIRST DIVE objectives shown once, then never again
 var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 
 const Items := preload("res://scripts/Items.gd")
@@ -198,6 +199,7 @@ func save_game() -> void:
 		"vault": vault,
 		"look": look,
 		"sound_off": sound_off,
+		"first_run_done": first_run_done,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -231,6 +233,7 @@ func load_game() -> bool:
 	bounty_prog = d.get("bounty_prog", {})
 	bounties_done = int(d.get("bounties_done", 0))
 	sound_off = bool(d.get("sound_off", false))
+	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
 	look = Looks.sanitize(d.get("look", {}))
 	return true

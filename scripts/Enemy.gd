@@ -22,7 +22,8 @@ var kind := "wretch"
 var elite_mod := ""
 var _anim := 0.0
 ## per-archetype draw scale so a 48px sheet matches the old vector silhouettes
-const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55}
+const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
+    "crawler": 1.24, "cultist": 1.34, "sentinel": 1.58}
 var heal_on_touch := 0
 
 # ---- boss: telegraphed slam ----
@@ -317,7 +318,7 @@ func _draw() -> void:
         draw_circle(Vector2.ZERO, 16.0, tint.darkened(0.55))
         draw_circle(Vector2.ZERO, 12.0, tint)
         draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 28, Color(1, 1, 1, 0.45), 2.0)
-    elif kind == "skitter":
+    elif kind == "skitter" or kind == "crawler":
         var d := chase_dir()
         var fwd := d if d.length() > 0.01 else Vector2.DOWN
         var side := Vector2(-fwd.y, fwd.x)
@@ -327,11 +328,15 @@ func _draw() -> void:
         draw_polyline(PackedVector2Array([
             fwd * 15.0, -fwd * 8.0 + side * 9.0, -fwd * 5.0, -fwd * 8.0 - side * 9.0, fwd * 15.0
         ]), Color(0.28, 0.10, 0.09), 2.0)
-    elif kind == "brute":
+    elif kind == "brute" or kind == "sentinel":
         draw_rect(Rect2(Vector2(-17, -15), Vector2(34, 30)), Color(0.30, 0.18, 0.20))
         draw_rect(Rect2(Vector2(-14, -12), Vector2(28, 24)), Color(0.62, 0.28, 0.30))
         draw_rect(Rect2(Vector2(-20, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
         draw_rect(Rect2(Vector2(13, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
+    elif kind == "cultist":
+        draw_circle(Vector2.ZERO, 13.0, Color(0.46, 0.30, 0.62))
+        draw_circle(Vector2.ZERO, 7.0, Color(0.86, 0.82, 0.74))
+        draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 20, Color(0.20, 0.12, 0.28), 2.0)
     else:
         draw_circle(Vector2.ZERO, 12.0, Color(0.72, 0.24, 0.28))
         draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 18, Color(0.30, 0.10, 0.11), 2.0)
@@ -355,7 +360,7 @@ func _draw_intent(s: float) -> void:
 func set_kind(k: String) -> void:
     kind = k
     match kind:
-        "skitter":
+        "skitter", "crawler":
             max_health = 16
             health = 16
             speed = 132.0
@@ -363,7 +368,7 @@ func set_kind(k: String) -> void:
             touch_range = 20.0
             hit_radius = 11.0
             knockback = 340.0
-        "brute":
+        "brute", "sentinel":
             max_health = 62
             health = 62
             speed = 58.0

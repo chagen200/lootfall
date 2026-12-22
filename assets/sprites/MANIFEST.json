@@ -761,6 +761,204 @@
    },
    "seconds": 13.3,
    "created": "2026-12-22T09:36:04"
+  },
+  {
+   "name": "enemyD/cultist",
+   "tag": "cultist",
+   "prompt": "a gaunt hooded cultist spellcaster in a deep violet robe with a bone mask face, cracked wooden staff tipped with a sickly green flame held forward, hems frayed, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\cultist\\cultist.png"
+   ],
+   "request_id": "fafd6482-7c34-4e01-b918-5cb1d9c4a7b9",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 86
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T10:03:43"
+  },
+  {
+   "name": "enemyD/sentinel",
+   "tag": "sentinel",
+   "prompt": "a squat armoured dungeon sentinel in heavy riveted slate-blue plate, closed iron greathelm with a narrow dark eye slit and rust streaks, oversized studded tower shield and a notched short warhammer, chain links at the waist, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\sentinel\\sentinel.png"
+   ],
+   "request_id": "915824fb-ea9f-475b-83e7-f5aeb768f60d",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 86
+   },
+   "seconds": 9.4,
+   "created": "2026-12-22T10:03:52"
+  },
+  {
+   "name": "enemyD/crawler",
+   "tag": "crawler",
+   "prompt": "a small pack-hunting crimson cave crawler, four low spiny legs, plated rust-red back with pale bone spines, wide snapping jaw, bright yellow eye cluster, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\crawler\\crawler.png"
+   ],
+   "request_id": "c273b9f4-9da5-418b-97d4-d29b620bc711",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 85
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T10:04:01"
+  },
+  {
+   "name": "enemyD/crawler",
+   "tag": "crawler",
+   "prompt": "a small pack-hunting cave crawler, a LOW QUADRUPED insectoid beast standing on four bent spiny legs, its body held close to the ground, no arms, no humanoid torso, no upright figure, long horizontal silhouette wider than it is tall, plated rust-red carapace with pale bone spines along the back, a wide snapping mandible jaw pushed forward, cluster of three small bright yellow eyes, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\crawler\\crawler.png"
+   ],
+   "request_id": "3ee3f217-1cb6-42cd-a9da-5454a4042b65",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 85
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T10:19:02"
+  },
+  {
+   "name": "enemyD/sentinel",
+   "tag": "sentinel",
+   "prompt": "a massive hulking armoured dungeon guard, broad bulky shoulders that fill the frame, squat and wide rather than tall, heavy riveted iron plate darkened with soot and old rust, closed greathelm with a narrow dark eye slit, oversized studded tower shield on one arm and a notched warhammer in the other, dark oiled gunmetal and rust browns, no bright pale ice-blue steel, no glowing eyes, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\sentinel\\sentinel.png"
+   ],
+   "request_id": "a066c897-14e1-4210-92f5-d4ac118e7fcf",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 85
+   },
+   "seconds": 13.2,
+   "created": "2026-12-22T10:19:15"
+  },
+  {
+   "name": "enemyD/quaddtest",
+   "tag": "quaddtest",
+   "prompt": "a giant cave rat, a four-legged animal crawling on all fours, long low body close to the ground, naked grey-pink hide streaked with rust-red sores, bald whip tail, bared yellow incisors, no humanoid form, no standing figure, no arms, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\quaddtest\\quaddtest.png"
+   ],
+   "request_id": "6592c492-c198-4310-a8d0-2dfe8d642d40",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 84
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T10:19:41"
+  },
+  {
+   "name": "enemyD/crawler",
+   "tag": "crawler",
+   "prompt": "a gaunt crimson ghoul that scrambles on all fours like a hound, hunched low with knuckles and knees on the ground, spine arched high above the shoulders, long spindly arms, head pushed low and forward with a wide toothy maw, tattered scarlet skin over lean ribs, bone spurs along the spine, wider than it is tall, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\crawler\\crawler.png"
+   ],
+   "request_id": "fdbcbf0c-df18-49c5-9e5c-7bee388b27fa",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 84
+   },
+   "seconds": 11.5,
+   "created": "2026-12-22T10:20:12"
+  },
+  {
+   "name": "enemyD/crawler",
+   "tag": "crawler",
+   "prompt": "a small pack-hunting cave crawler, a LOW QUADRUPED insectoid beast standing on four bent spiny legs, its body held close to the ground, no arms, no humanoid torso, no upright figure, long horizontal silhouette wider than it is tall, plated rust-red carapace with pale bone spines along the back, a wide snapping mandible jaw pushed forward, cluster of three small bright yellow eyes, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\crawler\\crawler.png"
+   ],
+   "request_id": "d698066a-ca1e-4cf7-9a89-fb7c6f47240f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 83
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T10:20:28"
+  },
+  {
+   "name": "enemyD/sentinel",
+   "tag": "sentinel",
+   "prompt": "a massive hulking armoured dungeon guard, broad bulky shoulders that fill the frame, squat and wide rather than tall, heavy riveted iron plate darkened with soot and old rust, closed greathelm with a narrow dark eye slit, oversized studded tower shield on one arm and a notched warhammer in the other, dark oiled gunmetal and rust browns, no bright pale ice-blue steel, no glowing eyes, seen from a high three-quarter overhead angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyD\\sentinel\\sentinel.png"
+   ],
+   "request_id": "c7a1fef9-29f4-456d-93d4-a8aa928da541",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 83
+   },
+   "seconds": 7.1,
+   "created": "2026-12-22T10:20:35"
   }
  ]
 }

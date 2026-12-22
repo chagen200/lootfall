@@ -92,6 +92,25 @@ func _ready() -> void:
 
     _coop_strip(root)
 
+    ## one click from the front door to the dungeon: a stranger never has to
+    ## read a single row before something is happening
+    var quick := Button.new()
+    quick.text = "START A RUN"
+    quick.position = Vector2(COL_R + 100, 96)
+    quick.size = Vector2(280, 56)
+    quick.add_theme_font_size_override("font_size", 24)
+    quick.focus_mode = Control.FOCUS_NONE
+    quick.pressed.connect(_quick_start)
+    root.add_child(quick)
+
+    var qhint := Label.new()
+    qhint.position = Vector2(COL_R + 104, 156)
+    qhint.size = Vector2(280, 22)
+    qhint.text = "human warden, no reading required"
+    qhint.add_theme_font_size_override("font_size", 14)
+    qhint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
+    root.add_child(qhint)
+
     var go := Button.new()
     go.text = "GO IN"
     go.position = Vector2(COL_R + 100, 660)
@@ -366,3 +385,13 @@ func _refresh_coop() -> void:
 func _start() -> void:
     started.emit(_races[_r], _classes[_c])
     queue_free()
+
+## Default body: human warden. Skips the whole menu for a first-time player.
+func _quick_start() -> void:
+    var ri: int = _races.find("human")
+    var ci: int = _classes.find("warden")
+    if ri >= 0:
+        _r = ri
+    if ci >= 0:
+        _c = ci
+    _start()
