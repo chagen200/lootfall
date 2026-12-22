@@ -104,37 +104,35 @@ func _physics_process(delta: float) -> void:
         if to_mouse.length() > 8.0:
             facing = to_mouse.normalized()
 
-    var dir := Vector2.ZERO
-    if Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A): dir.x -= 1
-    if Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D): dir.x += 1
-    if Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W): dir.y -= 1
-    if Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S): dir.y += 1
+    # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
+    # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
+    var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
     if dir != Vector2.ZERO and not use_mouse_aim:
         facing = dir.normalized()
     anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
 
-    var atk := Input.is_physical_key_pressed(KEY_J) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+    var atk := Input.is_action_pressed("attack")
     if atk and not _atk_latch:
         _atk_latch = true
         attack()
     elif not atk:
         _atk_latch = false
 
-    var dsh := Input.is_physical_key_pressed(KEY_SHIFT)
+    var dsh := Input.is_action_pressed("dash")
     if dsh and not _dash_latch:
         _dash_latch = true
         dash()
     elif not dsh:
         _dash_latch = false
 
-    var cst := Input.is_physical_key_pressed(KEY_F) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+    var cst := Input.is_action_pressed("cast")
     if cst and not _cast_latch:
         _cast_latch = true
         cast_class_spell()
     elif not cst:
         _cast_latch = false
 
-    var rct := Input.is_physical_key_pressed(KEY_C)
+    var rct := Input.is_action_pressed("race_active")
     if rct and not _race_latch:
         _race_latch = true
         cast_race_active()
