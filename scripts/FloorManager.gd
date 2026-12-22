@@ -2,7 +2,8 @@ extends Node
 ## Per-floor generation + the descent gate.
 ## Exit opens ONLY on boss defeat OR a floor-specific special condition.
 
-const FLOOR_MAX := 10
+const FLOOR_MAX := 10      # public dive: floors 1-10
+const PRESTIGE_MAX := 18   # prestige dive, once floor 10 falls
 
 var floor_num: int = 1
 var room_count: int = 0
@@ -22,7 +23,7 @@ const SPECIAL_EXITS := {
 }
 
 func generate_floor(n: int) -> void:
-	floor_num = clampi(n, 1, FLOOR_MAX)
+	floor_num = clampi(n, 1, PRESTIGE_MAX)
 	room_count = 6 + int(round(1.4 * (floor_num - 1)))
 	biome = BIOMES[(floor_num - 1) % BIOMES.size()]
 	boss_name = "Gatekeeper of Floor %d" % floor_num

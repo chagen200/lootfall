@@ -289,3 +289,42 @@ After adding art, run the import pass once so Godot generates `.import` files:
 ```
 ./tools/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
 ```
+
+## Floors & ways down (built 2026-12-22)
+
+Ten floors, not eighteen. Eighteen is the *prestige* length and it unlocks later —
+Chase's words on an 18-floor run: "18 is a straight rip off." So:
+
+- **Floors 1–10 are the run.** Clearing floor 10 ends the run *and* opens prestige.
+- **Floor 10 has three ways down** (main stair + two bonus routes), never a single
+  funnel — but every one of them is sealed until floor 10's elites and Gatekeeper
+  are dead, so the last floor reads as a lock, not a corridor.
+- **Floor 11+ only exists once prestige is open** (`floor_cap()` = 10 or 18), and
+  nothing generates past 18.
+
+**Early floors are generous, deep floors are stingy** — both in *finding* and in
+*unlocking*:
+
+| floor | routes | what a route wants |
+|---|---|---|
+| 1 | five | free — walk on it |
+| 2–3 | three-ish | a 45g toll on floor 3 |
+| 4–7 | two–three | elites broken on this floor (2+), pads only render inside a reveal radius |
+| 10 | three | 3 elites + Gatekeeper, all three sealed |
+
+Two rules keep it from becoming a scavenger hunt:
+
+1. **The banner tells you the score** — `FLOOR n - K ways down (M open)` on every
+   floor, so you always know how many routes exist and how many you can take.
+2. **Last-quarter mercy** — on floor 4+ once 75% of the collapse clock is gone, every
+   hidden route marks itself (`the deck dims - every way down lights up`). Deep floors
+   are hard to read, never unfair.
+
+**Getting out is the same deal as getting down**: you must physically stand on a pad
+you have found and satisfy its unlock. No free bail-outs from floor 8 — extraction
+failure messages are `No way up here - find a pad (n of m found)` and
+`This way up is locked - <reason>`.
+
+QA: `--exitplay` walks the whole ladder headless and asserts the 18 above
+(`EXITPLAY ALL CHECKS PASSED (18)`), including the toll (100 -> 55), the elite gate
+(shut at 0, open at 2), the floor-10 win, prestige unlock and the 18 cap.

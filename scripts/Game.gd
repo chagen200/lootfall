@@ -5,6 +5,7 @@ extends Node2D
 ## unlocks the exit -> E descends. R restarts after death.
 
 const FLOOR_SCRIPT := preload("res://scripts/FloorManager.gd")
+const EXITS_SCRIPT := preload("res://scripts/Exits.gd")
 const CLOCK_SCRIPT := preload("res://scripts/CollapseClock.gd")
 const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
@@ -63,6 +64,13 @@ var _net_host := false
 var _net_join := ""
 var _party_test := ""
 var _party_demo := false
+var _start_floor := 1            # QA: --floor=7 drops straight in
+var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
+var _late_reveal := false        # last-quarter mercy reveal
+var exits: Array = []             # pads generated for the current floor
+var _exit_field               # draws the pads
+var _near_exit := -1              # pad underfoot last frame (-1 = none)
+var _floor_elites := 0            # elites broken ON THIS FLOOR (shard gates)
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -81,6 +89,12 @@ func _ready() -> void:
             _want_kick = true
         elif s == "--gate":
             _want_gate = true
+        elif s == "--exitplay":
+            _want_exitplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s.begins_with("--floor="):
+            _start_floor = maxi(1, int(s.substr(8)))
         elif s == "--bestiary":
             _want_bestiary = true
         elif s.begins_with("--shot="):
@@ -277,6 +291,18 @@ func _build_scene() -> void:
     add_child(fm)
     fm.generate_floor(1)
 
+    _exit_field = ExitField.new()
+    _exit_field.name = "ExitField"
+    _exit_field.z_index = -6
+    add_child(_exit_field)
+    _rebuild_exits()
+    if _want_exitplay:
+        _exitplay.call_deferred()
+    if _start_floor > 1:
+        fm.generate_floor(_start_floor)
+        _rebuild_exits()
+
+
     clock = CLOCK_SCRIPT.new()
     clock.name = "Clock"
     add_child(clock)
@@ -310,7 +336,7 @@ func _build_scene() -> void:
     hud.kills_goal = kills_for_boss
     hud.carried = carried
     hud.ranks = _rank_line()
-    hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
+    _banner_floor.call_deferred()   # exits finish building this frame
 
     _summary = SUMMARY_SCRIPT.new()
     _summary.name = "Autopsy"
@@ -380,6 +406,145 @@ class FloorGrid extends Node2D:
             y += TILE
         draw_rect(Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0), Color(0.42, 0.36, 0.22, 0.55), false, 4.0)
 
+func _quit_soon(code: int) -> void:
+    await get_tree().process_frame     # let the death/pad SFX finish before the tree tears down
+    get_tree().quit(code)
+
+## QA: drive the real scene through the whole exit ladder, headless or not.
+func _exitplay() -> void:
+    var tally := [0, 0]        # [pass, fail] - an Array so the lambda can write through
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    say.call("floor 1 has five ways down", exits.size() == 5)
+    say.call("main stair sealed while the Gatekeeper lives", not exit_ready(exits[0]))
+    ## stand on a free side route and take it
+    player.global_position = exits[1]["pos"]
+    say.call("feet on a side route = pad found", exit_underfoot() == 1)
+    say.call("free side route on floor 1 is open", exit_ready(exits[1]))
+    _try_descend()
+    say.call("descended to floor 2 (%d)" % int(fm.floor_num), int(fm.floor_num) == 2)
+    say.call("floor 2 rebuilt its own routes", exits.size() == 5 and not bool(exits[0]["found"] == false) )
+
+    ## floor 3 charges a toll: 45g. carry 100, land on the side route.
+    fm.generate_floor(3)
+    _rebuild_exits()
+    carried = 100
+    player.global_position = exits[1]["pos"]
+    var before := carried
+    var toll := int(exits[1]["gold"])
+    _try_descend()
+    say.call("floor 3 took the %dg toll (%d -> %d, floor %d)" % [toll, before, carried, int(fm.floor_num)], int(fm.floor_num) == 4 and carried == before - toll)
+
+    ## floor 7 side routes want two elites broken here
+    fm.generate_floor(7)
+    _rebuild_exits()
+    carried = 400
+    _floor_elites = 0
+    player.global_position = exits[1]["pos"]
+    say.call("floor 7 side route stays shut at 0 elites", not exit_ready(exits[1]))
+    _floor_elites = 2
+    say.call("floor 7 side route opens at 2 elites", exit_ready(exits[1]))
+    _try_descend()
+    say.call("elite-gated route descends (%d)" % int(fm.floor_num), int(fm.floor_num) == 8)
+
+    ## floor 10: multiple ways down, main stair wants the boss AND 3 elites,
+    ## and clearing it unlocks prestige instead of ending the game forever.
+    fm.generate_floor(10)
+    _rebuild_exits()
+    GameState.prestige_unlocked = false
+    carried = 5000
+    _floor_elites = 0
+    fm.boss_defeated = true
+    say.call("floor 10 offers more than one way down (%d)" % exits.size(), exits.size() >= 2)
+    say.call("floor 10 main stair still wants 3 elites", not exit_ready(exits[0]))
+    _floor_elites = 3
+    say.call("floor 10 main stair opens with 3 elites + boss", exit_ready(exits[0]))
+    player.global_position = exits[0]["pos"]
+    _try_descend()
+    say.call("clearing floor 10 wins the run", _dead)
+    say.call("clearing floor 10 unlocks prestige", bool(GameState.prestige_unlocked))
+    say.call("prestige cap is 18 floors", floor_cap() == 18)
+    fm.generate_floor(11)
+    say.call("floor 11 generates once prestige is open (%d)" % int(fm.floor_num), int(fm.floor_num) == 11)
+    fm.generate_floor(19)
+    say.call("nothing generates past 18 (%d)" % int(fm.floor_num), int(fm.floor_num) == 18)
+
+    GameState.reset()
+    GameState.save_game()
+    if tally[1] == 0:
+        print("EXITPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("EXITPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
+## --- floor exits -----------------------------------------------------------
+## Every floor has one main stair (behind the Gatekeeper) plus bonus routes.
+## The routes are pads you have to stand on: more of them, and freer, up top;
+## fewer, further out, hidden and gated as you go down.
+
+func _rebuild_exits() -> void:
+    var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
+    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    exits = EXITS_SCRIPT.plan(f, seed_v)
+    _late_reveal = false
+    _near_exit = -1
+    if is_instance_valid(_exit_field):
+        _exit_field.queue_redraw()
+
+## Can the player take THIS route right now?
+func exit_ready(e: Dictionary) -> bool:
+    if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
+        return false
+    if int(e.get("gold", 0)) > carried:
+        return false
+    if int(e.get("elites", 0)) > _floor_elites:
+        return false
+    return true
+
+## Why not, in words.
+func exit_block_reason(e: Dictionary) -> String:
+    if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
+        return "sealed - kill the Gatekeeper"
+    if int(e.get("gold", 0)) > carried:
+        return "needs %dg toll (carrying %dg)" % [int(e.get("gold", 0)), carried]
+    if int(e.get("elites", 0)) > _floor_elites:
+        return "needs %d elites broken here (%d/%d)" % [int(e.get("elites", 0)), _floor_elites, int(e.get("elites", 0))]
+    return "open"
+
+## Floors that exist this run: 10, or 18 once prestige is open.
+func floor_cap() -> int:
+    return EXITS_SCRIPT.cap(bool(GameState.prestige_unlocked))
+
+func exits_found() -> int:
+    var n := 0
+    for e in exits:
+        if bool(e.get("found", false)):
+            n += 1
+    return n
+
+func exits_ready() -> int:
+    var n := 0
+    for e in exits:
+        if bool(e.get("found", false)) and exit_ready(e):
+            n += 1
+    return n
+
+## Pad you are standing on, or -1.
+func exit_underfoot() -> int:
+    if not is_instance_valid(player) or exits.is_empty():
+        return -1
+    for i in range(exits.size()):
+        if player.global_position.distance_to(exits[i]["pos"]) <= 96.0:
+            return i
+    return -1
+
 func _build_background() -> void:
     var bg := ColorRect.new()
     bg.color = Color(0.07, 0.07, 0.09)
@@ -401,18 +566,56 @@ func _build_background() -> void:
         p.z_index = -10
         add_child(p)
 
+func _banner_floor() -> void:
+    if not is_instance_valid(hud) or not is_instance_valid(fm) or exits.is_empty():
+        return
+    var hint := "Kill the Gatekeeper to unseal the main stair."
+    if exit_ready(exits[0]):
+        hint = "The main stair is open."
+    elif bool(exits[0].get("special", false)):
+        hint = "This floor's stair answers to nothing but the event."
+    hud.show_message("FLOOR %d - %d ways down (%d open). %s" % [int(fm.floor_num), exits.size(), exits_ready(), hint], 4.5)
+
+func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
+    var s = get_node_or_null("/root/Sfx")     # safe after shutdown, unlike the bare autoload name
+    if s != null:
+        s.play(sound, db, pitch)
+
 func _process(delta: float) -> void:
     if not _sound_applied:
         _sound_applied = true
-        if Sfx != null:
-            Sfx.muted = GameState.sound_off
-            Sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
+        var sfx = get_node_or_null("/root/Sfx")   # never trust the autoload across a shutdown
+        if sfx != null:
+            sfx.muted = GameState.sound_off
+            sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
         _lvl_seen = GameState.level()
+    ## Deep floors hide their exits, so give the last quarter of the clock as a mercy:
+    ## once the deck dims, every way down marks itself.
+    if not _late_reveal and is_instance_valid(clock) and is_instance_valid(fm)             and int(fm.floor_num) >= 4 and clock.time_left < FLOOR_SECONDS * 0.25:
+        _late_reveal = true
+        for e in exits:
+            e["found"] = true
+        if is_instance_valid(_exit_field):
+            _exit_field.queue_redraw()
+        if is_instance_valid(hud):
+            hud.show_message("the deck dims - every way down lights up", 3.0)
     if hud != null and hud.radar != null and is_instance_valid(fm):
-        var open_now: bool = fm.exit_open() and not _dead
-        hud.radar.gate_open = open_now
-        if open_now:
-            hud.show_gate(carried, int(fm.floor_num) + 1, float(int(fm.floor_num) + 1) / float(maxi(1, int(fm.floor_num))))
+        hud.radar.exits = exits
+        hud.radar.gate_open = exits_ready() > 0 and not _dead
+        var idx: int = exit_underfoot()
+        if idx != _near_exit:
+            _near_exit = idx
+            if idx >= 0:
+                var e: Dictionary = exits[idx]
+                var which: String = "MAIN STAIR" if bool(e.get("main", false)) else "SIDE WAY DOWN"
+                if exit_ready(e):
+                    hud.show_message("%s - ready. Q descends." % which, 2.5)
+                else:
+                    hud.show_message("%s - %s" % [which, exit_block_reason(e)], 3.0)
+            hud.hide_gate()
+        if idx >= 0 and exit_ready(exits[idx]):
+            var f_now: int = int(fm.floor_num)
+            hud.show_gate(carried, f_now + 1, float(f_now + 1) / float(maxi(1, f_now)))
         else:
             hud.hide_gate()
     if _sfx_dump != "":
@@ -427,10 +630,9 @@ func _process(delta: float) -> void:
         print("SFXDUMP ", dir)
     if GameState.level() > _lvl_seen:
         _lvl_seen = GameState.level()
-        if Sfx != null:
-            Sfx.play("level", 0.0)
-            if is_instance_valid(hud):
-                hud.show_message("LEVEL %d - the deck notices you" % _lvl_seen, 2.2)
+        _play("level", 0.0)
+        if is_instance_valid(hud):
+            hud.show_message("LEVEL %d - the deck notices you" % _lvl_seen, 2.2)
     if Net.is_online() and is_instance_valid(player):
         Net.local_state = _local_net_state()
     if _dead or not is_instance_valid(player):
@@ -570,6 +772,9 @@ func _on_enemy_died(e: Node) -> void:
     _run_kills += 1
     if was_elite:
         Achievements.note("elites")
+        _floor_elites += 1
+        if is_instance_valid(hud) and not exits_ready() and exits_found() > 0:
+            hud.show_message("elite shard taken (%d/%d)" % [_floor_elites, 3], 1.6)
     _drop_loot(e.global_position, _loot_value(false))
     if e.elite:
         _drop_loot(e.global_position + Vector2(20, 0), _loot_value(false) + 3)
@@ -781,8 +986,7 @@ func _on_player_died() -> void:
             hud.show_message("NINE LIVES - you claw back up!", 2.5)
         return
     _dead = true
-    if Sfx != null:
-        Sfx.play("death", 2.0)
+    _play("death", 2.0)
     var lost := carried
     carried = 0
     Achievements.unlock("you_have_died")
@@ -832,26 +1036,50 @@ func _open_muster() -> void:
     _muster.closed.connect(func(): _muster = null)
 
 func _try_descend() -> void:
-    if not is_instance_valid(fm) or not fm.exit_open():
-        if is_instance_valid(hud):
-            hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
+    if not is_instance_valid(fm):
         return
+    ## Exits are pads now: you have to be standing on one, and it has to be paid for.
+    var idx: int = exit_underfoot()
+    if idx < 0:
+        if is_instance_valid(hud):
+            hud.show_message("No way down here - %d of %d routes found, check the radar" % [exits_found(), exits.size()], 2.5)
+        return
+    var here: Dictionary = exits[idx]
+    if not exit_ready(here):
+        if is_instance_valid(hud):
+            hud.show_message("This way down is locked - %s" % exit_block_reason(here), 2.5)
+        return
+    var toll := int(here.get("gold", 0))
+    if toll > 0:
+        carried -= toll
+        if is_instance_valid(hud):
+            hud.carried = carried
+        _play("coin")
     _collect_all_loot()
     var next: int = int(fm.floor_num) + 1
-    if next > FLOOR_MAX:
-        if is_instance_valid(hud):
-            hud.show_message("FLOOR 10 CLEARED - you win (for now). R to run it back.", 9999.0)
+    if next > floor_cap():
+        ## Floor 10 is the bottom of the public dive. Prestige opens the rest.
+        if int(fm.floor_num) >= EXITS_SCRIPT.FLOOR_MAX and not bool(GameState.prestige_unlocked):
+            GameState.prestige_unlocked = true
+            GameState.save_game()
+            if is_instance_valid(hud):
+                hud.show_message("FLOOR 10 CLEARED - you win. PRESTIGE UNLOCKED: floor 11 waits on your next dive. R to run it back.", 9999.0)
+        elif is_instance_valid(hud):
+            hud.show_message("FLOOR %d CLEARED - you win. R to run it back." % int(fm.floor_num), 9999.0)
         _dead = true
         return
     for e in get_tree().get_nodes_in_group("enemies"):
         e.queue_free()
     fm.generate_floor(next)
-    if Sfx != null:
-        Sfx.ambience(next)
+    var s = get_node_or_null("/root/Sfx")
+    if s != null:
+        s.ambience(next)
     fm.boss_defeated = false
     kills = 0
+    _floor_elites = 0
     _boss_spawned = false
     _wave_t = 0.0
+    _rebuild_exits()
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, next)
     Achievements.note("floors")
@@ -876,7 +1104,7 @@ func _try_descend() -> void:
         hud.floor_mgr = fm
         hud.boss = null
         hud.carried = carried
-        hud.show_message("FLOOR %d - clear %d, then kill the Gatekeeper (carried %dg, Q descends)" % [next, kills_for_boss, carried], 3.5)
+        hud.show_message("FLOOR %d - %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, exits.size(), exits_ready(), carried], 3.5)
     _spawn_wave(4)
 
 func _spawn_party_demo() -> void:
@@ -1048,8 +1276,10 @@ func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
     fm.generate_floor(fnum)
     fm.boss_defeated = false
     kills = 0
+    _floor_elites = 0
     _boss_spawned = false
     _wave_t = 0.0
+    _rebuild_exits()
     if is_instance_valid(player):
         player.global_position = Vector2.ZERO
     if is_instance_valid(hud):
@@ -1084,8 +1314,7 @@ func _drop_loot(pos: Vector2, value: int) -> void:
 
 func _on_loot_collected(v: int) -> void:
     carried += v
-    if Sfx != null:
-        Sfx.play("coin" if v >= 10 else "pickup", -2.0)
+    _play("coin" if v >= 10 else "pickup", -2.0)
     Achievements.note("loot")
     _bounty_book("loot", 1)
     Achievements.note("loot")
@@ -1100,12 +1329,17 @@ func _collect_all_loot() -> void:
 
 ## Bank carried gold at the open exit. Returns true when it succeeded.
 func _try_extract() -> bool:
-    if is_instance_valid(fm) and fm.exit_open() and Sfx != null:
-        Sfx.play("extract", 0.0)
-    if not is_instance_valid(fm) or not fm.exit_open():
+    ## Getting OUT is the same deal as getting DOWN: find a way, stand on it, pay it.
+    var pad: int = exit_underfoot()
+    if pad < 0:
         if is_instance_valid(hud):
-            hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
+            hud.show_message("No way up here - find a pad (%d of %d found)" % [exits_found(), exits.size()], 2.5)
         return false
+    if not exit_ready(exits[pad]):
+        if is_instance_valid(hud):
+            hud.show_message("This way up is locked - %s" % exit_block_reason(exits[pad]), 2.5)
+        return false
+    _play("extract", 0.0)
     _collect_all_loot()
     var banked := carried
     Achievements.note("extracts")
@@ -1999,11 +2233,11 @@ func _selftest() -> void:
         Sfx.peak_time("death") > Sfx.peak_time("swing"))
     _check("sounds are 16-bit mono 22k", Sfx._bank["hit"].format == AudioStreamWAV.FORMAT_16_BITS and not Sfx._bank["hit"].stereo)
     _check("voice pool is %d deep so kills do not cut each other off" % Sfx._pool.size(), Sfx._pool.size() >= 12)
-    Sfx.play("hit")
-    Sfx.play("nonsense")
+    _play("hit")
+    _play("nonsense")
     _check("playing an unknown sound is ignored, not a crash", true)
     Sfx.muted = true
-    Sfx.play("hit")
+    _play("hit")
     Sfx.muted = false
     _check("mute silences without unloading the bank", Sfx.sound_names().size() == want_sounds.size())
     Sfx.muted = true
@@ -2165,6 +2399,44 @@ func _selftest() -> void:
     _check("closing the sheet frees it", _muster == null or not is_instance_valid(_muster))
     _muster = null
 
+    ## --- floor exits: plenty up top, scarce, dark and gated down deep ----
+    var e1: Array = EXITS_SCRIPT.plan(1, 1337)
+    var e5: Array = EXITS_SCRIPT.plan(5, 1337)
+    var e7: Array = EXITS_SCRIPT.plan(7, 1337)
+    var e10: Array = EXITS_SCRIPT.plan(10, 1337)
+    _check("floor 1 opens with plenty of ways down (%d)" % e1.size(), e1.size() == 5)
+    _check("floor 10 still offers more than one way down (%d)" % e10.size(), e10.size() >= 2)
+    _check("floor 1 routes are all on the map from the drop", e1.all(func(x): return bool(x["found"])))
+    _check("floor 1 side routes cost nothing", e1.filter(func(x): return not bool(x["main"])).all(func(x): return String(x["kind"]) == "free"))
+    _check("every main stair sits behind the Gatekeeper", e1[0]["need_boss"] == true)
+    _check("floor 5 side routes charge a toll (%dg)" % int(e5[1]["gold"]), String(e5[1]["kind"]) == "toll" and int(e5[1]["gold"]) > 0)
+    _check("floor 7 side routes want elite kills (%s)" % EXITS_SCRIPT.label(e7[1]), String(e7[1]["kind"]) == "elite" and int(e7[1]["elites"]) == 2)
+    _check("floor 7 routes stay dark until you get close", not bool(e7[1]["found"]) and float(e7[1]["reveal"]) < 600.0)
+    _check("floor 10 main stair is hard-locked (%s)" % EXITS_SCRIPT.label(e10[0]), int(e10[0]["elites"]) == 3)
+    var never_more := true
+    for f in range(1, 10):
+        if EXITS_SCRIPT.plan(f, 1337).size() < EXITS_SCRIPT.plan(f + 1, 1337).size():
+            never_more = false
+    _check("routes never get MORE plentiful as you sink", never_more)
+    var inside := true
+    for ex in e10:
+        if ex["pos"].length() > 1100.0:
+            inside = false
+    _check("every route sits inside the arena, none in the void", inside)
+    _check("public dive caps at 10 floors", EXITS_SCRIPT.cap(false) == 10)
+    _check("prestige opens floors 11-18", EXITS_SCRIPT.cap(true) == 18)
+    _check("prestige floors still generate (%d exits on 13)" % EXITS_SCRIPT.plan(13, 1337).size(), EXITS_SCRIPT.plan(13, 1337).size() == 1)
+    _check("same seed + floor = same layout", str(EXITS_SCRIPT.plan(7, 1337)) == str(EXITS_SCRIPT.plan(7, 1337)))
+    _check("a different seed rolls a different layout", str(EXITS_SCRIPT.plan(7, 1337)) != str(EXITS_SCRIPT.plan(7, 999)))
+    _check("a free side route reads as open (%s)" % EXITS_SCRIPT.label(e1[1]), EXITS_SCRIPT.label(e1[1]) == "open")
+    GameState.prestige_unlocked = true
+    GameState.save_game()
+    GameState.prestige_unlocked = false
+    GameState.load_game()
+    _check("prestige survives a save/load", bool(GameState.prestige_unlocked))
+    GameState.prestige_unlocked = false
+    GameState.save_game()
+
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")
@@ -2214,3 +2486,58 @@ func _zcr(w: AudioStreamWAV) -> float:
         prev = v
         count += 1
     return float(crossings) / float(maxi(count, 1))
+
+## ---------------------------------------------------------------- exits on the floor
+## Pads, not menus: the way down is a place you walk to. Plenty of them up top,
+## fewer and further out as you sink, and the deep ones stay dark on the radar
+## until you wander close enough to spot them.
+class ExitField extends Node2D:
+    const OK_C := Color(0.42, 0.95, 0.62)
+    const LOCK_C := Color(1.0, 0.76, 0.26)
+    const MAIN_C := Color(0.98, 0.86, 0.42)
+    var _pulse := 0.0
+
+    func _process(delta: float) -> void:
+        _pulse = fmod(_pulse + delta, 2.0)
+        queue_redraw()
+
+    func _draw() -> void:
+        var g: Node = get_parent()
+        if g == null or not ("exits" in g):
+            return
+        var pl = g.get("player")
+        var me: Vector2 = pl.global_position if is_instance_valid(pl) else Vector2(99999, 99999)
+        for e in g.get("exits"):
+            var at: Vector2 = e["pos"]
+            if not bool(e.get("found", false)):
+                if me.distance_to(at) <= float(e.get("reveal", 0.0)):
+                    e["found"] = true
+                    if is_instance_valid(g.hud):
+                        g.hud.show_message("a way down marks itself on the radar", 2.0)
+                    g._play("tick")
+                else:
+                    continue
+            var ready: bool = bool(g.exit_ready(e))
+            e["ready"] = ready
+            var main: bool = bool(e.get("main", false))
+            var near: bool = me.distance_to(at) <= 96.0
+            var col: Color = OK_C if ready else LOCK_C
+            var t: float = _pulse / 2.0
+            var halo: float = 1.0 - t
+
+            draw_circle(at, 40.0, Color(0.05, 0.06, 0.08, 0.72))
+            draw_arc(at, 40.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.30), 2.0, true)
+            draw_arc(at, 46.0 + 8.0 * t, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.42 * halo), 2.0, true)
+            draw_arc(at, 30.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.8 if near else 0.45), 2.6 if near else 1.6, true)
+
+            ## a chevron pointing into the floor = "down"
+            for k in range(2):
+                var y: float = -6.0 + 9.0 * float(k)
+                draw_line(at + Vector2(-11, y), at + Vector2(0, y + 9), col, 3.0, true)
+                draw_line(at + Vector2(11, y), at + Vector2(0, y + 9), col, 3.0, true)
+
+            if main:
+                draw_arc(at, 52.0, 0.0, TAU, 44, Color(MAIN_C.r, MAIN_C.g, MAIN_C.b, 0.55 if ready else 0.22), 2.0, true)
+            if not ready:
+                ## a lock bar across the mouth
+                draw_line(at + Vector2(-13, 4), at + Vector2(13, 4), LOCK_C, 2.0, true)

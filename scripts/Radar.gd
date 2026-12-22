@@ -10,6 +10,7 @@ const PAD := 2.0
 var player: Node2D = null
 var boss: Node2D = null
 var gate_open := false
+var exits: Array = []      # floor pads, set by the game each frame
 var _pulse := 0.0
 
 func _ready() -> void:
@@ -62,6 +63,20 @@ func _draw() -> void:
             _dot(at, 4.2, Color(1.0, 0.82, 0.25))
         else:
             _dot(_to_map(e.global_position), 2.4, Color(0.95, 0.32, 0.3, 0.9))
+
+    ## ways down: filled = ready, hollow = locked, diamond = the main stair
+    for ex in exits:
+        if not bool(ex.get("found", false)):
+            continue
+        var at: Vector2 = _to_map(ex["pos"])
+        var ready: bool = bool(ex.get("ready", false))
+        var c: Color = Color(0.45, 0.95, 0.62, 0.95) if ready else Color(1.0, 0.76, 0.26, 0.85)
+        if bool(ex.get("main", false)):
+            draw_rect(Rect2(at - Vector2(2.6, 2.6), Vector2(5.2, 5.2)), c, false, 1.3)
+        elif ready:
+            _dot(at, 2.6, c)
+        else:
+            draw_arc(at, 2.4, 0.0, TAU, 12, c, 1.2, true)
 
     if is_instance_valid(player):
         var me := _to_map(player.global_position)

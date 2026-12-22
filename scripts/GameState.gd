@@ -14,6 +14,7 @@ var unlocked_races: Array = ["Human"]
 var unlocked_classes: Array = ["Wretch"]
 var power_budget: float = 1.0
 var best_floor: int = 0
+var prestige_unlocked: bool = false   # floor 10 beaten -> floors 11-18 open
 var floors_cleared: int = 0
 var owned: Array = []          # item ids bought at least once
 var xp_bank: int = 0           # persistent bounty XP (levels the meta track)
@@ -180,6 +181,7 @@ func save_game() -> void:
 		"unlocked_classes": unlocked_classes,
 		"power_budget": power_budget,
 		"best_floor": best_floor,
+		"prestige_unlocked": prestige_unlocked,
 		"floors_cleared": floors_cleared,
 		"owned": owned,
 		"equipped": equipped,
@@ -211,6 +213,7 @@ func load_game() -> bool:
 	unlocked_classes = d.get("unlocked_classes", ["Wretch"])
 	power_budget = float(d.get("power_budget", 1.0))
 	best_floor = int(d.get("best_floor", 0))
+	prestige_unlocked = bool(d.get("prestige_unlocked", false))
 	floors_cleared = int(d.get("floors_cleared", 0))
 	owned = d.get("owned", [])
 	equipped = d.get("equipped", {})
@@ -234,6 +237,7 @@ func reset() -> void:
 	unlocked_classes = ["Wretch"]
 	power_budget = 1.0
 	best_floor = 0
+	prestige_unlocked = false
 	floors_cleared = 0
 	owned = []
 	equipped = {}
