@@ -147,10 +147,11 @@ func _physics_process(delta: float) -> void:
     var rooted: bool = stun_time > 0.0 or (is_boss and slam_state == 1)
     var push: Vector2 = Vector2.ZERO
     if not rooted:
+        var sm: float = Rules.mult("enemy_speed") if Rules != null else 1.0
         if is_boss and slam_state == 3:
-            push = _charge_dir * CHARGE_SPEED
+            push = _charge_dir * CHARGE_SPEED * sm
         else:
-            push = chase_dir() * speed
+            push = chase_dir() * speed * sm
             ## Sanctuary: an owned house throws monsters off its ward ring, so a
             ## party can actually rest instead of fighting at the doorstep.
             if is_instance_valid(_target) and bool(_target.get("in_sanctuary")):
@@ -269,6 +270,9 @@ func _find_player() -> Node:
 func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
     if health == 0:
         return
+    # THE SWITCHBOARD scales incoming steel; x1.00 by default, the host flips it live
+    if Rules != null:
+        amount = int(round(float(amount) * Rules.mult("damage_dealt")))
     health = max(0, health - amount)
     _flash = 0.12
     if Juice != null and is_inside_tree() and amount < 9000:
@@ -283,6 +287,11 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
     if health == 0:
         if Sfx != null:
             Sfx.play("kill", 0.0)
+        if Juice != null and is_inside_tree():
+            var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
+            Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)
+            if is_boss or elite:
+                Juice.ring(get_parent(), global_position, pop, 54.0, 0.5)
         died.emit()
         queue_free()
     elif Sfx != null:

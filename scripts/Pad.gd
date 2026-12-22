@@ -70,6 +70,8 @@ static func as_world_key(event: InputEvent) -> int:
 			return KEY_B
 		JOY_BUTTON_START:
 			return KEY_T
+		JOY_BUTTON_LEFT_SHOULDER:
+			return KEY_G            # the switchboard: the host's rule desk, mid-floor
 	return 0
 
 ## Keys pass through untouched (echo filtered), pad buttons get translated, everything

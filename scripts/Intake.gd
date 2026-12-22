@@ -398,11 +398,11 @@ func _refresh_coop() -> void:
     _host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
     if bool(g._net_host):
         var ip: String = Net.local_ip()
-        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\n%s (%d seats); you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip", Net.drop_label(), Net.MAX_PEERS]
+        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\n%s (%d seats); you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip", Net.drop_label(), Net.seat_cap()]
     elif String(g._net_join) != "":
         _coop.text = "JOINING %s:%d on lootfall" % [String(g._net_join), Net.PORT]
     else:
-        _coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.MAX_PEERS
+        _coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.seat_cap()
 
 func _start() -> void:
     started.emit(_races[_r], _classes[_c])

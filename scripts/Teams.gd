@@ -70,6 +70,16 @@ static func assign_mixed(ids: Array, size: int = TEAM_SIZE, squads: int = SQUAD_
 	return out
 
 
+## A campaign drop is a party, not a floor: every crawler lands on ONE team and
+## the horde is the only thing down there with teeth. This is the classic
+## four-chair co-op crawl - longer nights, shared spoils, nobody hunting anybody.
+static func assign_party(ids: Array) -> Dictionary:
+	var out := {}
+	for id in ids:
+		out[int(id)] = 1
+	return out
+
+
 ## Place a roster under a named drop mode. The host owns this choice; clients only
 ## ever read the table it hands them.
 static func assign_mode(ids: Array, mode: String, size: int = TEAM_SIZE) -> Dictionary:
@@ -78,6 +88,8 @@ static func assign_mode(ids: Array, mode: String, size: int = TEAM_SIZE) -> Dict
 			return assign(ids, SOLO_SIZE)
 		"mixed":
 			return assign_mixed(ids, size)
+		"campaign":
+			return assign_party(ids)
 		_:
 			return assign(ids, size)
 

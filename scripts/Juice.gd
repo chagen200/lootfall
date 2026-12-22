@@ -68,14 +68,68 @@ func number(parent: Node, pos: Vector2, text: String, color: Color = Color.WHITE
 func damage_hit(parent: Node, pos: Vector2, dmg: int, crit: bool = false, is_player_damage: bool = false) -> void:
     if is_player_damage:
         number(parent, pos, "-%d" % dmg, Color(1.0, 0.35, 0.32), 22)
+        burst(parent, pos, Color(1.0, 0.4, 0.35), 8, 26.0, 0.3)
         shake_for(0.42)
         hitstop(45, 0.14)
         return
     if crit:
         number(parent, pos, "%d!" % dmg, Color(1.0, 0.85, 0.25), 30)
+        burst(parent, pos, Color(1.0, 0.8, 0.3), 14, 38.0, 0.4)
+        ring(parent, pos, Color(1.0, 0.8, 0.35), 44.0, 0.4)
         shake_for(0.30)
         hitstop(70, 0.07)
     else:
         number(parent, pos, str(dmg), Color(0.95, 0.95, 0.95), 20)
+        burst(parent, pos, Color(0.95, 0.9, 0.8), 6, 22.0, 0.28)
         shake_for(0.14)
         hitstop(32, 0.10)
+
+## ---- vector juice: shards and shockwaves -----------------------------------
+## Code-drawn, no assets, no particle systems: a burst is N tiny spinning
+## Polygon2D shards flung outward on tweens; a ring is a Line2D circle that
+## widens and fades. Both free themselves, so callers never manage them.
+
+func burst(parent: Node, pos: Vector2, color: Color, count := 10, reach := 30.0, life := 0.35) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    for i in count:
+        var shard := Polygon2D.new()
+        var s := randf_range(1.5, 3.4)
+        shard.polygon = PackedVector2Array([
+            Vector2(-s, -s), Vector2(s, -s * 0.55), Vector2(s * 0.7, s), Vector2(-s * 0.8, s * 0.6)])
+        shard.color = color
+        shard.position = pos
+        shard.z_index = 40
+        parent.add_child(shard)
+        var ang := randf() * TAU
+        var d := randf_range(reach * 0.4, reach)
+        var tw := create_tween()
+        tw.set_parallel(true)
+        tw.tween_property(shard, "position", pos + Vector2(cos(ang), sin(ang)) * d, life) \
+            .set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+        tw.tween_property(shard, "rotation", randf_range(-9.0, 9.0), life)
+        tw.tween_property(shard, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
+        tw.chain().tween_callback(shard.queue_free)
+
+func ring(parent: Node, pos: Vector2, color: Color, to_radius := 48.0, life := 0.45, width := 3.0) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    var pts := PackedVector2Array()
+    for i in 25:
+        var a := TAU * float(i) / 24.0
+        pts.append(Vector2(cos(a), sin(a)))
+    var l := Line2D.new()
+    l.points = pts
+    l.closed = true
+    l.width = width / maxf(to_radius, 1.0)   # local units: lands at ~width px at full scale
+    l.default_color = color
+    l.position = pos
+    l.scale = Vector2.ONE * to_radius * 0.25
+    l.z_index = 39
+    parent.add_child(l)
+    var tw := create_tween()
+    tw.set_parallel(true)
+    tw.tween_property(l, "scale", Vector2.ONE * to_radius, life) \
+        .set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+    tw.tween_property(l, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
+    tw.chain().tween_callback(l.queue_free)

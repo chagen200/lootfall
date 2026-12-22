@@ -48,6 +48,8 @@ func collect() -> void:
     if _done:
         return
     _done = true
+    if Juice != null:
+        Juice.ring(get_parent(), global_position, Color(1.0, 0.83, 0.28), 30.0, 0.35, 2.0)
     collected.emit(value)
     queue_free()
 

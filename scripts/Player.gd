@@ -230,6 +230,8 @@ func dash() -> bool:
     _iframes = maxf(_iframes, 0.28)
     invuln = _iframes > 0.0
     _dash_dir = facing
+    if Juice != null:
+        Juice.burst(get_parent(), global_position, Color(0.55, 0.8, 1.0), 8, 60.0, 0.3)
     return true
 
 # ---- active kit -------------------------------------------------------
@@ -406,7 +408,8 @@ func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: 
         return false                  # drop protection: a fresh crawler gets a breath
     if from_team >= 0 and not Teams.can_hurt(team_id, from_team):
         return false                  # the local guard, in case a table went stale
-    amount = maxi(1, int(round(float(amount) * dmg_taken_mult)))
+    var pboard: float = Rules.mult("damage_taken") if Rules != null else 1.0
+    amount = maxi(1, int(round(float(amount) * dmg_taken_mult * pboard)))
     if GameState != null:
         amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
     health = max(0, health - amount)
@@ -433,7 +436,8 @@ func join_drop(team: int, grace: float = 3.0) -> void:
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     if invuln or sheltered:
         return                # a doorway is a doorway: nothing reaches you here
-    amount = int(round(float(amount) * dmg_taken_mult))
+    var board: float = Rules.mult("damage_taken") if Rules != null else 1.0
+    amount = int(round(float(amount) * dmg_taken_mult * board))
     if GameState != null:
         amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
     health = max(0, health - amount)

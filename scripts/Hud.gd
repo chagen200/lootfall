@@ -25,6 +25,7 @@ var _q: Label
 var _e: Label
 var _keys: Label
 var _party: Label
+var _rules: Label
 var _team: Label
 var _msg_t := 0.0
 var radar: Control = null
@@ -110,6 +111,13 @@ func _ready() -> void:
     _shadow(_e)
     add_child(_e)
 
+    _rules = Label.new()
+    _rules.position = Vector2(16, 200)
+    _rules.add_theme_font_size_override("font_size", 14)
+    _rules.text = ""
+    _shadow(_rules)
+    add_child(_rules)
+
     _party = Label.new()
     _party.position = Vector2(16, 178)
     _party.add_theme_font_size_override("font_size", 14)
@@ -131,7 +139,7 @@ func _ready() -> void:
     _keys.position = Vector2(16, 690)      # pinned to the floor of the screen in _process
     _keys.add_theme_font_size_override("font_size", 13)
     _keys.add_theme_color_override("font_color", Color(0.42, 0.50, 0.58))
-    _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract"
+    _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract   [G] rules"
     _shadow(_keys)
     add_child(_keys)
 
@@ -250,6 +258,13 @@ func _process(delta: float) -> void:
             e_txt += "  %.1fs" % player.race_cd
         _e.text = e_txt
         _e.add_theme_color_override("font_color", Color(0.95, 0.7, 0.45) if player.race_cd <= 0.0 else Color(0.42, 0.44, 0.52))
+
+    if _rules:
+        if Rules != null and Rules.is_deviant():
+            _rules.text = "SWITCHBOARD: " + Rules.summary()
+            _rules.add_theme_color_override("font_color", Color(0.95, 0.82, 0.4))
+        else:
+            _rules.text = ""
 
     if _party:
         if Net.is_online():

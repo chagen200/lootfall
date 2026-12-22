@@ -31,8 +31,9 @@ const TICK := 0.05
 const MAX_PEERS := CRAWL_CAP - 1     # a full crawl: 64 crawlers, host included
 const CRAWL_CAP := 64
 const FIRE_TEAM := 4                 # friends per drop; a crawl is 16 of these
+const CAMPAIGN_SEATS := 4            # a campaign drop: four crawlers, host included
 const PVP_MAX_HIT := 80              # nothing a host relay will pass on above this
-const DROP_MODES := ["mixed", "teams", "solo"]
+const DROP_MODES := ["mixed", "teams", "solo", "campaign"]
 const DROP_GRACE := 3.0              # seconds a fresh drop cannot be hit
 const VIEW_RADIUS := 900.0          # how far a crawler can see another crawler
 const ENEMY_VIEW := 760.0           # and how far the horde is worth telling them about
@@ -70,7 +71,9 @@ func host(port: int = PORT) -> bool:
 	if mode != "solo":
 		return false
 	var p := ENetMultiplayerPeer.new()
-	var e := p.create_server(port, MAX_PEERS)
+	# a campaign drop opens four chairs, not sixty-four: the mode is picked at
+	# the door, so the server is born with its real capacity
+	var e := p.create_server(port, seat_cap() - 1)
 	if e != OK:
 		last_error = "server %d: %s" % [port, error_string(e)]
 		return false
@@ -122,6 +125,11 @@ func is_host() -> bool:
 
 func is_client() -> bool:
 	return mode == "client" and connected
+
+## Total chairs this host opens: a campaign drop seats four, anything else the
+## full crawl. ENet is born with this number, so pick the mode before HOSTING.
+func seat_cap() -> int:
+	return CAMPAIGN_SEATS if drop_mode == "campaign" else CRAWL_CAP
 
 ## Every enemy the host ever creates gets a stable id; clients address damage to it.
 func next_enemy_id() -> int:
@@ -327,6 +335,8 @@ func _settle_pvp(sender: int, target_id: int, dmg: int, fx: float, fy: float) ->
 func vet_pvp(sender: int, target_id: int, dmg: int) -> bool:
 	if mode != "host":
 		return false
+	if Rules != null and not Rules.flag("pvp_on"):
+		return false                       # the board declared a truce night
 	if sender == target_id:
 		return false                       # hitting yourself is not a hunt
 	if dmg <= 0 or dmg > PVP_MAX_HIT:
@@ -395,6 +405,8 @@ func set_drop_mode(m: String) -> void:
 
 func drop_label() -> String:
 	match drop_mode:
+		"campaign":
+			return "CAMPAIGN CO-OP - four crawlers, one descent, nobody hunts anybody"
 		"solo":
 			return "SOLO DROP - every crawler is a rival"
 		"teams":

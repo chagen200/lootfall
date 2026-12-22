@@ -58,6 +58,7 @@ var _pick := ""
 var _intake
 var _shop
 var _fails := 0
+var _selftest_complete := false   # an aborted run must never read as a pass
 var _dev_gold := 0
 var _shot_bounties := false
 var _shot_vault := false
@@ -95,8 +96,8 @@ func _ready() -> void:
     var args := OS.get_cmdline_user_args()
     if args.has("--selftest") or args.has("selftest"):
         _selftest()
-        if _fails > 0:
-            print("!!! %d assertion(s) FAILED" % _fails)
+        if _fails > 0 or not _selftest_complete:
+            print("!!! %d assertion(s) FAILED%s" % [_fails, "" if _fails > 0 else " (selftest aborted before its last line)"])
             get_tree().quit(1)
         else:
             print("ALL CHECKS PASSED")
@@ -261,8 +262,12 @@ func _demo_scene() -> void:
         _tutorial.add_kill()
         _tutorial.add_kill()
     if _demo != "":
-        ## screenshot demos: strip the floor banner, it cuts across the frame
+        ## screenshot demos: strip the floor banner, it cut across the frame
         hud.show_message("", 0.01)
+    if _demo == "switchboard":
+        ## the rule desk mid-event: blood moon applied, so the board reads deviant
+        Rules.apply_event("blood_moon", false)
+        _open_switchboard()
     if _demo == "teams":
         ## A staged 8-squad mixed floor, so the rival chip can be shot without four
         ## real peers. Peers are host-table shaped; only the ids matter to the chip.
@@ -577,6 +582,7 @@ func _build_scene() -> void:
     clock.name = "Clock"
     add_child(clock)
     clock.start(FLOOR_SECONDS)
+    clock.rate = Rules.mult("collapse_rate") if Rules != null else 1.0
 
     player = PLAYER_SCRIPT.new()
     player.name = "Player"
@@ -635,6 +641,8 @@ func _build_scene() -> void:
         Net.pvp_hit_received.connect(_on_pvp_hit)
         Net.spoils_received.connect(_on_spoils)
         Net.teams_changed.connect(_on_teams_changed)
+    if Rules != null and not Rules.rules_changed.is_connected(_on_rules_changed):
+        Rules.rules_changed.connect(_on_rules_changed)
     if _party_demo:
         _spawn_party_demo()
     else:
@@ -1011,6 +1019,8 @@ func party_size() -> int:
 ## in one place: pickups, boss purses, quest purses.
 func _purse_gain(amount: int, bonus := true) -> int:
     var got: int = PURSE.pickup(amount, party_size()) if bonus else maxi(0, amount)
+    if Rules != null:
+        got = maxi(0, int(round(float(got) * Rules.mult("gold"))))
     carried += got
     _purse_show()
     return got
@@ -1035,11 +1045,17 @@ func _purse_show() -> void:
 ## four-stack does not take four times as long to clear a floor.
 func wave_size_for(party: int, base: int) -> int:
     var p := clampi(party, 1, PURSE.MAX_MEMBERS)
-    return base + (p - 1) * 2
+    var n: int = base + (p - 1) * 2
+    if Rules != null:
+        n = maxi(1, int(round(float(n) * Rules.mult("spawn_rate"))))
+    return n
 
 func enemy_hp_scale(party: int) -> float:
     var p := clampi(party, 1, PURSE.MAX_MEMBERS)
-    return 1.0 + 0.35 * float(p - 1)
+    var s: float = 1.0 + 0.35 * float(p - 1)
+    if Rules != null:
+        s *= Rules.mult("enemy_hp")
+    return s
 
 ## Drop the safehouse door for this floor. Always one per floor, same spot for
 ## the same floor seed, and never inside the spawn ring.
@@ -1455,7 +1471,10 @@ func _on_enemy_died(e: Node) -> void:
 func _award_xp(n: int) -> void:
     if not is_instance_valid(player):
         return
-    if player.add_xp(n):
+    var scaled: int = n
+    if Rules != null:
+        scaled = maxi(1, int(round(float(n) * Rules.mult("xp"))))
+    if player.add_xp(scaled):
         var rk: int = player.race_rank
         if is_instance_valid(hud):
             hud.show_message("%s %s  |  %s %s" % [
@@ -1464,6 +1483,9 @@ func _award_xp(n: int) -> void:
             hud.ranks = _rank_line()
         if is_instance_valid(player):
             player._shake = maxf(player._shake, 0.35)
+            if Juice != null:
+                Juice.ring(self, player.global_position, Color(1.0, 0.85, 0.35), 64.0, 0.5)
+                Juice.burst(self, player.global_position, Color(1.0, 0.85, 0.35), 12, 90.0, 0.45)
 
 func _rank_line() -> String:
     if not is_instance_valid(player):
@@ -1617,6 +1639,11 @@ func _on_boss_died(b: Node) -> void:
     var bpos := Vector2.ZERO
     if is_instance_valid(b):
         bpos = b.global_position
+    if Juice != null:
+        Juice.ring(self, bpos, Color(1.0, 0.45, 0.3), 130.0, 0.7, 4.0)
+        Juice.ring(self, bpos, Color(1.0, 0.8, 0.4), 80.0, 0.55, 3.0)
+        Juice.burst(self, bpos, Color(1.0, 0.55, 0.3), 22, 150.0, 0.6)
+        Juice.shake_for(0.85)
     _drop_loot(bpos, _loot_value(true))
     _bounty_book("elite", 1)
     if is_instance_valid(hud):
@@ -1636,6 +1663,14 @@ func _on_boss_died(b: Node) -> void:
     _run_bosses += 1
     if _run_bosses >= 2:
         Achievements.unlock("two_for_one")
+
+## THE SWITCHBOARD landed: re-time the collapse and tell everyone what changed.
+func _on_rules_changed(_table: Dictionary) -> void:
+    if is_instance_valid(clock):
+        clock.rate = Rules.mult("collapse_rate") if Rules != null else 1.0
+    if is_instance_valid(hud):
+        var s: String = Rules.summary() if Rules != null else ""
+        hud.show_message("SWITCHBOARD - %s" % (s if s != "" else "back to classic"), 2.4)
 
 func _on_health_changed(_cur: int, _maximum: int) -> void:
     pass
@@ -1678,6 +1713,12 @@ func _unhandled_input(event: InputEvent) -> void:
     var k: int = Pad.world_k_of(event)
     if k == 0:
         return
+    if k == KEY_G and not _dead:
+        _open_switchboard()          # toggle; the screen owns closing on ESC/B
+        get_viewport().set_input_as_handled()
+        return
+    if k != KEY_R and Pad.menu_open(get_tree()):
+        return                       # world verbs sleep while any sheet is up
     if k == KEY_R and _dead:
         get_tree().reload_current_scene()
     elif k == KEY_E and not _dead:
@@ -1708,6 +1749,18 @@ func _open_muster() -> void:
     _muster.name = "Muster"
     add_child(_muster)
     _muster.closed.connect(func(): _muster = null)
+
+var _switchboard = null
+
+func _open_switchboard() -> void:
+    if is_instance_valid(_switchboard):
+        _switchboard.queue_free()
+        _switchboard = null
+        return
+    _switchboard = preload("res://scripts/Switchboard.gd").new()
+    _switchboard.name = "Switchboard"
+    add_child(_switchboard)
+    _switchboard.closed.connect(func(): _switchboard = null)
 
 func _try_descend() -> void:
     if not is_instance_valid(fm):
@@ -2268,6 +2321,7 @@ func _contract_line() -> String:
 # ---------------------------------------------------------------- self-test
 func _selftest() -> void:
     print("=== LOOTFALL selftest ===")
+    Juice.enabled = false       # logic first: no shards/numbers while asserting; the juice section re-enables
     GameState.reset()
 
     fm = FLOOR_SCRIPT.new()
@@ -3239,7 +3293,15 @@ func _selftest() -> void:
     var crit_lbl: Label = host.get_child(1)
     _check("a crit number is visibly bigger", crit_lbl.get_theme_font_size("font_size") > lbl.get_theme_font_size("font_size"))
     Juice.damage_hit(host, Vector2.ZERO, 12)
-    _check("a hit spawns exactly one number", host.get_child_count() == n_before + 3)
+    var labels_after := 0
+    var shards_after := 0
+    for c in host.get_children():
+        if c is Label:
+            labels_after += 1
+        elif c is Polygon2D:
+            shards_after += 1
+    _check("a hit spawns exactly one number", labels_after == 3)
+    _check("...and carries its sparks with it", shards_after == 6)
     Juice.damage_hit(host, Vector2.ZERO, 12, true)
     _check("a crit hit shakes harder than a normal one", Juice.shake >= 0.30)
     Juice.enabled = false
@@ -3422,7 +3484,7 @@ func _selftest() -> void:
     _check("the drop label sells a free-for-all", Net.drop_label().begins_with("SOLO DROP"))
     Net.drop_mode = "mixed"
     _check("the drop label sells the mixed floor", Net.drop_label().begins_with("MIXED"))
-    _check("every drop mode has a label", Net.DROP_MODES.size() == 3)
+    _check("every drop mode has a label", Net.DROP_MODES.size() == 4)
     Net.drop_mode = keep_mode
 
     var grid = AOI_SCRIPT.new()
@@ -3436,8 +3498,44 @@ func _selftest() -> void:
     _check("a crawler that walks away leaves the view", not grid.query(Vector2.ZERO, 900.0).has(2))
     _check("...and is found again where it went", grid.query(Vector2(4000, 4000), 900.0).has(2))
 
+    # ---- THE SWITCHBOARD: live rules, event presets, campaign chairs ----
+    _check("the board starts neutral", Rules.event == "classic" and Rules.summary() == "")
+    _check("wave size obeys a neutral board", wave_size_for(1, WAVE_SIZE) == WAVE_SIZE)
+    Rules.apply_event("blood_moon", false)
+    _check("an event rewrites the board", is_equal_approx(Rules.mult("damage_taken"), 2.0))
+    _check("the board describes itself", Rules.summary().contains("DAMAGE TAKEN x2.00"))
+    Rules.bump("gold", 9.0)
+    _check("knobs clamp at the ceiling", is_equal_approx(Rules.mult("gold"), Rules.MAX_V))
+    Rules.set_knob("not_a_knob", 3.0)
+    _check("unknown switches are turned away at the door", not Rules.values.has("not_a_knob"))
+    Rules.apply_event("horde_night", false)
+    _check("horde night swells the waves", wave_size_for(1, WAVE_SIZE) == maxi(1, int(round(float(WAVE_SIZE) * 2.2))))
+    Rules.apply_event("truce", false)
+    _check("a truce closes the pvp gate", not Rules.flag("pvp_on"))
+    Rules.set_knob("damage_dealt", 2.0, false)
+    Juice.enabled = false           # the blade test asserts hp math, not shards
+    var board_enemy = ENEMY_SCRIPT.new()
+    add_child(board_enemy)
+    board_enemy.health = 100
+    board_enemy.max_health = 100
+    board_enemy.take_damage(10)
+    _check("the board scales every blade landing on a mob", board_enemy.health == 80)
+    board_enemy.queue_free()
+    Juice.enabled = true
+    Rules.reset_board(false)
+    _check("reset wipes the board clean", Rules.summary() == "" and Rules.flag("pvp_on") and Rules.event == "classic")
+    var camp := Teams.assign_mode([1, 2, 3, 4], "campaign")
+    _check("a campaign drop seats one fireteam", Teams.teams_in(camp) == 1 and Teams.largest_team(camp) == 4)
+    _check("nobody hunts anybody in a campaign", not Teams.can_hurt(camp[1], camp[2]))
+    var keep_mode2: String = Net.drop_mode
+    Net.drop_mode = "campaign"
+    _check("the drop label sells the campaign crawl", Net.drop_label().begins_with("CAMPAIGN"))
+    _check("a campaign host opens four chairs", Net.seat_cap() == Net.CAMPAIGN_SEATS)
+    Net.drop_mode = keep_mode2
+
     GameState.reset()
     GameState.save_game()
+    _selftest_complete = true
     print("=== selftest done ===")
 
 func _check(label: String, cond: bool) -> void:
