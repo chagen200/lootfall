@@ -1,0 +1,76 @@
+{
+ "caption": "a hooded cultist in a dark purple robe with a bone-white mask and a brass lantern, seen from behind, back turned to the viewer, hood and shoulders visible, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+ "seed": 701,
+ "steps": 16,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 1,
+ "background": "transparent",
+ "palette": "#1b1420,#2a1f33,#3d2c4a,#553d66,#6f5580,#8d86a0,#b3aec1,#d8d3dd,#6b4a2f,#c8a15a,#101018,#000000",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a hooded cultist in a dark purple robe with a bone-white mask and a brass lantern, seen from behind, back turned to the viewer, hood and shoulders visible, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+    "seed": 701,
+    "batch_size": 1,
+    "background": "transparent",
+    "steps": 16,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": "#1b1420,#2a1f33,#3d2c4a,#553d66,#6f5580,#8d86a0,#b3aec1,#d8d3dd,#6b4a2f,#c8a15a,#101018,#000000"
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/cultistA"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "c06c5edf-6fe7-45f6-81a6-c88c76f0f837",
+ "seconds": 141.88,
+ "vram_peak_mb": 11330,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/cultist\\angle_back_00.png",
+   "bytes": 1715,
+   "fetch_s": 0.0,
+   "source": "rdlocal/cultistA_00002_.png"
+  }
+ ],
+ "mode": "angles",
+ "angle": "back",
+ "view": "seen from behind, back turned to the viewer, hood and shoulders visible"
+}

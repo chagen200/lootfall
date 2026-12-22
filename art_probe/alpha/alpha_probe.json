@@ -1,0 +1,74 @@
+{
+ "caption": "a hooded cultist in a dark purple robe holding a brass lantern, full body, pixel art, transparent background",
+ "seed": 700,
+ "steps": 12,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 1,
+ "background": "transparent",
+ "palette": "",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a hooded cultist in a dark purple robe holding a brass lantern, full body, pixel art, transparent background",
+    "seed": 700,
+    "batch_size": 1,
+    "background": "transparent",
+    "steps": 12,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": ""
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/alpha_probe"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "41f92009-d61b-44ae-8312-6c00259eaa3a",
+ "seconds": 39.8,
+ "vram_peak_mb": 11600,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/alpha\\alpha_probe_00.png",
+   "bytes": 2549,
+   "fetch_s": 0.01,
+   "source": "rdlocal/alpha_probe_00001_.png"
+  }
+ ],
+ "mode": "gen"
+}

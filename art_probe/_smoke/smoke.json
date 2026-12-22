@@ -1,0 +1,61 @@
+{
+ "caption": "a hooded cultist in a dark purple robe holding a brass lantern, full body, pixel art, transparent background",
+ "seed": 1234,
+ "steps": 8,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 1,
+ "background": "transparent",
+ "palette": "",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a hooded cultist in a dark purple robe holding a brass lantern, full body, pixel art, transparent background",
+    "seed": 1234,
+    "batch_size": 1,
+    "background": "transparent",
+    "steps": 8,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": ""
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "2",
+     0
+    ],
+    "filename_prefix": "rdlocal/smoke"
+   }
+  }
+ },
+ "prompt_id": "24ee091c-e957-417f-b3db-8f3fe133eca8",
+ "seconds": 108.93,
+ "vram_peak_mb": 11595,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/_smoke\\smoke_00.png",
+   "bytes": 1694,
+   "fetch_s": 0.0,
+   "source": "rdlocal/smoke_00001_.png"
+  }
+ ],
+ "mode": "gen"
+}

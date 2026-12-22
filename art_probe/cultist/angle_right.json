@@ -1,0 +1,76 @@
+{
+ "caption": "a hooded cultist in a dark purple robe with a bone-white mask and a brass lantern, seen from its own right side, facing the right edge of the frame, profile view, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+ "seed": 703,
+ "steps": 16,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 1,
+ "background": "transparent",
+ "palette": "#1b1420,#2a1f33,#3d2c4a,#553d66,#6f5580,#8d86a0,#b3aec1,#d8d3dd,#6b4a2f,#c8a15a,#101018,#000000",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a hooded cultist in a dark purple robe with a bone-white mask and a brass lantern, seen from its own right side, facing the right edge of the frame, profile view, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+    "seed": 703,
+    "batch_size": 1,
+    "background": "transparent",
+    "steps": 16,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": "#1b1420,#2a1f33,#3d2c4a,#553d66,#6f5580,#8d86a0,#b3aec1,#d8d3dd,#6b4a2f,#c8a15a,#101018,#000000"
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/cultistA"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "6f661885-b1d1-4ce4-949f-a860fc07f03d",
+ "seconds": 138.97,
+ "vram_peak_mb": 11510,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/cultist\\angle_right_00.png",
+   "bytes": 2207,
+   "fetch_s": 0.02,
+   "source": "rdlocal/cultistA_00004_.png"
+  }
+ ],
+ "mode": "angles",
+ "angle": "right",
+ "view": "seen from its own right side, facing the right edge of the frame, profile view"
+}
