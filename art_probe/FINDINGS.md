@@ -188,3 +188,27 @@ Ordered by value per hour spent:
   frames (drop-in sprites) + `normalize.json` with the bbox/scale record per frame.
 - `art_probe/cultist_angles_norm.png` — the four normalised frames as one sheet.
 - `art_probe/mirror_test.png` — generated left frame beside its horizontal flip.
+
+## Throughput on the 3060 (measured 2026-12-22, direct `Pipeline` calls)
+
+Run with `comfyui-env312` python (the 3.14 `comfyui-env` is missing `typing_extensions`
+and cannot import torch). ComfyUI's models were unloaded via `POST /free` first.
+
+| stage | wall time |
+|---|---|
+| cold `Pipeline.load()` | 143.5 s (6.7 GB weights off disk) |
+| 4 images, **new** caption, 16 steps | 124.8 s (≈31 s/img — caption read dominates) |
+| 4 images, **same** caption, 16 steps | 49.9 s (≈12.5 s/img — draw only) |
+| 4 images, same caption, 8 steps | 27.3 s (≈6.8 s/img) |
+
+So: ~25 s of text-encoder work per *new* caption, ~0.85 s per image per step. Reusing a
+caption and batching hard is worth far more than shaving steps. 8 steps ≈ 6.8 s/img.
+
+Not yet measured: quality at 1/2/4 steps — `art_probe/step_ladder.py` reproduced a wedge
+(11.4 GB VRAM held, GPU pegged, no progress for 16 min) when run alongside a loaded
+ComfyUI, and was killed. Re-run it with ComfyUI stopped before trusting low-step output.
+
+### Rule learned the hard way
+Never start a second CUDA process while ComfyUI is holding RD Flow's ~11 GB on a 12 GB
+card. `POST /free {"unload_models":true,"free_memory":true}` first, verify with
+`nvidia-smi --query-gpu=memory.used`, and only then run anything else on the GPU.
