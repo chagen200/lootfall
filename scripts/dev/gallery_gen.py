@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE DESCENT - showcase gallery generator.
+"""LOOTFALL - showcase gallery generator.
 
 Scans gallery/shots/*.png and writes a self-contained gallery/index.html.
 Captions live here so a shot can never ship without words.
@@ -72,7 +72,26 @@ TAGS = [("all", "Everything"), ("combat", "Combat"), ("economy", "Risk and rewar
 
 
 def selftest_count() -> str:
-    """Read the assertion count off the last committed selftest, best effort."""
+    """Count the assertions the headless gate actually prints right now.
+
+    Runs the real selftest (the same binary the build uses) and counts `ok`
+    lines, so the page can never quote a number older than the code. Falls back
+    to the count baked into a recent commit message, then to a floor.
+    """
+    import glob
+
+    bins = sorted(glob.glob(str(ROOT / "tools" / "Godot*_console.exe")))
+    if bins:
+        try:
+            out = subprocess.run(
+                [bins[-1], "--headless", "--path", str(ROOT), "--", "--selftest"],
+                capture_output=True, text=True, timeout=180, errors="replace",
+            ).stdout
+            n = sum(1 for ln in out.splitlines() if re.match(r"\s+ok\s", ln))
+            if n > 50:
+                return str(n)
+        except Exception:
+            pass
     try:
         out = subprocess.run(
             ["git", "log", "--oneline", "-15"], cwd=ROOT, capture_output=True, text=True, timeout=10
@@ -181,14 +200,14 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>THE DESCENT - in development</title>
+<title>LOOTFALL - in development</title>
 <style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="kicker">capture wall &middot; in development</div>
-    <h1>THE <span>DESCENT</span></h1>
+    <h1>LOOT<span>FALL</span></h1>
     <p class="tagline">A cooperative arcade dungeon crawl. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent.</p>
     <div class="stats">
       <span class="stat"><b>6</b> races</span>
