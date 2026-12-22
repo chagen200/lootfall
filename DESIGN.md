@@ -479,3 +479,55 @@ already scales bodies and HP, but 64 players on one floor also needs the floor t
 the two knobs to raise at each gate, and the pot math is already n-aware, so scaling
 the party size does not require re-designing the economy -- `base + 15% * (n-1)` just
 keeps giving, and per-group difficulty scaling is already honest.
+
+## The Switchboard, campaign chairs & breathing floors (built 2026-12-22)
+
+Chase's ask, verbatim shape: *more graphics and effects, a server GUI and quick
+switches to change game mechanics for events and fun, keep a 4-player longer campaign
+co-op crawl, bigger floors that get smaller the deeper, more items, and all the menus
+more graphical.*
+
+**The Switchboard [G]** - the server GUI, mid-floor. `Rules.gd` (autoload) owns one
+table of mechanic knobs: hero damage, taken damage, horde hp, mob speed, wave size,
+gold value, kill xp, collapse rate - plus the `pvp_on` flag. Seven event presets
+(gold rush, blood moon, speed demons, horde night, glass cannon, snail weekend,
+truce) apply over classic defaults in one click; manual knob nudges clamp 0..4x.
+The host's edits push to every client over the wire the instant they land
+(`recv_rules`); clients get a read-only mirror and a polite denial flash; a solo
+crawler owns its own board. Every gameplay system reads through chokepoints
+(`Enemy.take_damage`, `Player.take_damage`/`take_pvp_damage`, `wave_size_for`,
+`enemy_hp_scale`, `_purse_gain`, `_award_xp`, `CollapseClock.rate`, `Net.vet_pvp`),
+so neutral-by-default means shipped behavior exactly. Adding a switch is data:
+append to `KNOBS`/`FLAGS` + a `KNOB_LABELS` entry and the screen builds its row.
+
+**Campaign drop mode** - the classic four-chair co-op crawl stays, now named:
+`campaign` seats exactly four (`Net.seat_cap()`; the ENet server is born with its
+real capacity), `Teams.assign_party` puts everyone on one team, so nobody can hunt
+anybody even before the truce flag. Mixed/teams/solo still open the full
+sixty-four-crawl PvPvE floor.
+
+**Breathing floors** - `FloorManager.arena_extent(floor)`: 1300 half-width on floor
+1, tightening 55px per floor to 800 by floor 10 (prestige holds at 800). Big and
+generous up top, claustrophobic with depth. FloorArt (tiles/rubble/blocks/wall band/
+vignette), `Exits.plan(..., scale)`, `Safehouse.spot(..., scale)`, the wave spawn
+ring (`ring_k`) and the radar rim all scale off that one number. The pure functions
+keep their historical defaults, so seeded layouts outside the game are byte-identical.
+
+**Chrome** - `Chrome.gd` is the shared menu language: dark panels, thin bright
+borders, header rules, accent buttons/fields and flat code-drawn glyphs
+(blade/diamond/coin/chevron/house/spark). Intake, Muster, Shop and the Switchboard
+speak it; the remaining sheets (vault, look, bounties, ticker, autopsy) adopt it
+piecemeal.
+
+**Juice v2** - `Juice.burst()` / `Juice.ring()`: tweened shard bursts and expanding
+shockwave rings on hits, crits, deaths, elite pops, dashes, loot pickups, rank-ups
+and boss falls. No particle systems, no assets, self-freeing, silent when
+`Juice.enabled == false` (which is how the selftest stays honest).
+
+**Arsenal** - catalog grew 15 -> 23 across every slot and tier band (Toothpicker,
+Grave Morse, World Breaker, Jinx Plate, Void Aegis, Hair Trigger, Grave Lantern,
+Midas Core), all riding existing stat keys.
+
+QA: the gate now prints **262 ok-lines** (switchboard/campaign/floor/juice/chrome
+assertions included), and an aborted `_selftest` can no longer read as a pass
+(`_selftest_complete` guard - a runtime error mid-test exits 1, loudly).
