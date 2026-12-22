@@ -249,3 +249,20 @@ RD Flow 64's weights are free for **non-commercial** use only, and a product may
 or call it at runtime. But section 5 is explicit: the **outputs are ours**, and pre-generating images and
 shipping them as game assets is allowed. So local generation -> committed PNGs is clean; a shipped
 game that generates sprites live would not be.
+
+## Local vs rd_plus head-to-head (2026-12-22, `art_probe/style_headtohead.png`)
+
+Same three captions that produced the banked sprites, regenerated locally at 8 steps, reference on
+the left of each row:
+
+- **Vampire** — local holds. Hard black outline, pale head, red collar, long coat and a readable
+  rapier, on the same 32-bit treatment. Density of coat folds is lower than rd_plus, and one of the
+  four came out with an opaque grey shadow box that needs alpha cleanup. 3 of 4 are shippable.
+- **Wretch** — local holds on body shape and outline; loses surface detail (tendons, ribs) and one
+  take grew a brown lump on the shoulder. Reads correctly at game size.
+- **Cultist** — closest match of the three. Purple robe, hood void, glowing staff, flat shading.
+
+Verdict: for **static single sprites** the free 271M model is production-usable; call the API for
+hero/boss polish. What it cannot do at all is the thing the API styles are actually buying —
+`rd_animation__four_angle_walking_idle` and the other animation job types have no local equivalent,
+and neither do seamless tilesets. So: local for volume and variants, API credits per job for cycles.
