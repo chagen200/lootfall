@@ -55,7 +55,7 @@ func _ready() -> void:
     var title := Label.new()
     title.position = Vector2(COL_L, 58)
     title.size = Vector2(540, 64)
-    title.text = "THE DESCENT"
+    title.text = "SPOILSPORT"
     title.add_theme_font_size_override("font_size", 52)
     title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
     root.add_child(title)
@@ -93,7 +93,7 @@ func _ready() -> void:
     _coop_strip(root)
 
     var go := Button.new()
-    go.text = "ENTER THE DESCENT"
+    go.text = "GO IN"
     go.position = Vector2(COL_R + 100, 660)
     go.size = Vector2(380, 54)
     go.add_theme_font_size_override("font_size", 22)

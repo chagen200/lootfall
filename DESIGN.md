@@ -1,4 +1,4 @@
-# THE DESCENT — working title
+# SPOILSPORT — working title
 *(placeholder name; DCC-inspired roguelite crawl, ORIGINAL IP — no Dungeon Crawler Carl branding, ever, anywhere)*
 
 **One-liner:** A comedic roguelite dungeon crawl. You and a personality-forward companion descend a 10-floor mega-dungeon against a per-floor clock. Every run you come back a little tougher; every floor the dungeon comes back a little bigger. Outlandish achievements are the real loot.

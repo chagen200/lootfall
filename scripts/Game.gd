@@ -1155,7 +1155,7 @@ func _contract_line() -> String:
 
 # ---------------------------------------------------------------- self-test
 func _selftest() -> void:
-    print("=== THE DESCENT selftest ===")
+    print("=== SPOILSPORT selftest ===")
     GameState.reset()
 
     fm = FLOOR_SCRIPT.new()
