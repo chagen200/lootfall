@@ -161,3 +161,74 @@ func peak_time(name: String) -> float:
 		return 0.0
 	var w: AudioStreamWAV = _bank[name]
 	return float(w.data.size() / 2) / float(w.mix_rate)
+
+# ---------------------------------------------------------------- ambience
+## One seamless bed per depth. Slow detuned sines plus a whisper of noise — the
+## sound of a very large room that does not want you in it.
+var _amb_cache: Dictionary = {}
+var _amb_player: AudioStreamPlayer = null
+
+func _seamless(raw: PackedFloat32Array, fade: int) -> PackedFloat32Array:
+	var n := raw.size() - fade
+	var out := raw.duplicate()
+	out.resize(n)
+	for i in fade:
+		var t := float(i) / float(maxi(fade, 1))
+		out[i] = raw[i] * t + raw[n + i] * (1.0 - t)
+	return out
+
+func _bed(floor_idx: int) -> AudioStreamWAV:
+	if _amb_cache.has(floor_idx):
+		return _amb_cache[floor_idx]
+	var dur := 8.0
+	var fade := int(0.6 * RATE)
+	var n := int(dur * RATE) + fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var depth: float = clampf(float(floor_idx - 1) / 9.0, 0.0, 1.0)
+	var base: float = 55.0 * (1.0 - 0.35 * depth)     # sinks as you go down
+	var fifth: float = base * 1.4983
+	var last := 0.0
+	var smooth: float = 0.02 + 0.05 * depth
+	for i in n:
+		var t := float(i) / float(RATE)
+		var lfo := 0.82 + 0.18 * sin(TAU * 0.11 * t)          # slow breath
+		var lfo2 := 0.75 + 0.25 * sin(TAU * 0.067 * t + 1.7)
+		var s := sin(TAU * base * t) * 0.34 * lfo
+		s += sin(TAU * fifth * t + 0.3) * 0.13 * lfo2
+		s += sin(TAU * (base * 0.5) * t) * 0.16
+		if depth > 0.25:
+			# a second, flatter layer that only shows up deep: the room getting closer
+			s += sin(TAU * base * 2.02 * t) * 0.05 * depth * lfo
+		var r := randf_range(-1.0, 1.0)
+		last = lerpf(last, r, smooth)
+		s += last * (0.10 + 0.10 * depth)
+		out[i] = s * 0.55
+	var loop := _seamless(out, fade)
+	var peak := 0.0
+	for i in loop.size():
+		peak = maxf(peak, absf(loop[i]))
+	if peak > 0.9:
+		var k := 0.9 / peak
+		for i in loop.size():
+			loop[i] *= k
+	var w := _wav(loop)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = loop.size()
+	_amb_cache[floor_idx] = w
+	return w
+
+func ambience(floor_idx: int) -> void:
+	if muted:
+		return
+	if _amb_player == null:
+		_amb_player = AudioStreamPlayer.new()
+		_amb_player.bus = "Master"
+		_amb_player.volume_db = -18.0
+		add_child(_amb_player)
+	var w := _bed(maxi(floor_idx, 1))
+	if _amb_player.stream == w and _amb_player.playing:
+		return
+	_amb_player.stream = w
+	_amb_player.play()

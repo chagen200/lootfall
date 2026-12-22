@@ -378,6 +378,8 @@ func _process(delta: float) -> void:
         _sound_applied = true
         if Sfx != null:
             Sfx.muted = GameState.sound_off
+            Sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
+        _lvl_seen = GameState.level()
     if _sfx_dump != "":
         var dir := _sfx_dump
         _sfx_dump = ""
@@ -385,6 +387,8 @@ func _process(delta: float) -> void:
         for s in Sfx.sound_names():
             var w: AudioStreamWAV = Sfx._bank[s]
             w.save_to_wav(dir.path_join("%s.wav" % String(s)))
+        for f in [1, 5, 10]:
+            Sfx._bed(f).save_to_wav(dir.path_join("bed_%d.wav" % f))
         print("SFXDUMP ", dir)
     if GameState.level() > _lvl_seen:
         _lvl_seen = GameState.level()
@@ -784,6 +788,8 @@ func _try_descend() -> void:
     for e in get_tree().get_nodes_in_group("enemies"):
         e.queue_free()
     fm.generate_floor(next)
+    if Sfx != null:
+        Sfx.ambience(next)
     fm.boss_defeated = false
     kills = 0
     _boss_spawned = false
@@ -1947,6 +1953,22 @@ func _selftest() -> void:
     _check("mute survives a mute toggle round-trip", Sfx.muted and not GameState.sound_off)
     Sfx.muted = false
 
+    # --- The sound: the room itself ---
+    var bed1: AudioStreamWAV = Sfx._bed(1)
+    _check("floor 1 ambience exists and loops", bed1 != null and bed1.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+    _check("floor 1 bed is %d samples long" % (bed1.data.size() / 2), bed1.data.size() / 2 > 22050)
+    var same: AudioStreamWAV = Sfx._bed(1)
+    _check("beds are cached, not rebuilt per floor change", same == bed1)
+    var bed10: AudioStreamWAV = Sfx._bed(10)
+    _check("depth changes the bed (floor 10 differs from floor 1)", bed10.data != bed1.data)
+    var s1 := _seam_stats(bed1)
+    _check("floor 1 loop seam is smooth (jump %.3f vs typical %.3f)" % [s1[0], s1[1]], s1[0] <= s1[1] * 3.0 + 0.01)
+    var s10 := _seam_stats(bed10)
+    _check("floor 10 loop seam is smooth (jump %.3f vs typical %.3f)" % [s10[0], s10[1]], s10[0] <= s10[1] * 3.0 + 0.01)
+    _check("floor 10 bed is darker than floor 1", _zcr(bed10) < _zcr(bed1))
+    Sfx.ambience(1)
+    _check("ambience player starts and holds a stream", Sfx._amb_player != null and Sfx._amb_player.stream != null)
+
     # --- The door: co-op without a command line ---
     Net.mode = "solo"
     _net_host = false
@@ -2011,3 +2033,32 @@ func _gun_reach_test() -> bool:
     var r: bool = g.attack_hits(Vector2(200, 0), 14.0)
     g.queue_free()
     return r
+# --- selftest helpers: measure a synthesised loop without trusting it ---
+func _seam_stats(w: AudioStreamWAV) -> Array:
+    var n: int = w.data.size() / 2
+    var first: float = float(w.data.decode_s16(0)) / 32767.0
+    var last: float = float(w.data.decode_s16((n - 1) * 2)) / 32767.0
+    var total := 0.0
+    var step := maxi(1, n / 4000)
+    var count := 0
+    for i in range(1, n, step):
+        var a: float = float(w.data.decode_s16((i - 1) * 2)) / 32767.0
+        var b: float = float(w.data.decode_s16(i * 2)) / 32767.0
+        total += absf(b - a)
+        count += 1
+    var typical := total / float(maxi(count, 1))
+    return [absf(first - last), typical]
+
+func _zcr(w: AudioStreamWAV) -> float:
+    var n: int = w.data.size() / 2
+    var step := maxi(1, n / 20000)
+    var crossings := 0
+    var prev := 0.0
+    var count := 0
+    for i in range(0, n, step):
+        var v: float = float(w.data.decode_s16(i * 2)) / 32767.0
+        if (prev < 0.0) != (v < 0.0):
+            crossings += 1
+        prev = v
+        count += 1
+    return float(crossings) / float(maxi(count, 1))

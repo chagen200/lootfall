@@ -207,3 +207,13 @@ Rules that keep it from sounding like a toy:
 - **`M` mutes** and the preference is saved in `GameState.sound_off`.
 
 No music yet: a dungeon should breathe before it sings.
+
+### The Hum
+
+Each floor owns a **seamless eight-second bed** (`Sfx._bed(n)`): detuned sines an octave
+apart plus a low-passed noise floor, folded so head and tail crossfade into each other —
+the loop point measures a 0.003 amplitude step against a 0.002 typical, i.e. inaudible.
+
+Depth is audible: the fundamental descends from **55 Hz on floor 1 to ~36 Hz on floor
+10**, and a flat second layer fades in past floor 3. The deeper you are, the closer the
+room sounds. The bed is cached per floor and only rebuilt on descent.
