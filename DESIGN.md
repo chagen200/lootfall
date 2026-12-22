@@ -5,6 +5,8 @@
 
 **Pitch in one breath:** Hades' itch-to-rerun, DCC's tone and timetable, achievements as currency instead of a checklist.
 
+**Licensing reality (Chase keeps circling this — worth stating once, flat):** a finished, genuinely-fun game is the *only* thing that opens that door. DCC screen rights are locked with Universal/NBCU (2023), with a MacFarlane series and a Waititi movie in flight — so a licensing conversation is an **agent / business-channel** talk, never a cold DM to the author. The May-2026 "trademark infringement notices" thread is the cautionary tale: **never ship DCC branding**. Build the unbranded killer version first — if it pops, the pitch writes itself; if it doesn't, you still own a game.
+
 ---
 
 ## 1. Core loop (locked from Chase's spec)
@@ -76,16 +78,13 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - One seamless floor kit per biome; no mixed tilesets (per standing art rules).
 
 ## 9. OPEN FORKS (decide before deep build)
-1. **Combat model + perspective** — the one true architecture fork:
-   - (A) **Top-down action** (Hades / Vampire Survivors reflex) — *recommended*: best non-RPG hook, fastest to "fun," pairs with the clock.
-   - (B) Isometric tactical (slower, D2-like).
-   - (C) Turn-based / card-battler (Slay the Spire).
+1. **Combat model + perspective — DECIDED (Chase, 2026-12-21): (A) Top-down action, arcade co-op.** Reference is **couch-co-op TMNT / X-Men arcade** — four players, explosive readable combat, drop-in energy — crossed with Hades' reflex punch. Rejected: (B) isometric tactical, (C) turn-based/card. **Loadout families: guns + swords + magic** (Chase's call) — three weapon families to mix, distinct verbs, not stat skins.
 2. Engine: **Godot 4** (chosen — free, solo-fast, exports everywhere).
-3. Mascot/companion identity + tone rating (how crude).
+3. Mascot/companion identity. **Tone DECIDED (Chase, 2026-12-21): R-rated by default, with a content toggle** — a **"Clean / Family mode"** switch that mutes profanity and tones down gore so younger players can join the same build. Implementation rule: author *every* companion/narrator line as a **tagged pair** (R variant + clean variant) so the toggle is a data flag, never a rewrite. Companion identity itself still open.
 4. **Netcode authority** (only matters once we go networked): server-authoritative vs peer-host. Recommend a host-authoritative model on Godot's built-in **ENet high-level multiplayer** for co-op; decide before any networked build starts.
 
 ## 10. Status
-- [ ] Combat fork decided
+- [x] Combat fork decided — **top-down arcade action co-op; guns/swords/magic loadouts** (2026-12-21)
 - [x] Godot project scaffolded (spine: timed floor loop + achievement system + meta save) — **Godot 4.8 staged, self-test green**
 - [ ] First-floor vertical slice playable
 - [ ] ~40 achievements written
@@ -101,6 +100,8 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 **The extraction loop (the good part):**
 - At each floor boundary you choose: **bank the spoils and extract** (loot → permanent stash, beefs up future crawls — but you get no win) **or descend** (risk everything for Floor 10).
 - This is the **Tarkov/CoD tension** grafted onto the collapse clock: the clock pushes you *down*, the loot pulls you *out*. Every floor boundary is a real decision, not a walk.
+- **Deeper = richer (Chase's rule).** Every floor you survive adds to what you can haul out — extraction value scales with depth (F9 spoils dwarf F2's). This gradient is what makes "one more floor" irresistible and the bail-or-descend call genuinely agonizing.
+- **The "MMO" spine:** the persistent stash + long-term power budget *is* the MMO layer — a hub you return to between crawls, not a separate mode. Optional later: open social hub, trading, seasonal ladders.
 
 **Build order (do NOT invert this):**
 1. **Solo/co-op-capable vertical slice FIRST** — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
