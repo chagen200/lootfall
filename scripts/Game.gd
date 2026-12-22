@@ -12,6 +12,8 @@ const HUD_SCRIPT := preload("res://scripts/HUD.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
+const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
+const Items := preload("res://scripts/Items.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -25,6 +27,8 @@ var hud
 var kills := 0
 var kills_for_boss := 10
 var carried := 0
+var run_gear := {}          # slot -> id, scoped to THIS run (dies with the run)
+var run_owned: Array = []   # ids paid for during THIS run (extraction makes them permanent)
 var race_id := "human"
 var class_id := "wretch"
 
@@ -32,30 +36,53 @@ var _wave_t := 0.0
 var _dead := false
 var _boss_spawned := false
 var _shot_path := ""
+var _shot_shop := false
 var _pick := ""
 var _intake
+var _shop
+var _fails := 0
+var _dev_gold := 0
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
     if args.has("--selftest") or args.has("selftest"):
         _selftest()
-        get_tree().quit()
+        if _fails > 0:
+            print("!!! %d assertion(s) FAILED" % _fails)
+            get_tree().quit(1)
+        else:
+            print("ALL CHECKS PASSED")
+            get_tree().quit(0)
         return
     for a in args:
         var s := String(a)
         if s.begins_with("--shot="):
             _shot_path = s.substr(7)
+        elif s == "--shop":
+            _shot_shop = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
+        elif s.begins_with("--gold="):
+            _dev_gold = int(s.substr(7))
     if _pick != "":
         var parts := _pick.split(",")
         race_id = parts[0]
         if parts.size() > 1:
             class_id = parts[1]
+        if _dev_gold > 0:
+            GameState.credits = _dev_gold
         _build_scene()
+        if _dev_gold > 0:
+            carried = _dev_gold           # demo gold in hand for shop captures
+            if is_instance_valid(hud):
+                hud.carried = carried
+        if _shot_shop:
+            _open_shop()
         if _shot_path != "":
             _capture_after(0.9)
     else:
+        if _dev_gold > 0:
+            GameState.credits = _dev_gold
         _show_intake()
 
 ## Front door: nobody enters the dungeon without picking who they are.
@@ -64,6 +91,8 @@ func _show_intake() -> void:
     _intake.name = "Intake"
     add_child(_intake)
     _intake.started.connect(_on_intake_started)
+    if _shot_shop:
+        _intake._open_shop()
     if _shot_path != "":
         _capture_after(0.8)
 
@@ -94,7 +123,10 @@ func _build_scene() -> void:
     add_child(player)
     player.global_position = Vector2.ZERO
     Defs.build_player(player, race_id, class_id)
-    player.snapshot_base()
+    player.snapshot_base()                       # base BEFORE gear, so rank-ups never compound
+    run_gear = GameState.equipped.duplicate()
+    run_owned = GameState.owned.duplicate()
+    player.set_gear(Items.gear_from(run_gear))
     player.died.connect(_on_player_died)
     player.health_changed.connect(_on_health_changed)
 
@@ -236,10 +268,57 @@ func _award_xp(n: int) -> void:
 func _rank_line() -> String:
     if not is_instance_valid(player):
         return ""
-    return "%s %s  %s %s  (%d)" % [
+    var line := "%s %s  %s %s  (%d)" % [
         String(Defs.rank_info(player.race_id)["name"]), Defs.roman(player.race_rank),
         String(Defs.rank_info(player.class_id)["name"]), Defs.roman(player.class_rank),
         player.xp]
+    var g := ""
+    var src: Dictionary = run_gear if not run_gear.is_empty() else GameState.equipped
+    for slot in src.keys():
+        var it := Items.get_item(String(src[slot]))
+        if not it.is_empty():
+            g += ("" if g == "" else ", ") + String(it["name"])
+    if g != "":
+        line += "\n" + g
+    return line
+
+## The mid-floor smuggler. Spends the gold you are carrying — spending it is safe,
+## walking out with it is safer, dying loses whatever you did not bank.
+func _open_shop() -> void:
+    if is_instance_valid(_shop) or not is_instance_valid(player) or player.health <= 0:
+        return
+    _shop = SHOP_SCRIPT.new()
+    _shop.name = "Shop"
+    _shop.floor_no = int(fm.floor_num) if is_instance_valid(fm) else 1
+    _shop.mode = "run"
+    _shop.purse = carried
+    _shop.owned = run_owned.duplicate()
+    _shop.scope = run_gear.duplicate()
+    add_child(_shop)
+    _shop.bought.connect(_on_shop_bought)
+    _shop.closed.connect(_on_shop_closed)
+    get_tree().paused = true
+
+func _on_shop_bought(item_id: String, cost: int) -> void:
+    carried -= cost
+    if not run_owned.has(item_id):
+        run_owned.append(item_id)
+    var bought := Items.get_item(item_id)
+    if not bought.is_empty():
+        run_gear[String(bought["slot"])] = item_id
+    if is_instance_valid(player):
+        player.set_gear(Items.gear_from(run_gear))
+        if is_instance_valid(_shop):
+            _shop.sync(run_owned, run_gear)
+            _shop.set_purse(carried)
+    if is_instance_valid(hud):
+        hud.carried = carried
+        hud.ranks = _rank_line()
+        hud.show_message("EQUIPPED  %s" % String(bought.get("name", item_id)), 2.0)
+
+func _on_shop_closed() -> void:
+    get_tree().paused = false
+    _shop = null
 
 func _on_kill_traits(pos: Vector2) -> void:
     if not is_instance_valid(player):
@@ -299,6 +378,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _try_extract()
     elif k == KEY_Q and not _dead:
         _try_descend()
+    elif k == KEY_B and not _dead:
+        _open_shop()
 
 func _try_descend() -> void:
     if not is_instance_valid(fm) or not fm.exit_open():
@@ -382,6 +463,9 @@ func _try_extract() -> bool:
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, int(fm.floor_num))
     carried = 0
+    GameState.commit_run(run_gear, run_owned)   # run gear becomes banked gear
+    run_gear = {}
+    run_owned = []
     GameState.save_game()
     _dead = true
     if is_instance_valid(hud):
@@ -579,9 +663,106 @@ func _selftest() -> void:
     bp.add_xp(20)
     print("catfolk III revives: %d -> %d (expect +1 at rank 3)" % [r0, bp.revives])
 
+    # --- gear economy: catalog, depth pricing, and gear stacking on ranks ---
+    _check("catalog has %d items across %d slots" % [Items.ids().size(), Items.SLOTS.size()], Items.ids().size() >= 12)
+    var p1 := Items.price_at("scrap_blade", 1)
+    var p6 := Items.price_at("scrap_blade", 6)
+    _check("depth pricing: scrap blade %dg F1 vs %dg F6" % [p1, p6], p6 > p1)
+    _check("floor 1 vendor stocks %d offers" % Items.offers(1, 6).size(), Items.offers(1, 6).size() == 6)
+    _check("floor 1 only stocks tier 1 (void lens hidden = %s)" % str(Items.offers(1, 12).has("void_lens")), not Items.offers(1, 12).has("void_lens"))
+
+    bp.set_gear({})
+    Defs.build_player(bp, "automaton", "warden")
+    bp.snapshot_base()
+    bp.set_gear({"weapon": Items.get_item("warcleaver"), "armor": Items.get_item("padded_vest")})
+    _check("gear: automaton warden + warcleaver + vest -> hp %d sword %.2f taken %.2f (expect 150 1.57 0.80)" % [
+        bp.max_health, float(bp.weapon_mult["sword"]), bp.dmg_taken_mult],
+        bp.max_health == 150 and absf(float(bp.weapon_mult["sword"]) - 1.57) < 0.01 and absf(bp.dmg_taken_mult - 0.80) < 0.01)
+    var hp_before: int = bp.max_health
+    bp.add_xp(8)
+    var r2 := int(Defs.rank_info("automaton")["per"]["hp"]) + int(Defs.rank_info("warden")["per"].get("hp", 0))
+    var t2 := float(Defs.rank_info("automaton")["per"]["taken"]) + float(Defs.rank_info("warden")["per"].get("taken", 0.0))
+    _check("gear+rank II: hp %d (+%d) sword %.2f taken %.2f" % [
+        bp.max_health, bp.max_health - hp_before, float(bp.weapon_mult["sword"]), bp.dmg_taken_mult],
+        bp.max_health == hp_before + r2 and absf(float(bp.weapon_mult["sword"]) - 1.57) < 0.01
+        and absf(bp.dmg_taken_mult - (0.80 + t2)) < 0.01)
+    # race line + class line rank together, so each rank step lands BOTH deltas
+    var step_hp: int = int(Defs.rank_info("automaton")["per"]["hp"]) + int(Defs.rank_info("warden")["per"].get("hp", 0))
+    var step_taken: float = float(Defs.rank_info("automaton")["per"]["taken"]) + float(Defs.rank_info("warden")["per"].get("taken", 0.0))
+    bp.add_xp(999)
+    var want_hp: int = 150 + step_hp * (Defs.MAX_RANK - 1)
+    _check("gear at rank V: hp %d (+%d/rank) sword %.2f taken %.2f" % [
+        bp.max_health, step_hp, float(bp.weapon_mult["sword"]), bp.dmg_taken_mult],
+        bp.max_health == want_hp and absf(float(bp.weapon_mult["sword"]) - 1.57) < 0.01
+        and absf(bp.dmg_taken_mult - (0.80 + step_taken * (Defs.MAX_RANK - 1))) < 0.01)
+    bp.set_gear({})
+    _check("unequip drops the gear deltas but keeps rank: hp %d sword %.2f taken %.2f" % [
+        bp.max_health, float(bp.weapon_mult["sword"]), bp.dmg_taken_mult],
+        bp.max_health == 130 + step_hp * (Defs.MAX_RANK - 1) and absf(float(bp.weapon_mult["sword"]) - 1.25) < 0.01
+        and absf(bp.dmg_taken_mult - (0.85 + step_taken * (Defs.MAX_RANK - 1))) < 0.01)
+
+    # --- banked shop: buy, charge, persist the loadout ---
+    GameState.reset()
+    GameState.credits = 500
+    var charged: int = GameState.buy_and_equip("lucky_coin", 1)
+    _check("banked buy: charged %dg, credits left %d, owns %s" % [charged, GameState.credits, str(GameState.owns("lucky_coin"))],
+        charged == Items.price_at("lucky_coin", 1) and GameState.credits == 500 - charged and GameState.owns("lucky_coin"))
+    var again: int = GameState.buy_and_equip("lucky_coin", 1)
+    _check("re-equipping owned gear is free (charged %d)" % again, again == 0)
+    _check("equipped slot resolves to the item (%s)" % String(GameState.gear().get("trinket", {}).get("name", "none")),
+        String(GameState.gear().get("trinket", {}).get("name", "")) == "Lucky Coin")
+    GameState.credits = 10
+    var broke := GameState.buy_and_equip("executioner_sigil", 1)
+    _check("purse of %d cannot buy the %dg sigil (returned %d)" % [GameState.credits, Items.price_at("executioner_sigil", 1), broke],
+        broke == -1 and not GameState.owns("executioner_sigil"))
+    GameState.equip_item("scrap_blade")
+    _check("weapon slot holds %s, trinket still %s" % [
+        String(GameState.gear().get("weapon", {}).get("name", "")),
+        String(GameState.gear().get("trinket", {}).get("name", ""))],
+        String(GameState.gear().get("weapon", {}).get("name", "")) == "Scrap Blade"
+        and String(GameState.gear().get("trinket", {}).get("name", "")) == "Lucky Coin")
+
+    # --- run-scope shop: carried purse -> run gear -> extraction makes it permanent ---
+    GameState.reset()
+    GameState.credits = 250
+    var stall = SHOP_SCRIPT.new()
+    stall.mode = "run"
+    stall.floor_no = 1
+    stall.purse = 90
+    stall.owned = []
+    stall.scope = {}
+    add_child(stall)                       # _ready() stocks the stall and builds the panel
+    _check("vendor stocks %d rows at F1" % stall._offers.size(), stall._offers.size() == 6)
+    var target := ""
+    for oid in stall._offers:
+        if Items.price_at(String(oid), 1) <= 90:
+            target = String(oid)
+            break
+    var tslot := String(Items.get_item(target).get("slot", ""))
+    var tprice := Items.price_at(target, 1)
+    stall._buy(stall._offers.find(target))
+    _check("run shop: %s %dg -> purse %d, stall tagged it owned %s" % [target, tprice, stall.purse, str(stall.owned.has(target))],
+        target != "" and stall.purse == 90 - tprice and stall.owned.has(target))
+    _check("run purchase never touched banked credits (%d)" % GameState.credits, GameState.credits == 250)
+    _check("vendor marks it EQUIPPED in scope (%s)" % String(stall.scope.get(tslot, "")), String(stall.scope.get(tslot, "")) == target)
+    stall.queue_free()
+    # what Game._on_shop_bought does, then what extraction does
+    var rg := {}
+    rg[tslot] = target
+    _check("run gear is not banked mid-run (owns %s)" % str(GameState.owns(target)), not GameState.owns(target))
+    GameState.commit_run(rg, [target])
+    _check("extraction banks %s into slot %s" % [target, tslot],
+        GameState.owns(target) and String(GameState.equipped.get(tslot, "")) == target)
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")
+
+func _check(label: String, cond: bool) -> void:
+    if cond:
+        print("  ok   " + label)
+    else:
+        _fails += 1
+        print("  FAIL " + label)
 
 func _gun_reach_test() -> bool:
     var g := PLAYER_SCRIPT.new()

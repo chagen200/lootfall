@@ -40,6 +40,7 @@ var class_id := "wretch"
 var xp := 0
 var race_rank := 1
 var class_rank := 1
+var gear := {}
 var _base := {}
 
 var _attack_cd := 0.0
@@ -205,23 +206,38 @@ func _apply_ranks() -> void:
     if steps > 0:
         for id in [race_id, class_id]:
             var info := Defs.rank_info(id)
-            var per: Dictionary = info.get("per", {})
-            for k in per.keys():
-                var v = float(per[k]) * float(steps)
-                match String(k):
-                    "hp": max_health += int(round(v))
-                    "speed": speed += v
-                    "dmg": dmg_mult += v
-                    "taken": dmg_taken_mult = maxf(0.25, dmg_taken_mult + v)
-                    "gold": gold_mult += v
-                    "heal_on_kill": heal_on_kill += int(round(v))
-                    "burst": race_burst += v
-                    "cd": cooldown_mult = maxf(0.35, cooldown_mult + v)
-                    "sword", "gun", "magic": weapon_mult[k] = float(weapon_mult[k]) + v
+            apply_stat_bundle(info.get("per", {}), float(steps))
             if info.has("revive_rank") and race_rank >= int(info["revive_rank"]):
                 revives += 1
+    # gear plugs in on the same axis, so ranks and loot stack cleanly
+    for slot in gear.keys():
+        var it: Dictionary = gear[slot]
+        apply_stat_bundle(it.get("per", {}), 1.0)
+        if it.has("family"):
+            weapon_family = String(it["family"])
     health = clampi(health + maxi(0, max_health - old_max), 1, max_health)
     health_changed.emit(health, max_health)
+
+## One place where additive stat bundles (rank deltas, gear mods) land.
+func apply_stat_bundle(per: Dictionary, mul: float) -> void:
+    for k in per.keys():
+        var v = float(per[k]) * mul
+        match String(k):
+            "hp": max_health += int(round(v))
+            "speed": speed += v
+            "dmg": dmg_mult += v
+            "taken": dmg_taken_mult = maxf(0.25, dmg_taken_mult + v)
+            "gold": gold_mult += v
+            "heal_on_kill": heal_on_kill += int(round(v))
+            "burst": race_burst += v
+            "cd": cooldown_mult = maxf(0.35, cooldown_mult + v)
+            "sword", "gun", "magic": weapon_mult[k] = float(weapon_mult[k]) + v
+
+## Equip a full slot->item map and re-derive every stat from the base snapshot.
+func set_gear(g: Dictionary) -> void:
+    gear = g.duplicate(true)
+    if not _base.is_empty():
+        _apply_ranks()
 
 func heal(n: int) -> void:
     if n <= 0 or health <= 0:

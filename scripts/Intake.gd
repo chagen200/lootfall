@@ -1,4 +1,6 @@
 extends CanvasLayer
+
+const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 ## Intake lobby: the choice before every descent. Pick a race and a class.
 ## Keys: W/S move, A/D switch column, ENTER descend. Mouse also works.
 
@@ -21,6 +23,7 @@ var _col := 0
 var _race_btns: Array = []
 var _class_btns: Array = []
 var _info: Label
+var _shop: Node = null
 
 func _ready() -> void:
     layer = 10
@@ -80,7 +83,7 @@ func _ready() -> void:
     var hint := Label.new()
     hint.position = Vector2(COL_L, 668)
     hint.size = Vector2(640, 40)
-    hint.text = "W/S select   A/D switch column   ENTER descend"
+    hint.text = "W/S select   A/D switch column   ENTER descend   B quartermaster"
     hint.add_theme_font_size_override("font_size", 17)
     hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
     root.add_child(hint)
@@ -176,9 +179,35 @@ func _unhandled_input(event: InputEvent) -> void:
         _refresh()
     elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
         _start()
+    elif k == KEY_B:
+        _open_shop()
     else:
         return
     get_viewport().set_input_as_handled()
+
+## Lobby vendor: spends banked credits, so extraction pays for permanent kit.
+func _open_shop() -> void:
+    if is_instance_valid(_shop):
+        return
+    _shop = SHOP_SCRIPT.new()
+    _shop.name = "LobbyShop"
+    _shop.floor_no = maxi(1, GameState.best_floor)
+    _shop.mode = "lobby"
+    _shop.purse = GameState.credits
+    _shop.owned = GameState.owned.duplicate()
+    _shop.scope = GameState.equipped.duplicate()
+    add_child(_shop)
+    _shop.bought.connect(func(id: String, _cost: int) -> void:
+        GameState.grant_and_equip(id)            # permanent: this is banked gear
+        GameState.credits = _shop.purse
+        GameState.save_game()
+        _shop.sync(GameState.owned, GameState.equipped)
+        _refresh())
+    _shop.closed.connect(func() -> void:
+        GameState.credits = _shop.purse
+        GameState.save_game()
+        _shop = null
+        _refresh())
 
 func _start() -> void:
     started.emit(_races[_r], _classes[_c])

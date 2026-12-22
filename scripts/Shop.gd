@@ -1,0 +1,200 @@
+extends CanvasLayer
+## Vendor overlay - one stall, one purse, two places it shows up.
+## Down in the dungeon it spends the gold you are CARRYING and the gear dies with
+## the run; back in the lobby it spends banked credits and the gear is permanent.
+## The shop never mutates saved state itself: it reports `bought` and the owning
+## scene decides whether that becomes run gear or banked gear.
+
+const Items := preload("res://scripts/Items.gd")
+
+signal bought(item_id: String, cost: int)
+signal closed
+
+var floor_no := 1
+var purse := 0                  # what the vendor can charge
+var mode := "run"               # "run" | "lobby"
+var scope: Dictionary = {}      # slot -> item id, as equipped RIGHT NOW
+var owned: Array = []           # item ids owned RIGHT NOW
+var _offers: Array[String] = []
+var _sel := 0
+var _msg := ""
+var _msg_t := 0.0
+
+var _root: Control
+var _purse_lbl: Label
+var _rows: Array[Label] = []
+var _detail: Label
+var _hint: Label
+
+func _ready() -> void:
+	layer = 25
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_offers = Items.offers(floor_no, 6)
+	_build()
+	_refresh()
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	# Opaque backing so the floor never bleeds through the stall.
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.02, 0.035, 1.0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(bg)
+
+	var panel := Panel.new()
+	panel.position = Vector2(84, 30)
+	panel.size = Vector2(1112, 646)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.05, 0.075, 1.0)
+	sb.border_color = Color(0.35, 0.27, 0.12, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", sb)
+	_root.add_child(panel)
+
+	var title := "BLACK MARKET" if mode == "run" else "QUARTERMASTER"
+	var head := _mk(Vector2(26, 18), Vector2(700, 40), 30, Color(0.95, 0.85, 0.45))
+	head.text = "%s  -  Floor %d" % [title, floor_no]
+	panel.add_child(head)
+
+	_purse_lbl = _mk(Vector2(720, 24), Vector2(366, 32), 22, Color(0.6, 0.85, 0.6))
+	_purse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	panel.add_child(_purse_lbl)
+
+	var sub := _mk(Vector2(26, 62), Vector2(1060, 26), 16, Color(0.55, 0.55, 0.62))
+	sub.text = ("Carried gold, carried gear: die and both are gone." if mode == "run"
+		else "Banked gold, permanent gear. Extract to keep what you buy below.")
+	panel.add_child(sub)
+
+	for i in 6:
+		var l := _mk(Vector2(26, 108 + i * 62), Vector2(1060, 56), 20, Color(0.88, 0.88, 0.92))
+		_rows.append(l)
+		panel.add_child(l)
+
+	_detail = _mk(Vector2(26, 512), Vector2(1060, 52), 18, Color(0.72, 0.72, 0.8))
+	_hint = _mk(Vector2(26, 588), Vector2(1060, 30), 16, Color(0.5, 0.5, 0.58))
+	_hint.text = "W/S select   ENTER buy/equip   B or ESC close"
+	panel.add_child(_detail)
+	panel.add_child(_hint)
+
+func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = size
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+func _pad(s: String, n: int) -> String:
+	while s.length() < n:
+		s += " "
+	return s
+
+## Owner reports the scope after a purchase (or on open) so the tags stay honest.
+func sync(owned_ids: Array, equipped_map: Dictionary) -> void:
+	owned = owned_ids.duplicate()
+	scope = equipped_map.duplicate()
+	_refresh()
+
+func set_purse(v: int) -> void:
+	purse = v
+	_refresh()
+
+func _owns(id: String) -> bool:
+	return owned.has(id)
+
+func _equipped(id: String, slot: String) -> bool:
+	return String(scope.get(slot, "")) == id
+
+func _cost(id: String) -> int:
+	return 0 if _owns(id) else Items.price_at(id, floor_no)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match int(event.keycode):
+			KEY_W, KEY_UP:
+				if _offers.size() > 0:
+					_sel = wrapi(_sel - 1, 0, _offers.size())
+					_refresh()
+			KEY_S, KEY_DOWN:
+				if _offers.size() > 0:
+					_sel = wrapi(_sel + 1, 0, _offers.size())
+					_refresh()
+			KEY_ENTER, KEY_KP_ENTER: _buy(_sel)
+			KEY_B, KEY_ESCAPE:
+				closed.emit()
+				queue_free()
+
+func _process(delta: float) -> void:
+	if _msg_t > 0.0:
+		_msg_t -= delta
+		if _msg_t <= 0.0:
+			_msg = ""
+			_refresh()
+
+func _line(i: int) -> String:
+	var id: String = _offers[i]
+	var it := Items.get_item(id)
+	var slot := String(it["slot"])
+	var tag := "EQUIPPED" if _equipped(id, slot) else ("OWNED" if _owns(id) else "%dg" % _cost(id))
+	var mark := ">" if i == _sel else " "
+	return "%s %s %s T%d   %s  %s" % [
+		mark, _pad(String(it["name"]), 17), _pad(slot, 8), int(it["tier"]), _pad(tag, 9), String(it["blurb"])]
+
+func _refresh() -> void:
+	if not is_instance_valid(_purse_lbl):
+		return
+	_purse_lbl.text = "%s: %dg" % ["CARRIED" if mode == "run" else "BANKED", purse]
+	for i in _rows.size():
+		var l := _rows[i]
+		if i >= _offers.size():
+			l.text = ""
+			continue
+		l.text = _line(i)
+		var id: String = _offers[i]
+		var col := Color(0.88, 0.88, 0.92)
+		if i == _sel:
+			col = Color(1.0, 0.92, 0.55)
+		elif not _owns(id) and _cost(id) > purse:
+			col = Color(0.55, 0.4, 0.4)
+		l.add_theme_color_override("font_color", col)
+	if _msg != "":
+		_detail.text = _msg
+		_detail.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45))
+	elif _sel < _offers.size():
+		var id2: String = _offers[_sel]
+		var it := Items.get_item(id2)
+		if _equipped(id2, String(it["slot"])):
+			_detail.text = "Equipped. %s" % String(it["blurb"])
+		elif _owns(id2):
+			_detail.text = "Owned - ENTER to equip it again, free."
+		else:
+			_detail.text = "ENTER buys and equips %s for %dg." % [String(it["name"]), _cost(id2)]
+		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
+
+func _buy(i: int) -> void:
+	if i >= _offers.size():
+		return
+	var id: String = _offers[i]
+	var it := Items.get_item(id)
+	var cost := _cost(id)
+	if cost > purse:
+		_msg = "Not enough gold - %dg short." % (cost - purse)
+		_msg_t = 2.0
+		_refresh()
+		return
+	purse -= cost
+	# Keep the stall self-consistent before anyone else reacts: this is the shop's
+	# VIEW of the world, never saved state. The owning scene still decides whether
+	# the item becomes run gear or banked gear.
+	if not owned.has(id):
+		owned.append(id)
+	scope[String(it["slot"])] = id
+	_msg = "Equipped %s%s" % [String(it["name"]), "" if cost == 0 else "  (-%dg)" % cost]
+	_msg_t = 2.0
+	_refresh()
+	bought.emit(id, cost)
