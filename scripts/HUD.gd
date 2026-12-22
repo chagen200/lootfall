@@ -6,11 +6,17 @@ var floor_mgr
 var player
 var kills := 0
 var kills_goal := 10
+var carried := 0
+var boss = null
 
 var _lbl: Label
 var _hp_bg: ColorRect
 var _hp_fill: ColorRect
 var _hp: Label
+var _gold: Label
+var _boss_bg: ColorRect
+var _boss_fill: ColorRect
+var _boss_name: Label
 var _msg: Label
 var _msg_t := 0.0
 
@@ -34,6 +40,35 @@ func _ready() -> void:
     _hp = Label.new()
     _hp.position = Vector2(248, 38)
     add_child(_hp)
+
+    _gold = Label.new()
+    _gold.position = Vector2(16, 60)
+    _gold.add_theme_font_size_override("font_size", 17)
+    _gold.text = ""
+    add_child(_gold)
+
+    _boss_bg = ColorRect.new()
+    _boss_bg.position = Vector2(450, 84)
+    _boss_bg.size = Vector2(380, 16)
+    _boss_bg.color = Color(0.12, 0.06, 0.09)
+    _boss_bg.visible = false
+    add_child(_boss_bg)
+
+    _boss_fill = ColorRect.new()
+    _boss_fill.position = Vector2(452, 86)
+    _boss_fill.size = Vector2(376, 12)
+    _boss_fill.color = Color(0.85, 0.22, 0.28)
+    _boss_fill.visible = false
+    add_child(_boss_fill)
+
+    _boss_name = Label.new()
+    _boss_name.position = Vector2(450, 60)
+    _boss_name.size = Vector2(380, 22)
+    _boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _boss_name.add_theme_font_size_override("font_size", 18)
+    _boss_name.text = "THE GATEKEEPER"
+    _boss_name.visible = false
+    add_child(_boss_name)
 
     _msg = Label.new()
     _msg.position = Vector2(0, 300)
@@ -71,6 +106,22 @@ func _process(delta: float) -> void:
     var secs := int(t) % 60
     _lbl.text = "Floor %d  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d" % [
         fl, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points]
+
+    if _gold:
+        if carried > 0:
+            _gold.text = "CARRIED %dg  --  extract to bank it" % carried
+            _gold.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
+        else:
+            _gold.text = "carried 0g"
+            _gold.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
+
+    var live_boss: bool = is_instance_valid(boss) and boss.health > 0
+    if _boss_bg:
+        _boss_bg.visible = live_boss
+        _boss_fill.visible = live_boss
+        _boss_name.visible = live_boss
+        if live_boss and boss.max_health > 0:
+            _boss_fill.size.x = 376.0 * clampf(float(boss.health) / float(boss.max_health), 0.0, 1.0)
 
     if player and is_instance_valid(player):
         var frac := 0.0

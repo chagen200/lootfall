@@ -9,6 +9,7 @@ const CLOCK_SCRIPT := preload("res://scripts/CollapseClock.gd")
 const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
 const HUD_SCRIPT := preload("res://scripts/HUD.gd")
+const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -21,6 +22,7 @@ var player
 var hud
 var kills := 0
 var kills_for_boss := 10
+var carried := 0
 
 var _wave_t := 0.0
 var _dead := false
@@ -68,6 +70,7 @@ func _build_scene() -> void:
     hud.floor_mgr = fm
     hud.player = player
     hud.kills_goal = kills_for_boss
+    hud.carried = carried
     hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
 
     _spawn_wave(4)
@@ -163,19 +166,27 @@ func _spawn_boss():
         origin = player.global_position
     b.global_position = origin + Vector2(0, -280)
     b.died.connect(_on_enemy_died.bind(b))
-    b.died.connect(_on_boss_died)
+    if is_instance_valid(hud):
+        hud.boss = b
+    b.died.connect(_on_boss_died.bind(b))
     return b
 
 func _on_enemy_died(e: Node) -> void:
     if not is_instance_valid(e) or e.is_boss:
         return
     kills += 1
+    _drop_loot(e.global_position, _loot_value(false))
     if is_instance_valid(hud):
         hud.kills = kills
 
-func _on_boss_died() -> void:
+func _on_boss_died(b: Node) -> void:
     kills += 1
+    var bpos := Vector2.ZERO
+    if is_instance_valid(b):
+        bpos = b.global_position
+    _drop_loot(bpos, _loot_value(true))
     if is_instance_valid(hud):
+        hud.boss = null
         hud.kills = kills
         hud.show_message("EXIT OPEN - press E to descend", 5.0)
     if is_instance_valid(fm):
@@ -189,10 +200,16 @@ func _on_player_died() -> void:
     if _dead:
         return
     _dead = true
+    var lost := carried
+    carried = 0
     Achievements.unlock("you_have_died")
     GameState.save_game()
     if is_instance_valid(hud):
-        hud.show_message("YOU DIED - press R to restart", 9999.0)
+        hud.carried = 0
+        if lost > 0:
+            hud.show_message("YOU DIED - %d carried gold lost. R to run it back" % lost, 9999.0)
+        else:
+            hud.show_message("YOU DIED - press R to run it back", 9999.0)
 
 func _unhandled_input(event: InputEvent) -> void:
     if not (event is InputEventKey) or not event.pressed or event.echo:
@@ -201,13 +218,16 @@ func _unhandled_input(event: InputEvent) -> void:
     if k == KEY_R and _dead:
         get_tree().reload_current_scene()
     elif k == KEY_E and not _dead:
+        _try_extract()
+    elif k == KEY_Q and not _dead:
         _try_descend()
 
 func _try_descend() -> void:
-    if not fm.exit_open():
+    if not is_instance_valid(fm) or not fm.exit_open():
         if is_instance_valid(hud):
             hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
         return
+    _collect_all_loot()
     var next: int = int(fm.floor_num) + 1
     if next > FLOOR_MAX:
         if is_instance_valid(hud):
@@ -233,8 +253,61 @@ func _try_descend() -> void:
     if is_instance_valid(hud):
         hud.kills = 0
         hud.floor_mgr = fm
-        hud.show_message("FLOOR %d - clear %d, then kill the Gatekeeper" % [next, kills_for_boss], 3.0)
+        hud.boss = null
+        hud.carried = carried
+        hud.show_message("FLOOR %d - clear %d, then kill the Gatekeeper (carried %dg, Q descends)" % [next, kills_for_boss, carried], 3.5)
     _spawn_wave(4)
+
+# ------------------------------------------------------- loot + extraction
+func _loot_value(boss: bool) -> int:
+    var f := 1
+    if is_instance_valid(fm):
+        f = int(fm.floor_num)
+    if boss:
+        return 25 * f
+    return randi_range(1, 3) * f
+
+func _spawn_pickup(pos: Vector2, value: int):
+    var l = LOOT_SCRIPT.new()
+    l.value = value
+    add_child(l)
+    l.global_position = pos + Vector2(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0))
+    l.collected.connect(_on_loot_collected)
+    return l
+
+func _drop_loot(pos: Vector2, value: int) -> void:
+    _spawn_pickup(pos, value)
+
+func _on_loot_collected(v: int) -> void:
+    carried += v
+    if is_instance_valid(hud):
+        hud.carried = carried
+
+## Sweep every loose pouch into carried (collect() is idempotent per pouch).
+func _collect_all_loot() -> void:
+    for l in get_tree().get_nodes_in_group("loot"):
+        if is_instance_valid(l) and l.has_method("collect"):
+            l.collect()
+
+## Bank carried gold at the open exit. Returns true when it succeeded.
+func _try_extract() -> bool:
+    if not is_instance_valid(fm) or not fm.exit_open():
+        if is_instance_valid(hud):
+            hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
+        return false
+    _collect_all_loot()
+    var banked := carried
+    GameState.credits += banked
+    GameState.floors_cleared += 1
+    GameState.best_floor = maxi(GameState.best_floor, int(fm.floor_num))
+    carried = 0
+    GameState.save_game()
+    _dead = true
+    if is_instance_valid(hud):
+        hud.carried = 0
+        hud.boss = null
+        hud.show_message("EXTRACTED - banked %d gold (total %d). R to run it back" % [banked, GameState.credits], 9999.0)
+    return true
 
 # ---------------------------------------------------------------- self-test
 func _selftest() -> void:
@@ -338,6 +411,39 @@ func _selftest() -> void:
     print("boss gate before: %s (expect false)" % fm.exit_open())
     boss.take_damage(9999, Vector2(500, 500))
     print("boss gate after:  %s (expect true)" % fm.exit_open())
+
+    # --- loot + extraction economy ---
+    fm.generate_floor(1)
+    var lv1 := _loot_value(false)
+    fm.generate_floor(6)
+    var lv6 := _loot_value(false)
+    print("loot scales with depth: F1=%d F6=%d deeper=%s (expect true)" % [lv1, lv6, lv6 > lv1])
+
+    fm.generate_floor(2)
+    var le := ENEMY_SCRIPT.new()
+    add_child(le)
+    le.global_position = Vector2(120, 0)
+    le.died.connect(_on_enemy_died.bind(le))
+    var lb := get_tree().get_nodes_in_group("loot").size()
+    le.take_damage(9999, Vector2(900, 900))
+    print("enemy drops loot: +%d (expect 1)" % (get_tree().get_nodes_in_group("loot").size() - lb))
+
+    carried = 0
+    var pick = _spawn_pickup(Vector2(5, 5), 7)
+    pick.collect()
+    print("pickup -> carried: %d (expect 7)" % carried)
+
+    _collect_all_loot()
+    fm.boss_defeated = true
+    carried = 40
+    var c0 := GameState.credits
+    var did := _try_extract()
+    print("extract banks: did=%s credits %d->%d carried=%d (expect true +40 0)" % [did, c0, GameState.credits, carried])
+
+    _dead = false
+    carried = 55
+    _on_player_died()
+    print("death loses carried: %d (expect 0)" % carried)
 
     GameState.reset()
     GameState.save_game()
