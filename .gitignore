@@ -12,6 +12,11 @@ Thumbs.db
 
 # Generated showcase (screenshots + html), never committed
 gallery/
+# Build artifacts (APKs are shipped via the release pipeline, never committed)
+build/
+*.apk
+*.aab
+*.idsig
 
 # python
 __pycache__/
