@@ -10,6 +10,7 @@ var carried := 0
 var boss = null
 var build := ""
 var ranks := ""
+var contracts := ""
 
 var _lbl: Label
 var _hp_bg: ColorRect
@@ -122,6 +123,9 @@ func _process(delta: float) -> void:
         if ranks != "":
             _gold.text += "\n" + ranks
             _gold.add_theme_color_override("font_color", Color(0.72, 0.66, 0.95))
+        if contracts != "":
+            _gold.text += "\n" + contracts
+            _gold.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 
     var live_boss: bool = is_instance_valid(boss) and boss.health > 0
     if _boss_bg:

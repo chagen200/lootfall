@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
+const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
 ## Intake lobby: the choice before every descent. Pick a race and a class.
 ## Keys: W/S move, A/D switch column, ENTER descend. Mouse also works.
 
@@ -24,6 +25,8 @@ var _race_btns: Array = []
 var _class_btns: Array = []
 var _info: Label
 var _shop: Node = null
+var _bounty: Node = null
+var _meta: Label
 
 func _ready() -> void:
     layer = 10
@@ -56,6 +59,13 @@ func _ready() -> void:
     sub.add_theme_color_override("font_color", Color(0.55, 0.55, 0.62))
     root.add_child(sub)
 
+    _meta = Label.new()
+    _meta.position = Vector2(COL_L + 4, 150)
+    _meta.size = Vector2(1060, 24)
+    _meta.add_theme_font_size_override("font_size", 17)
+    _meta.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
+    root.add_child(_meta)
+
     _header(root, "RACE", COL_L)
     _header(root, "CLASS", COL_R)
 
@@ -83,7 +93,7 @@ func _ready() -> void:
     var hint := Label.new()
     hint.position = Vector2(COL_L, 668)
     hint.size = Vector2(640, 40)
-    hint.text = "W/S select   A/D switch column   ENTER descend   B quartermaster"
+    hint.text = "W/S select   A/D switch column   ENTER descend   B quartermaster   Q bounties"
     hint.add_theme_font_size_override("font_size", 17)
     hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
     root.add_child(hint)
@@ -137,6 +147,7 @@ func _hover_class(i: int) -> void:
     _refresh()
 
 func _refresh() -> void:
+    _refresh_meta()
     for i in _race_btns.size():
         _style(_race_btns[i], String(Defs.race(_races[i])["name"]), String(Defs.race(_races[i])["tag"]), i == _r)
     for i in _class_btns.size():
@@ -145,6 +156,13 @@ func _refresh() -> void:
     var c: Dictionary = Defs.hero_class(_classes[_c])
     var hp := int(int(r["hp"]) + int(c["hp"]))
     _info.text = "%s %s   --   %d HP\n%s\n%s" % [r["name"], c["name"], hp, String(r["blurb"]), String(c["blurb"])]
+
+func _refresh_meta() -> void:
+    if not is_instance_valid(_meta):
+        return
+    _meta.text = "LEVEL %d   %d/%d xp   %d contracts done   %d/%d in pocket" % [
+        GameState.level(), GameState.xp_into_level(), GameState.XP_PER_LEVEL,
+        GameState.bounties_done, GameState.bounties.size(), GameState.MAX_BOUNTIES]
 
 func _style(b: Button, name: String, tag: String, sel: bool) -> void:
     b.text = ("\u25B6 " if sel else "   ") + name + "   [" + tag + "]"
@@ -157,6 +175,8 @@ func _style(b: Button, name: String, tag: String, sel: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if not (event is InputEventKey) or not event.pressed or event.echo:
+        return
+    if is_instance_valid(_bounty):
         return
     var k: int = event.physical_keycode
     if k == KEY_W or k == KEY_UP:
@@ -181,6 +201,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _start()
     elif k == KEY_B:
         _open_shop()
+    elif k == KEY_Q:
+        _open_bounties()
     else:
         return
     get_viewport().set_input_as_handled()
@@ -207,6 +229,18 @@ func _open_shop() -> void:
         GameState.credits = _shop.purse
         GameState.save_game()
         _shop = null
+        _refresh())
+
+## Bounty board: repeatable contracts, paid into the persistent XP track.
+func _open_bounties() -> void:
+    if is_instance_valid(_bounty):
+        return
+    _bounty = BOUNTY_SCRIPT.new()
+    _bounty.name = "BountyBoard"
+    _bounty.depth = maxi(1, GameState.best_floor)
+    add_child(_bounty)
+    _bounty.closed.connect(func() -> void:
+        _bounty = null
         _refresh())
 
 func _start() -> void:

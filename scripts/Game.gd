@@ -14,6 +14,7 @@ const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
+const Quests := preload("res://scripts/Quests.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -42,6 +43,7 @@ var _intake
 var _shop
 var _fails := 0
 var _dev_gold := 0
+var _shot_bounties := false
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -60,6 +62,8 @@ func _ready() -> void:
             _shot_path = s.substr(7)
         elif s == "--shop":
             _shot_shop = true
+        elif s == "--bounties":
+            _shot_bounties = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
@@ -93,6 +97,8 @@ func _show_intake() -> void:
     _intake.started.connect(_on_intake_started)
     if _shot_shop:
         _intake._open_shop()
+    if _shot_bounties:
+        _intake._open_bounties()
     if _shot_path != "":
         _capture_after(0.8)
 
@@ -123,6 +129,10 @@ func _build_scene() -> void:
     add_child(player)
     player.global_position = Vector2.ZERO
     Defs.build_player(player, race_id, class_id)
+    var meta_hp: int = GameState.level_hp_bonus()   # meta level pays a body bonus
+    if meta_hp > 0:
+        player.max_health += meta_hp
+        player.health = player.max_health
     player.snapshot_base()                       # base BEFORE gear, so rank-ups never compound
     run_gear = GameState.equipped.duplicate()
     run_owned = GameState.owned.duplicate()
@@ -244,6 +254,7 @@ func _on_enemy_died(e: Node) -> void:
     if not is_instance_valid(e) or e.is_boss:
         return
     kills += 1
+    _bounty_book("kill", 1)
     _drop_loot(e.global_position, _loot_value(false))
     _on_kill_traits(e.global_position)
     _award_xp(2 if e.is_boss else 1)
@@ -336,6 +347,7 @@ func _on_boss_died(b: Node) -> void:
     if is_instance_valid(b):
         bpos = b.global_position
     _drop_loot(bpos, _loot_value(true))
+    _bounty_book("elite", 1)
     if is_instance_valid(hud):
         hud.boss = null
         hud.kills = kills
@@ -402,6 +414,7 @@ func _try_descend() -> void:
     _wave_t = 0.0
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, next)
+    _bounty_book("depth", next, true)
     GameState.save_game()
     if clock:
         clock.start(60.0 * 20.0)
@@ -442,6 +455,7 @@ func _drop_loot(pos: Vector2, value: int) -> void:
 
 func _on_loot_collected(v: int) -> void:
     carried += v
+    _bounty_book("loot", 1)
     if is_instance_valid(hud):
         hud.carried = carried
 
@@ -459,6 +473,7 @@ func _try_extract() -> bool:
         return false
     _collect_all_loot()
     var banked := carried
+    _bounty_book("gold", banked, true)
     GameState.credits += banked
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, int(fm.floor_num))
@@ -473,6 +488,28 @@ func _try_extract() -> bool:
         hud.boss = null
         hud.show_message("EXTRACTED - banked %d gold (total %d). R to run it back" % [banked, GameState.credits], 9999.0)
     return true
+
+## Book contract progress. Turn-ins pay into the bank right here, so a run
+## that ends immediately after still keeps the reward.
+func _bounty_book(kind: String, amount: int, absolute: bool = false) -> void:
+    var done: Array = GameState.book(kind, amount, absolute)
+    if is_instance_valid(hud):
+        hud.contracts = _contract_line()
+    if done.is_empty():
+        return
+    for q in done:
+        if is_instance_valid(hud):
+            hud.show_message("BOUNTY PAID  %s  +%dxp +%dg" % [
+                String(q.get("title", "")), int(q.get("xp", 0)), int(q.get("gold", 0))], 4.0)
+
+## One-line tracker for the HUD: title and progress on everything outstanding.
+func _contract_line() -> String:
+    if GameState.bounties.is_empty():
+        return ""
+    var parts: Array = []
+    for q in GameState.bounties:
+        parts.append("%s %d/%d" % [String(q.get("title", "")), GameState.bounty_progress(q), int(q.get("need", 1))])
+    return "CONTRACTS  " + "   ".join(parts)
 
 # ---------------------------------------------------------------- self-test
 func _selftest() -> void:
@@ -753,6 +790,58 @@ func _selftest() -> void:
     GameState.commit_run(rg, [target])
     _check("extraction banks %s into slot %s" % [target, tslot],
         GameState.owns(target) and String(GameState.equipped.get(tslot, "")) == target)
+    # --- bounty board: take, book, pay, persist, level ---
+    GameState.reset()
+    var b6: Array = Quests.board(1, 6, 0)
+    _check("board offers %d contracts at F1" % b6.size(), b6.size() == 6)
+    var keys_ok := true
+    for q in b6:
+        for k in ["id", "kind", "title", "desc", "need", "xp", "gold", "depth"]:
+            if not q.has(k):
+                keys_ok = false
+    _check("every contract carries id/kind/title/desc/need/xp/gold/depth", keys_ok)
+    var killc: Dictionary = {}
+    for q in b6:
+        if String(q["kind"]) == "kill":
+            killc = q
+            break
+    if killc.is_empty():
+        killc = Quests.make("kill", 1, 3)
+    _check("kill contract d1: %s needs %d kills for +%dxp +%dg" % [String(killc["title"]), int(killc["need"]), int(killc["xp"]), int(killc["gold"])],
+        int(killc["need"]) > 0 and int(killc["xp"]) > 0 and int(killc["gold"]) > 0)
+    _check("taking the contract reports true", GameState.accept_bounty(killc))
+    _check("same contract cannot be taken twice (pocket %d)" % GameState.bounties.size(),
+        not GameState.accept_bounty(killc) and GameState.bounties.size() == 1)
+    var need_k: int = int(killc["need"])
+    GameState.book("kill", need_k - 1)
+    _check("partial progress %d/%d stays open" % [GameState.bounty_progress(killc), need_k],
+        GameState.bounties.size() == 1 and GameState.bounty_progress(killc) == need_k - 1)
+    var paid: Array = GameState.book("kill", 1)
+    _check("final kill turns it in (paid %d contract(s))" % paid.size(),
+        paid.size() == 1 and GameState.bounties.is_empty())
+    _check("turn-in paid +%dg into the bank (now %d)" % [int(killc["gold"]), GameState.credits],
+        GameState.credits == int(killc["gold"]))
+    _check("turn-in paid +%dxp (track %d, level %d)" % [int(killc["xp"]), GameState.xp_bank, GameState.level()],
+        GameState.xp_bank == int(killc["xp"]) and GameState.bounties_done == 1)
+    var depthc := Quests.make("depth", 1, 5)
+    GameState.accept_bounty(depthc)
+    GameState.book("depth", int(depthc["need"]) - 1, true)
+    _check("depth contract at %d/%d is still open" % [GameState.bounty_progress(depthc), int(depthc["need"])],
+        GameState.bounties.size() == 1)
+    GameState.book("depth", int(depthc["need"]), true)
+    _check("reaching the depth closes it", GameState.bounties.is_empty() and GameState.bounties_done == 2)
+    GameState.save_game()
+    GameState.reset()
+    _check("reset wipes the meta track (%d xp, %d bounties)" % [GameState.xp_bank, GameState.bounties.size()],
+        GameState.xp_bank == 0 and GameState.bounties.is_empty() and GameState.bounties_done == 0)
+    _check("save/load restores the meta track", GameState.load_game() and GameState.bounties_done == 2 and GameState.xp_bank > 0)
+    GameState.xp_bank = GameState.XP_PER_LEVEL + 10
+    _check("level 2 at %d xp, %d into the bar, +%d hp" % [GameState.xp_bank, GameState.xp_into_level(), GameState.level_hp_bonus()],
+        GameState.level() == 2 and GameState.xp_into_level() == 10 and GameState.level_hp_bonus() == GameState.level_hp_bonus() and GameState.level_hp_bonus() > 0)
+    var ab := Quests.make("loot", 1, 9)
+    GameState.accept_bounty(ab)
+    GameState.abandon_bounty(String(ab["id"]))
+    _check("abandoning frees the pocket (%d left)" % GameState.bounties.size(), GameState.bounties.is_empty())
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")

@@ -11,9 +11,75 @@ var power_budget: float = 1.0
 var best_floor: int = 0
 var floors_cleared: int = 0
 var owned: Array = []          # item ids bought at least once
+var xp_bank: int = 0           # persistent bounty XP (levels the meta track)
+var bounties: Array = []        # accepted contracts
+var bounty_prog: Dictionary = {}  # contract id -> progress
+var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
 
 const Items := preload("res://scripts/Items.gd")
+const MAX_BOUNTIES := 3
+const XP_PER_LEVEL := 120
+
+func level() -> int:
+	return 1 + int(xp_bank / XP_PER_LEVEL)
+
+func xp_into_level() -> int:
+	return xp_bank % XP_PER_LEVEL
+
+## Meta level pays a flat body bonus; the run applies it when the player spawns.
+func level_hp_bonus() -> int:
+	return 6 * (level() - 1)
+
+func has_bounty(id: String) -> bool:
+	for q in bounties:
+		if String(q.get("id", "")) == id:
+			return true
+	return false
+
+func accept_bounty(q: Dictionary) -> bool:
+	var id := String(q.get("id", ""))
+	if id == "" or bounties.size() >= MAX_BOUNTIES or has_bounty(id):
+		return false
+	bounties.append(q.duplicate(true))
+	if not bounty_prog.has(id):
+		bounty_prog[id] = 0
+	save_game()
+	return true
+
+func abandon_bounty(id: String) -> void:
+	for i in range(bounties.size() - 1, -1, -1):
+		if String(bounties[i].get("id", "")) == id:
+			bounties.remove_at(i)
+	bounty_prog.erase(id)
+	save_game()
+
+func bounty_progress(q: Dictionary) -> int:
+	return int(bounty_prog.get(String(q.get("id", "")), 0))
+
+## Book progress against every active contract of `kind`. `absolute` means the
+## amount is a high-water mark (gold banked, deepest floor reached) rather than
+## a counter. Returns the contracts this call finished, already paid out.
+func book(kind: String, amount: int, absolute: bool = false) -> Array:
+	var done: Array = []
+	for i in range(bounties.size() - 1, -1, -1):
+		var q: Dictionary = bounties[i]
+		if String(q.get("kind", "")) != kind:
+			continue
+		var id := String(q.get("id", ""))
+		var cur := int(bounty_prog.get(id, 0))
+		var nv: int = maxi(cur, amount) if absolute else cur + amount
+		bounty_prog[id] = nv
+		if nv >= int(q.get("need", 1)):
+			done.append(q.duplicate(true))
+			bounties.remove_at(i)
+			bounty_prog.erase(id)
+			bounties_done += 1
+			credits += int(q.get("gold", 0))
+			xp_bank += int(q.get("xp", 0))
+	if not done.is_empty():
+		save_game()
+	return done
 
 func owns(id: String) -> bool:
 	return owned.has(id)
@@ -82,6 +148,10 @@ func save_game() -> void:
 		"floors_cleared": floors_cleared,
 		"owned": owned,
 		"equipped": equipped,
+		"xp_bank": xp_bank,
+		"bounties": bounties,
+		"bounty_prog": bounty_prog,
+		"bounties_done": bounties_done,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -104,6 +174,10 @@ func load_game() -> bool:
 	floors_cleared = int(d.get("floors_cleared", 0))
 	owned = d.get("owned", [])
 	equipped = d.get("equipped", {})
+	xp_bank = int(d.get("xp_bank", 0))
+	bounties = d.get("bounties", [])
+	bounty_prog = d.get("bounty_prog", {})
+	bounties_done = int(d.get("bounties_done", 0))
 	return true
 
 func reset() -> void:
@@ -116,3 +190,7 @@ func reset() -> void:
 	floors_cleared = 0
 	owned = []
 	equipped = {}
+	xp_bank = 0
+	bounties = []
+	bounty_prog = {}
+	bounties_done = 0
