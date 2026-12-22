@@ -30,6 +30,12 @@ const CLASS_SPELLS := {
 		"radius": 96.0, "color": Color(1.0, 0.35, 0.3),
 		"desc": "A spinning cleave of raw spite.",
 	},
+	"mimic": {
+		"name": "Vicious Bite", "kind": "bite", "dmg": 30.0, "cd": 2.2,
+		"length": 82.0, "arc_deg": 100.0, "leech": 0.5,
+		"color": Color(0.95, 0.32, 0.42),
+		"desc": "Lunge and tear. Heals you for half of everything it eats.",
+	},
 }
 
 const RACE_ACTIVES := {

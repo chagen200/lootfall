@@ -1,4 +1,5 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
 ## Left stick as a d-pad while a menu is up.
 ##
 ## Drivers only report an axis when its value *changes*, so a held stick produces no
@@ -15,6 +16,7 @@ var _timer := 0.0
 var _pad: Node
 
 func _ready() -> void:
+	if Boot.skipped("PadNav"): return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_pad = get_node_or_null("/root/Pad")
 

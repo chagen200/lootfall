@@ -1,4 +1,5 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
 ## THE PARTY - the co-op spine.
 ##
 ## One autoload, one ENet peer. The host relays every crawler's state, clients
@@ -37,6 +38,7 @@ var _eid := 0
 var _eacc := 0.0
 
 func _ready() -> void:
+	if Boot.skipped("Net"): return
 	process_priority = -10
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_left)

@@ -3,7 +3,7 @@ extends RefCounted
 ## not just numbers; every value here is a hook the game reads at spawn or on kill.
 
 const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human"]
-const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager"]
+const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager", "mimic"]
 
 const RACES := {
     "vampire": {
@@ -75,6 +75,13 @@ const CLASSES := {
         "weapon": "sword", "hp": -20, "speed": 1.15,
         "mult": {"sword": 1.45, "gun": 0.8, "magic": 0.8},
     },
+    "mimic": {
+        "name": "Mimic", "tag": "DEVOURER",
+        "blurb": "Devour -- every kill you wear that corpse: its shape, its bite, its purse. Nothing dies for free.",
+        "weapon": "sword", "hp": -10, "speed": 1.02,
+        "mult": {"sword": 1.2, "gun": 0.95, "magic": 0.9},
+        "gold": 1.35, "extra_drop": 0.35,
+    },
 }
 
 static func race_ids() -> Array:
@@ -106,7 +113,9 @@ static func build_player(p, race_id: String, class_id: String) -> void:
     p.heal_on_kill = int(r["heal_on_kill"])
     p.race_burst = float(r["burst"])
     p.revives = int(r["revives"])
-    p.gold_mult = float(r["gold"])
+    p.gold_mult = float(r["gold"]) * float(c.get("gold", 1.0))
+    # classes can trade in extra drop rolls (Mimic eats its kills twice)
+    p.extra_drop = float(c.get("extra_drop", 0.0))
     var m: Dictionary = c["mult"]
     p.weapon_mult = {
         "sword": float(m["sword"]),
@@ -120,6 +129,10 @@ static func build_player(p, race_id: String, class_id: String) -> void:
     p.race_rank = 1
     p.class_rank = 1
     p.cooldown_mult = 1.0
+    # a fresh descent sheds any worn corpse (Mimic's devoured form)
+    p.mimic_kind = ""
+    p.mimic_time = 0.0
+    p.mimic_dmg = 0.0
 
 # ---------------------------------------------------------------- ability ranks
 # Every race line and class line levels IN THE RUN. Rank 1 is what you descend
@@ -139,6 +152,7 @@ const RANKS := {
     "gunner": {"name": "Marksman", "desc": "+12% gun damage, -5% cooldown", "per": {"gun": 0.12, "cd": -0.05}},
     "hexer": {"name": "Overload", "desc": "+14% magic damage", "per": {"magic": 0.14}},
     "ravager": {"name": "Frenzy", "desc": "+10% damage, -7% cooldown", "per": {"dmg": 0.10, "cd": -0.07}},
+    "mimic": {"name": "Devourer's Toll", "desc": "+12% gold, +8% extra-drop, +6 HP", "per": {"gold": 0.12, "drop": 0.08, "hp": 6}},
 }
 
 static func rank_info(id: String) -> Dictionary:

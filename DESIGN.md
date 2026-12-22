@@ -131,7 +131,7 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 
 **Build order (do NOT invert this):**
 1. [x] **Solo/co-op-capable vertical slice FIRST** - done, extraction ships — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
-2. [x] **Then 4-player co-op over Tailscale** - the party spine is live (state relay + remote heroes); next: shared enemies and boss credit — Godot ENet high-level multiplayer. This is the first *networked* milestone, and the first real scope cliff.
+2. [x] **Then 4-player co-op over Tailscale** - the party spine is live (state relay + remote heroes); next: shared enemies and boss credit — Godot ENet high-level multiplayer. This is the first *networked* milestone, and the first real scope cliff. **Scaling path to 32-64 crawls is specified in "Crawls of 32 to 64" below — AOI, packed frames, delta, dedicated server, then zone-sharded floors, in that order.**
 3. **Then DM modes + matchmaking** — only if it earns its keep.
 
 **Why not multiplayer first:** netcode, matchmaking, lobby/session hosting, and anti-cheat are a live-service problem, not a slice. It multiplies the build ~5–10×. Design the state model to be serializable and authority-friendly *now* (cheap), build the network layer *later* (expensive). Flagging honestly: you're a solo dev with a second engine on the other burner.
@@ -397,3 +397,85 @@ QA: `--houseplay` asserts 38 checks headless — determinism, the off-spawn rule
 claim price, buy rules, clock gating, live claim/fit/heal, the save round-trip, and
 the sanctuary rules (shelter without ownership, ward only with it, a 50-damage hit
 blocked inside vs landed outside, regen tick, ward dropping when you leave).
+
+## The Mimic (built 2026-12-22) — the class that eats what kills you
+
+Chase's ask, verbatim shape: *a mimic that copies enemies, or a very vicious bite,
+and gets better loot and gold from enemies — passive.*
+
+It is the first class whose identity is in the **economy** rather than the weapon
+triangle, and both of its halves fire **without a keypress**:
+
+1. **Devour (passive, on kill).** Any kill while you are the Mimic calls
+   `Player.mimic_copy(e.kind)`: you wear that corpse for `MIMIC_FORM_TIME` (12s) --
+   the sprite becomes the mob's sheet at 1.22 scale with a gold devour-ring, and
+   `mimic_dmg` (+12% at rank 1, +15% per rank after) rides on top of `dmg_mult` in
+   `_apply_ranks()`. The timer refreshes on **every** kill, so a chain-eater never
+   drops the form; stop killing for 12s and you snap back to your own body. Rank 1
+   of the class line is the shape, rank 5 is 1.66x worth of bite.
+2. **Devourer's Toll (passive, on kill).** `gold_mult` 1.35 and `extra_drop` 0.35 --
+   every corpse has a 35% chance to cough a second loot roll at its own feet
+   (`Game._on_enemy_died` -> `_drop_loot`). Rank perk line adds +12% gold / +8%
+   extra-drop / +6 HP each rank, with `extra_drop` clamped at 0.95 so it can never
+   read as "always."
+3. **Vicious Bite (Q).** A `bite` cast kind, new to `Cast.gd`: an 82u forward arc
+   of 100 degrees that resolves instantly, hits everything in the wedge, and
+   **heals you for 50% of everything it tears** (`leech`). 30 damage on a 2.2s
+   cooldown, rank-scaled by the normal spell curve. It also lunges the caster 20u
+   forward with 0.15s of iframes -- commit to the bite and you commit position.
+
+Cost is paid up front: `hp -10` (the frailest class), `sword 1.2 / gun 0.95 /
+magic 0.9`. It reads as a scavenger that grows into whatever it last ate -- which
+is exactly the fantasy, and it is the first class that makes the *floor's* monster
+mix matter to your build.
+
+Asserted headless: base line `hp=90 gold=1.35 drop=0.35`, `mimic_copy("brute")` sets
+form/time/`dmgmult 1.12`, expiry restores base exactly, and a non-Mimic refuses the
+copy outright.
+
+## Crawls of 32 to 64 (the scaling plan)
+
+Also Chase's ask: *eventually this is 32 to 64 player crawls, right?* Yes -- and the
+honest answer is that the current netcode is a **4-player relay**, not a scalable
+one. It is fine for what it is, but it will not survive 3-4x more bodies without
+these five changes, in this order.
+
+**What it costs today.** `Net` is host-authoritative and correct: clients push their
+own state at 20 Hz, the host rebroadcasts a full table at 20 Hz, and the host
+publishes the whole enemy table at 10 Hz (`_publish_enemies` -> `push_enemies`).
+Every player entry goes to every client, so player traffic is **O(N^2)**, and every
+enemy entry goes to every client regardless of distance. Measured by field count, an
+`Enemy.wire()` dict is ~12 keys / ~140 bytes on the wire. A four-stack on a crowded
+floor (~60 alive) is already ~84 KB/s per client just for enemies, ~340 KB/s of host
+upload. At 64 on a 120-body floor that is ~1.7 MB/s per client and ~110 MB/s of
+upload. Not a tuning problem -- a "you cannot send everyone everything" problem.
+
+1. **Interest management first, everything else second.** Bucket the floor into
+   ~256u cells (`AOI.cell_of(pos)`), keep a host-side index of who and what is in
+   each cell, and send each client only entities within ~1.5 screens plus the
+   Gatekeeper. This is the single change that turns O(N^2) into O(N) and it is also
+   a *design* win: a 64-player crawl should not render 64 heroes on one screen.
+2. **Pack, do not dict.** One `PackedByteArray` per client per tick, built by hand:
+   entity id as u16, positions quantized to 0.5u as u16 pairs (16-bit is 65536 units
+   = 4x the arena), hp as u8 percent, flags byte. ~9 bytes per entity instead of
+   ~140. Send it as a single `unreliable` RPC -- Godot emits one packet per `rpc()`
+   call, so N RPCs is N packets, and coalescing by hand is mandatory at this scale.
+3. **Delta against the last acked frame.** Track per-client which ids they already
+   know; send a "new" list, a "gone" list, and only entities whose packed bytes
+   changed. Idle crowds go nearly free.
+4. **Dedicated headless server.** `godot --headless` as the authority, so no player's
+   machine is also simulating 120 enemies and 64 clients. Keep the player-host path
+   for friends-on-Tailscale; add the dedicated path for real crawls.
+5. **Simulation budget, not just bandwidth.** Enemy AI is per-frame today. At 120+
+   bodies, run AI on a fixed 10-20 Hz tick with LOD (far/out-of-AOI enemies tick at
+   5 Hz and do not path at all), and keep hit resolution on the host only. Profile
+   before optimizing -- the 3060 box is the budget machine, not a datacenter.
+
+**Phase gates (do not skip ahead).** 8 players on the current relay with AOI + packing
+must hold 60 Hz client-side and <1 MB/s host upload before 16 is attempted; 16 -> 32
+needs delta + dedicated server; 32 -> 64 needs zone-sharded enemy spawns (`wave_size_for`
+already scales bodies and HP, but 64 players on one floor also needs the floor to be
+*zoned*, with the collapse clock per zone). `Purse.MAX_MEMBERS` and `Net.MAX_PEERS` are
+the two knobs to raise at each gate, and the pot math is already n-aware, so scaling
+the party size does not require re-designing the economy -- `base + 15% * (n-1)` just
+keeps giving, and per-group difficulty scaling is already honest.

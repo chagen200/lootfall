@@ -1,4 +1,7 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
+func _ready() -> void:
+	if Boot.skipped("Pad"): return
 ## Pad -> keycode translator for the screens that still `match` on KEY_*.
 ##
 ## Rewriting nine screens into `nav_*` action checks buys nothing: their match arms are

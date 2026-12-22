@@ -37,6 +37,8 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 			_nova()
 		"beam":
 			_beam()
+		"bite":
+			_bite()
 		"heal":
 			if is_instance_valid(caster):
 				caster.heal(int(round(float(caster.max_health) * float(d.get("amount", 0.3)))))
@@ -83,6 +85,29 @@ func _beam() -> void:
 			e.take_damage(int(round(dmg)), global_position)
 	life = 0.22
 
+## Mimic's Vicious Bite: a short, wide, forward arc that resolves instantly and
+## heals the caster for a share of everything it tears. Lunge included.
+func _bite() -> void:
+	var length := float(data.get("length", 82.0))
+	var half_arc := deg_to_rad(float(data.get("arc_deg", 100.0)) * 0.5)
+	var eaten := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var v: Vector2 = e.global_position - global_position
+		if v.length() > length + float(e.hit_radius):
+			continue
+		if v.length() > 0.001 and absf(dir.angle_to(v.normalized())) > half_arc:
+			continue
+		var dealt := int(round(dmg))
+		e.take_damage(dealt, global_position)
+		eaten += dealt
+	if is_instance_valid(_caster):
+		var leech := float(data.get("leech", 0.5))
+		if eaten > 0:
+			_caster.heal(int(round(float(eaten) * leech)))
+		_caster.global_position += dir * 20.0
+		_caster.give_iframes(0.15)
+	life = 0.26
+
 func _bolt_hits() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var id := e.get_instance_id()
@@ -92,7 +117,6 @@ func _bolt_hits() -> void:
 			_hit[id] = true
 			e.take_damage(int(round(dmg)), global_position - dir * 6.0)
 			_pierce -= 1
-
 # ---- look ------------------------------------------------------------
 func _draw() -> void:
 	var a := clampf(1.0 - _t / maxf(0.001, life), 0.0, 1.0)
@@ -106,6 +130,14 @@ func _draw() -> void:
 			var w := float(data.get("width", 26.0))
 			draw_line(Vector2.ZERO, dir * length, Color(color.r, color.g, color.b, 0.35), w)
 			draw_line(Vector2.ZERO, dir * length, Color(1, 1, 1, a), w * 0.35)
+		"bite":
+			var length := float(data.get("length", 82.0))
+			var half := deg_to_rad(float(data.get("arc_deg", 100.0)) * 0.5)
+			var spread := half * (0.55 + 0.45 * clampf(_t / 0.2, 0.0, 1.0))
+			draw_line(Vector2.ZERO, dir.rotated(-spread) * length, Color(color.r, color.g, color.b, a), 7.0)
+			draw_line(Vector2.ZERO, dir.rotated(spread) * length, Color(color.r, color.g, color.b, a), 7.0)
+			draw_arc(Vector2.ZERO, length * 0.6, -spread, spread, 20, Color(1.0, 0.95, 0.9, a * 0.8), 2.5)
+			draw_circle(Vector2.ZERO, 6.0 + 8.0 * clampf(_t / 0.15, 0.0, 1.0), Color(color.r, color.g, color.b, a * 0.5))
 		"nova", "heal", "buff", "blink":
 			var r := radius * (0.4 + 0.6 * clampf(_t / 0.28, 0.0, 1.0))
 			if kind != "nova":

@@ -1,4 +1,5 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
 ## Forty outlandish achievements - a core system, not a menu. Autoload singleton.
 ## Unlocking grants Achievement Points, which feed meta-progression.
 ##
@@ -79,6 +80,7 @@ const DEFS := {
 }
 
 func _ready() -> void:
+	if Boot.skipped("Achievements"): return
 	pass
 
 func all_ids() -> Array:

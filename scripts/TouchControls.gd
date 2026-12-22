@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Boot := preload("res://scripts/Boot.gd")
 ## Puts the thumbpad on screen: on anything with a touchscreen, or when asked with
 ## `-- --touch` (handy for testing the layout on this desktop).
 ##
@@ -7,6 +8,7 @@ extends CanvasLayer
 ## stays in one place: actions for play, keycodes for the old screens.
 
 func _ready() -> void:
+	if Boot.skipped("Touch"): return
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var forced := OS.get_cmdline_user_args().has("--touch") or OS.get_cmdline_args().has("--touch")

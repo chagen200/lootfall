@@ -1,4 +1,5 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
 ## THE SOUND — every noise in this game is synthesised from math at boot.
 ## No sample packs, no licenses, nothing to ship: a dungeon is mostly noise and
 ## low tones anyway, which is exactly what an oscillator is good at.
@@ -13,7 +14,15 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 
 func _ready() -> void:
+	if Boot.skipped("Sfx"): return
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The Android emulator's AudioTrack/OpenSL path dies with SIGSEGV the moment a
+	# stream is fed (fault inside the Java audio thread, not in GDScript). Real
+	# phones are fine, so silence the emulator instead of shipping a crash: every
+	# audio call below no-ops through `muted`. `--silent` forces it anywhere.
+	if "--silent" in OS.get_cmdline_args() or _on_emulator():
+		muted = true
+		return
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -21,6 +30,10 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 	_build()
+
+func _on_emulator() -> bool:
+	var m := OS.get_model_name().to_lower()
+	return m.contains("sdk_gphone") or m.contains("emulator") or m.contains("android sdk built for")
 
 # ---------------------------------------------------------------- synthesis
 func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:

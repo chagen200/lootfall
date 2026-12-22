@@ -47,6 +47,14 @@ var gold_mult := 1.0
 var cooldown_mult := 1.0
 var race_id := "human"
 var class_id := "wretch"
+## Mimic only: extra drop rolls per kill, and the corpse you're currently
+## wearing. Every kill swaps the shape and feeds Devourer's Toll.
+var extra_drop := 0.0
+var mimic_kind := ""
+var mimic_time := 0.0
+var mimic_dmg := 0.0
+const MIMIC_FORM_TIME := 12.0
+const MIMIC_FORM_DMG := 0.12
 
 # ---- rank ladders (race + class abilities level through use) ----
 var xp := 0
@@ -92,6 +100,12 @@ func _physics_process(delta: float) -> void:
     _shake = max(0.0, _shake - delta)
     spell_cd = max(0.0, spell_cd - delta)
     race_cd = max(0.0, race_cd - delta)
+    if mimic_time > 0.0:
+        mimic_time = max(0.0, mimic_time - delta)
+        if mimic_time == 0.0 and mimic_dmg > 0.0:
+            mimic_dmg = 0.0
+            mimic_kind = ""
+            _apply_ranks()
     if buff_time > 0.0:
         buff_time = max(0.0, buff_time - delta)
         if buff_time == 0.0 and (_buff_dmg > 0.0 or _buff_speed > 0.0):
@@ -263,6 +277,7 @@ func snapshot_base() -> void:
         "weapon": weapon_mult.duplicate(),
         "heal_on_kill": heal_on_kill, "burst": race_burst,
         "gold": gold_mult, "cd": cooldown_mult, "revives": revives,
+        "drop": extra_drop,
     }
     race_rank = Defs.rank_for(xp)
     class_rank = race_rank
@@ -297,6 +312,7 @@ func _apply_ranks() -> void:
     gold_mult = float(_base["gold"])
     cooldown_mult = float(_base["cd"])
     revives = int(_base["revives"])
+    extra_drop = float(_base.get("drop", 0.0))
     var steps := race_rank - 1
     if steps > 0:
         for id in [race_id, class_id]:
@@ -320,6 +336,9 @@ func _apply_ranks() -> void:
         speed *= 1.0 + GameState.vault_bonus("speed")
     if _buff_speed > 0.0:
         speed *= 1.0 + _buff_speed
+    # the shape you wear hits harder: a kill pays out twice if you keep eating
+    if mimic_time > 0.0 and mimic_dmg > 0.0:
+        dmg_mult *= 1.0 + mimic_dmg
     health = clampi(health + maxi(0, max_health - old_max), 1, max_health)
     health_changed.emit(health, max_health)
 
@@ -336,7 +355,18 @@ func apply_stat_bundle(per: Dictionary, mul: float) -> void:
             "heal_on_kill": heal_on_kill += int(round(v))
             "burst": race_burst += v
             "cd": cooldown_mult = maxf(0.35, cooldown_mult + v)
+            "drop": extra_drop = clampf(extra_drop + v, 0.0, 0.95)
             "sword", "gun", "magic": weapon_mult[k] = float(weapon_mult[k]) + v
+
+## Mimic: a kill lets you wear the corpse. Refreshes on every kill, so a
+## chain-eater never drops the form. Ignored by every other class.
+func mimic_copy(kind: String) -> void:
+    if class_id != "mimic" or kind == "":
+        return
+    mimic_kind = kind
+    mimic_time = MIMIC_FORM_TIME
+    mimic_dmg = MIMIC_FORM_DMG * (1.0 + 0.15 * float(maxi(0, class_rank - 1)))
+    _apply_ranks()
 
 ## Equip a full slot->item map and re-derive every stat from the base snapshot.
 func set_gear(g: Dictionary) -> void:
@@ -371,7 +401,16 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
         died.emit()
 
 func _draw() -> void:
+    if mimic_time > 0.0 and mimic_kind != "" and SpriteSheets.draw_mob(self, Vector2.ZERO, 1.22, mimic_kind, facing, anim_phase):
+        # still a hero underneath: a gold devour-ring so the form reads as worn,
+        # not as a hostile mob standing in your shoes
+        var t := 1.0 - mimic_time / MIMIC_FORM_TIME
+        draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t * 12.0)), 2.0)
+        return
     Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase)
+    if mimic_time > 0.0:
+        var t2 := 1.0 - mimic_time / MIMIC_FORM_TIME
+        draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t2 * 12.0)), 2.0)
 
 
 ## Slow top-up while resting in your own house. Fractions are banked so even a

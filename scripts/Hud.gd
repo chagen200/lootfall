@@ -30,9 +30,21 @@ var radar: Control = null
 var _gate: Label = null
 var _gate_t := 0.0
 
+## Lift HUD text off the map art: a hard one-pixel drop shadow, so a line never
+## competes with an exit ring or a bright floor tile sitting behind it.
+const SHADOW := Color(0.02, 0.03, 0.05, 0.95)
+static func _shadow(l: Label) -> void:
+    if l == null:
+        return
+    l.add_theme_color_override("font_shadow_color", SHADOW)
+    l.add_theme_constant_override("shadow_offset_x", 1)
+    l.add_theme_constant_override("shadow_offset_y", 1)
+    l.add_theme_constant_override("outline_size", 0)
+
 func _ready() -> void:
     _lbl = Label.new()
     _lbl.position = Vector2(16, 12)
+    _shadow(_lbl)
     add_child(_lbl)
 
     _hp_bg = ColorRect.new()
@@ -49,12 +61,14 @@ func _ready() -> void:
 
     _hp = Label.new()
     _hp.position = Vector2(248, 38)
+    _shadow(_hp)
     add_child(_hp)
 
     _gold = Label.new()
     _gold.position = Vector2(16, 60)
     _gold.add_theme_font_size_override("font_size", 17)
     _gold.text = ""
+    _shadow(_gold)
     add_child(_gold)
 
     _boss_bg = ColorRect.new()
@@ -78,18 +92,21 @@ func _ready() -> void:
     _boss_name.add_theme_font_size_override("font_size", 18)
     _boss_name.text = "THE KEEPER"
     _boss_name.visible = false
+    _shadow(_boss_name)
     add_child(_boss_name)
 
     _q = Label.new()
     _q.position = Vector2(16, 134)
     _q.add_theme_font_size_override("font_size", 16)
     _q.text = ""
+    _shadow(_q)
     add_child(_q)
 
     _e = Label.new()
     _e.position = Vector2(16, 156)
     _e.add_theme_font_size_override("font_size", 16)
     _e.text = ""
+    _shadow(_e)
     add_child(_e)
 
     _party = Label.new()
@@ -97,6 +114,7 @@ func _ready() -> void:
     _party.add_theme_font_size_override("font_size", 14)
     _party.add_theme_color_override("font_color", Color(0.55, 0.78, 0.76))
     _party.text = ""
+    _shadow(_party)
     add_child(_party)
 
     _keys = Label.new()
@@ -104,6 +122,7 @@ func _ready() -> void:
     _keys.add_theme_font_size_override("font_size", 13)
     _keys.add_theme_color_override("font_color", Color(0.42, 0.50, 0.58))
     _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract"
+    _shadow(_keys)
     add_child(_keys)
 
     _msg = Label.new()
@@ -112,6 +131,7 @@ func _ready() -> void:
     _msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _msg.add_theme_font_size_override("font_size", 22)
     _msg.text = ""
+    _shadow(_msg)
     add_child(_msg)
 
     _gate = Label.new()
@@ -121,6 +141,7 @@ func _ready() -> void:
     _gate.add_theme_font_size_override("font_size", 18)
     _gate.add_theme_color_override("font_color", Color(0.62, 0.9, 0.72))
     _gate.text = ""
+    _shadow(_gate)
     add_child(_gate)
 
     var radar_script := load("res://scripts/Radar.gd")

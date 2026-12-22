@@ -68,6 +68,7 @@ var _net_host := false
 var _net_join := ""
 var _party_test := ""
 var _party_demo := false
+var _safe := -1
 var _start_floor := 1            # QA: --floor=7 drops straight in
 var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
@@ -151,6 +152,8 @@ func _ready() -> void:
         elif s == "--own-house":
             _own_house = true
             _at_house = true
+        elif s.begins_with("--safe="):
+            _safe = int(s.substr(7))
         elif s == "--party-demo":
             _party_demo = true
         elif s.begins_with("--sfxdump="):
@@ -165,6 +168,15 @@ func _ready() -> void:
             _party_test = s.substr(13)
         elif s.begins_with("--demo="):
             _demo = s.substr(7)
+    # QA: user://safe.txt overrides --safe= for on-device bisecting (no re-export).
+    # It exists because Android launches can't pass --safe=N reliably.
+    if FileAccess.file_exists("user://safe.txt"):
+        var sv := FileAccess.get_file_as_string("user://safe.txt").strip_edges()
+        if sv != "":
+            _safe = int(sv)
+    if _safe >= 0:
+        _safe_boot()
+        return
     if _party_test != "" and _pick == "":
         _pick = "human,wretch"
     if _pick != "":
@@ -285,7 +297,12 @@ func _demo_scene() -> void:
             add_child(g)
             g.global_position = kp.global_position + (slot[0] as Vector2)
         if is_instance_valid(hud):
-            hud.contracts = "CONTRACTS  Sealed Parcel 0/1   Shard Forage 1/6"
+            hud.contracts = "CONTRACTS  Sealed Parcel 2/3   Shard Forage 4/6"
+            carried = 240
+            hud.carried = carried
+        ## the card is about the work, not the geometry: clear the exit glyphs so
+        ## none of them lands on top of the contracts line
+        exits.clear()
         return
     if _demo == "bestiary":
         ## full roster line-up: six silhouettes on one card, so any drift in the
@@ -475,6 +492,21 @@ var _summary
 var _tutorial = null
 var _shot_autopsy := false
 var _autopsy_death := false
+
+func _safe_boot() -> void:
+    # QA: --safe=N boots a stripped scene so we can bisect renderer crashes
+    # on mobile without a re-export. N=0 nothing, N=1 text only, N=2 hud.
+    var bg := ColorRect.new()
+    bg.color = Color(0.09, 0.02, 0.13)
+    bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+    add_child(bg)
+    if _safe >= 1:
+        var lbl := Label.new()
+        lbl.text = "safe mode %d" % _safe
+        lbl.position = Vector2(64, 64)
+        bg.add_child(lbl)
+    print("[safe] booted level ", _safe)
+
 
 func _build_scene() -> void:
     Achievements.note("runs")
@@ -1373,6 +1405,12 @@ func _on_enemy_died(e: Node) -> void:
         if is_instance_valid(hud):
             hud.show_message("ELITE DOWN - %s" % String(e.elite_mod).to_upper(), 2.0)
     _on_kill_traits(e.global_position)
+    # Mimic: wear the corpse, and eat the purse too. Both are passive -- no
+    # keypress, no cooldown -- which is the whole point of the class.
+    if is_instance_valid(player) and player.class_id == "mimic":
+        player.mimic_copy(String(e.kind))
+        if player.extra_drop > 0.0 and randf() < player.extra_drop:
+            _drop_loot(e.global_position + Vector2(-22, 0), _loot_value(false))
     _award_xp(3 if e.elite else 1)
     if is_instance_valid(hud):
         hud.kills = kills
@@ -2213,7 +2251,7 @@ func _selftest() -> void:
     print("death loses carried: %d (expect 0)" % carried)
 
     # --- race + class builds (Intake data) ---
-    print("roster: %d races, %d classes (expect 6, 5)" % [Defs.race_ids().size(), Defs.class_ids().size()])
+    print("roster: %d races, %d classes (expect 6, 6)" % [Defs.race_ids().size(), Defs.class_ids().size()])
     var bp := PLAYER_SCRIPT.new()
     add_child(bp)
     Defs.build_player(bp, "human", "wretch")
@@ -2264,6 +2302,25 @@ func _selftest() -> void:
     var r0: int = bp.revives
     bp.add_xp(20)
     print("catfolk III revives: %d -> %d (expect +1 at rank 3)" % [r0, bp.revives])
+
+    # --- mimic: wear the corpse, bank the toll ---
+    Defs.build_player(bp, "human", "mimic")
+    bp.snapshot_base()
+    var m_dmg: float = bp.dmg_mult
+    print("mimic human base: hp=%d gold=%.2f drop=%.2f (expect 90 1.35 0.35)" % [
+        bp.max_health, bp.gold_mult, bp.extra_drop])
+    bp.mimic_copy("brute")
+    print("mimic wears brute: form=%s time=%.0f dmgmult=%.2f (expect brute 12 1.12)" % [
+        bp.mimic_kind, bp.mimic_time, bp.dmg_mult])
+    _check("worn shape hits harder (%.2f vs %.2f)" % [bp.dmg_mult, m_dmg], bp.dmg_mult > m_dmg)
+    bp.mimic_time = 0.0
+    bp._apply_ranks()
+    print("form expiry restores base: dmgmult=%.2f form='%s' (expect %.2f empty)" % [
+        bp.dmg_mult, bp.mimic_kind, m_dmg])
+    Defs.build_player(bp, "human", "wretch")
+    bp.snapshot_base()
+    bp.mimic_copy("brute")
+    _check("non-mimic ignores the copy (%s)" % bp.mimic_kind, bp.mimic_kind == "")
 
     # --- gear economy: catalog, depth pricing, and gear stacking on ranks ---
     _check("catalog has %d items across %d slots" % [Items.ids().size(), Items.SLOTS.size()], Items.ids().size() >= 12)
@@ -2459,7 +2516,7 @@ func _selftest() -> void:
 
     # --- active kit: class spell on Q, race active on E, both rank-scaled ---
     _check("spell book covers %d classes + %d race actives" % [Spells.class_ids().size(), Spells.race_ids().size()],
-        Spells.class_ids().size() == 5 and Spells.race_ids().size() == 6)
+        Spells.class_ids().size() == 6 and Spells.race_ids().size() == 6)
     var hex1: Dictionary = Spells.class_cast("hexer", 1)
     var hex5: Dictionary = Spells.class_cast("hexer", 5)
     _check("Void Lance rank 5 is stronger and faster (%.0f dmg/%.2fs vs %.0f dmg/%.2fs)" % [float(hex5["dmg"]), float(hex5["cd"]), float(hex1["dmg"]), float(hex1["cd"])],

@@ -1,4 +1,5 @@
 extends Node
+const Boot := preload("res://scripts/Boot.gd")
 ## THE KICK — the two frames that make a hit feel like a hit.
 ##
 ## Hitstop freezes the world for a few dozen milliseconds on impact, then time
@@ -15,6 +16,7 @@ const SHAKE_DECAY := 1.9
 const MAX_PIXELS := 9.0
 
 func _ready() -> void:
+    if Boot.skipped("Juice"): return
     process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _process(delta: float) -> void:
