@@ -18,5 +18,8 @@ build/
 *.aab
 *.idsig
 
+# QA screenshots (evidence, not source)
+shots/
+
 # python
 __pycache__/
