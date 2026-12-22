@@ -1,4 +1,6 @@
 extends Node
+
+const Looks := preload("res://scripts/Looks.gd")
 ## Meta-progression + persistent save. Autoload singleton.
 
 const Vault := preload("res://scripts/Vault.gd")
@@ -18,6 +20,7 @@ var bounty_prog: Dictionary = {}  # contract id -> progress
 var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
 var vault: Dictionary = {}     # vault upgrade id -> permanent rank
+var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 
 const Items := preload("res://scripts/Items.gd")
 const MAX_BOUNTIES := 3
@@ -180,6 +183,7 @@ func save_game() -> void:
 		"bounty_prog": bounty_prog,
 		"bounties_done": bounties_done,
 		"vault": vault,
+		"look": look,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -207,10 +211,12 @@ func load_game() -> bool:
 	bounty_prog = d.get("bounty_prog", {})
 	bounties_done = int(d.get("bounties_done", 0))
 	vault = d.get("vault", {})
+	look = Looks.sanitize(d.get("look", {}))
 	return true
 
 func reset() -> void:
 	vault = {}
+	look = Looks.default()
 	credits = 0
 	achievement_points = 0
 	unlocked_races = ["Human"]

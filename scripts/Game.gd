@@ -19,6 +19,7 @@ const Spells := preload("res://scripts/Spells.gd")
 const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
 const Bosses := preload("res://scripts/Bosses.gd")
 const VaultData := preload("res://scripts/Vault.gd")
+const LooksData := preload("res://scripts/Looks.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -49,7 +50,9 @@ var _fails := 0
 var _dev_gold := 0
 var _shot_bounties := false
 var _shot_vault := false
+var _shot_look := false
 var _demo := ""
+var _dev_look: Dictionary = {}
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -70,12 +73,19 @@ func _ready() -> void:
             _shot_shop = true
         elif s == "--bounties":
             _shot_bounties = true
+        elif s == "--look":
+            _shot_look = true
         elif s == "--vault":
             _shot_vault = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
             _dev_gold = int(s.substr(7))
+        elif s.begins_with("--wear="):
+            var w := s.substr(7).split(",")
+            if w.size() == 4:
+                _dev_look = {"body": int(w[0]), "cloak": int(w[1]), "accent": int(w[2]), "glow": int(w[3])}
+                GameState.look = _dev_look
         elif s.begins_with("--demo="):
             _demo = s.substr(7)
     if _pick != "":
@@ -156,6 +166,9 @@ func _show_intake() -> void:
     if _shot_vault:
         GameState.vault = {"vitality": 3, "edge": 2, "greed": 1}
         _intake._open_vault()
+    if _shot_look:
+        GameState.look = {"body": 6, "cloak": 4, "accent": 4, "glow": 2}
+        _intake._open_look()
     if _shot_path != "":
         _capture_after(0.8)
 
@@ -169,6 +182,8 @@ func _on_intake_started(r: String, c: String) -> void:
 
 func _build_scene() -> void:
     GameState.load_game()
+    if not _dev_look.is_empty():
+        GameState.look = _dev_look     # a --wear seed outranks whatever the save held
     carried = int(GameState.vault_bonus("startgold"))   # Headstart ranks pay out at spawn
     _build_background()
 
@@ -187,6 +202,7 @@ func _build_scene() -> void:
     add_child(player)
     player.global_position = Vector2.ZERO
     Defs.build_player(player, race_id, class_id)
+    player.look = GameState.look
     var meta_hp: int = GameState.level_hp_bonus()   # meta level pays a body bonus
     if meta_hp > 0:
         player.max_health += meta_hp
@@ -1211,6 +1227,48 @@ func _selftest() -> void:
     _check("vault ranks survive a save/load round trip (vitality %d, edge %d)" % [
         GameState.vault_rank("vitality"), GameState.vault_rank("edge")],
         GameState.vault_rank("vitality") == 8 and GameState.vault_rank("edge") == 4)
+
+    # --- The Look: cosmetics ---
+    GameState.reset()
+    var look0: Dictionary = LooksData.default()
+    var look_ok := true
+    for ls in LooksData.SLOTS:
+        if not look0.has(ls):
+            look_ok = false
+        if LooksData.count(String(ls)) != 8:
+            look_ok = false
+    _check("four cosmetic slots, eight colours each", look_ok and LooksData.SLOTS.size() == 4)
+    var lap: Dictionary = look0
+    for i in 8:
+        lap = LooksData.cycle(lap, "body", 1)
+    _check("body palette laps back to the start", int(lap["body"]) == 0)
+    _check("cycling backwards wraps to the last colour", int(LooksData.cycle(look0, "cloak", -1)["cloak"]) == 7)
+    _check("body colours are distinct", LooksData.color_of({"body": 0}, "body") != LooksData.color_of({"body": 6}, "body"))
+    var junk: Dictionary = LooksData.sanitize({"body": 99, "cloak": "red", "hat": 3})
+    _check("junk looks are clamped onto the palette (%d/%d, %d slots)" % [int(junk["body"]), int(junk["cloak"]), junk.size()],
+        int(junk["body"]) == 7 and int(junk["cloak"]) == 0 and junk.size() == 4 and not junk.has("hat"))
+    _check("colour names read back for the sheet", String(LooksData.name_of({"glow": 2}, "glow")) == "Cyan")
+    var ls_res: Dictionary = LooksData.resolve({"body": 2, "cloak": 1, "accent": 3, "glow": 4})
+    _check("resolve hands the painter four colours", ls_res.size() == 4 and ls_res["body"] is Color)
+
+    var ls_scr = preload("res://scripts/LookScreen.gd").new()
+    add_child(ls_scr)
+    _check("cosmetic sheet opens with a slot per row (%d)" % ls_scr._rows.size(), ls_scr._rows.size() == 4)
+    ls_scr._sel = 2
+    var acc0: int = int(ls_scr._look["accent"])
+    ls_scr._cycle(1)
+    _check("A/D repaints the slot and banks it (accent %d -> %d)" % [acc0, int(GameState.look["accent"])],
+        int(GameState.look["accent"]) == posmod(acc0 + 1, 8) and int(ls_scr._look["accent"]) == posmod(acc0 + 1, 8))
+    _check("the sheet labels the live preview", ls_scr._head.text.contains("preview"))
+    ls_scr.queue_free()
+
+    GameState.look = {"body": 5, "cloak": 3, "accent": 6, "glow": 1}
+    GameState.save_game()
+    GameState.look = {}
+    GameState.load_game()
+    _check("a look survives a save/load round trip (body %d, glow %d)" % [
+        int(GameState.look.get("body", -1)), int(GameState.look.get("glow", -1))],
+        int(GameState.look.get("body", -1)) == 5 and int(GameState.look.get("glow", -1)) == 1)
 
     GameState.reset()
     GameState.save_game()

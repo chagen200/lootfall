@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
+const LOOK_SCRIPT := preload("res://scripts/LookScreen.gd")
 const VAULT_SCRIPT := preload("res://scripts/VaultScreen.gd")
 const VaultData := preload("res://scripts/Vault.gd")
 ## Intake lobby: the choice before every descent. Pick a race and a class.
@@ -28,6 +29,7 @@ var _class_btns: Array = []
 var _info: Label
 var _shop: Node = null
 var _vault
+var _look_scr
 var _bounty: Node = null
 var _meta: Label
 
@@ -218,6 +220,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_bounties()
     elif k == KEY_V:
         _open_vault()
+    elif k == KEY_C:
+        _open_look()
     else:
         return
     get_viewport().set_input_as_handled()
@@ -255,6 +259,17 @@ func _open_vault() -> void:
     add_child(_vault)
     _vault.closed.connect(func() -> void:
         _vault = null
+        _refresh())
+
+## Cosmetic sheet: body, cloak, accent, blade glow. Always free.
+func _open_look() -> void:
+    if is_instance_valid(_look_scr):
+        return
+    _look_scr = LOOK_SCRIPT.new()
+    _look_scr.name = "LookScreen"
+    add_child(_look_scr)
+    _look_scr.closed.connect(func() -> void:
+        _look_scr = null
         _refresh())
 
 ## Bounty board: repeatable contracts, paid into the persistent XP track.

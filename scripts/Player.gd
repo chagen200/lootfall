@@ -7,6 +7,7 @@ extends CharacterBody2D
 const Defs := preload("res://scripts/Defs.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const CastScript := preload("res://scripts/Cast.gd")
+const Looks := preload("res://scripts/Looks.gd")
 
 signal died
 signal health_changed(current: int, maximum: int)
@@ -24,6 +25,7 @@ var max_health := 100
 var health := 100
 var weapon_family := "sword"
 var facing := Vector2.RIGHT
+var look: Dictionary = {}   # cosmetic slots, see Looks.gd
 var invuln := false
 var use_mouse_aim := true
 
@@ -350,5 +352,5 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
         died.emit()
 
 func _draw() -> void:
-    draw_circle(Vector2.ZERO, 11.0, Color(0.95, 0.83, 0.35))
-    draw_line(Vector2.ZERO, facing * 22.0, Color(1, 1, 1, 0.9), 3.0)
+    Looks.draw_hero(self, Vector2.ZERO, 1.0, look, facing)
+

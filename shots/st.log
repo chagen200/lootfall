@@ -124,5 +124,16 @@ catfolk III revives: 1 -> 2 (expect +1 at rank 3)
   ok   re-applying ranks never compounds vault hp (still 184)
   ok   edge ranks multiply damage from base (1.00 -> 1.20)
   ok   vault ranks survive a save/load round trip (vitality 8, edge 4)
+  ok   four cosmetic slots, eight colours each
+  ok   body palette laps back to the start
+  ok   cycling backwards wraps to the last colour
+  ok   body colours are distinct
+  ok   junk looks are clamped onto the palette (7/0, 4 slots)
+  ok   colour names read back for the sheet
+  ok   resolve hands the painter four colours
+  ok   cosmetic sheet opens with a slot per row (4)
+  ok   A/D repaints the slot and banks it (accent 0 -> 1)
+  ok   the sheet labels the live preview
+  ok   a look survives a save/load round trip (body 5, glow 1)
 === selftest done ===
 ALL CHECKS PASSED

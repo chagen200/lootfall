@@ -133,3 +133,7 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 **Why not multiplayer first:** netcode, matchmaking, lobby/session hosting, and anti-cheat are a live-service problem, not a slice. It multiplies the build ~5–10×. Design the state model to be serializable and authority-friendly *now* (cheap), build the network layer *later* (expensive). Flagging honestly: you're a solo dev with a second engine on the other burner.
 
 **Tension to keep in view:** "Hades-like short run, non-RPG-friendly" (single-player) vs "large-lobby deathmatch" (competitive) pull different ways. The **extraction choice unifies them** — short risk sessions that feed one long meta. Keep that as the through-line and both audiences are served.
+
+## The Look - cosmetics (built 2026-12-21)
+
+Four slots - **body, cloak, accent (eyes/sigils), weapon glow** - eight colours each, cycled with A/D on the intake sheet (C). Every choice is pure paint: `scripts/Looks.gd` holds the palettes and one shared painter, `draw_hero()`, that both the live player and the preview call, so the sheet cannot lie about what you get. Cosmetics never pay for power; the shop hangs on that rule. The sheet also shows the hero at 1:1 on a tile grid so nobody mistakes the blown-up preview for in-world size.
