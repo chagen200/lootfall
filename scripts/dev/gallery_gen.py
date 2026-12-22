@@ -28,8 +28,10 @@ CARDS = [
      "IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly."),
     ("12_combat", "Numbers do the talking", "combat",
      "Damage numbers, hit flash, kill pop. Combat reads at a glance so the decision is position, not parsing a tooltip."),
-    ("11_bestiary", "Three species, three silhouettes", "combat",
-     "Wretch, skitter and brute each get a hand-authored 4x4 sheet and their own palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on."),
+    ("11_bestiary", "Six species, six silhouettes", "combat",
+     "Wretch, skitter, brute and the three deeper species each get their own 4x4 sheet and palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on."),
+    ("27_skins", "Twelve faces, six stat lines", "combat",
+     "Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier's numbers, so depth gets weirder without a single balance change. Every sheet generated locally on a 3060 with rd-flow-64: no API, no subscription, $0."),
     ("13_crossroads", "The crossroads", "economy",
      "Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble."),
     ("14_shop", "The black market, first floor", "economy",
@@ -214,8 +216,9 @@ def main() -> int:
       <span class="stat"><b>5</b> classes</span>
       <span class="stat"><b>10</b> floors, no filler</span>
       <span class="stat"><b>4</b> player co-op</span>
+      <span class="stat green"><b>12</b> enemy species</span>
       <span class="stat green"><b>{selftest_count()}</b> headless assertions</span>
-      <span class="stat"><b>0</b> shipped asset files</span>
+      <span class="stat green"><b>$0</b> art spend</span>
     </div>
   </header>
   <nav class="filters">

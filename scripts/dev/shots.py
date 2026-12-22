@@ -48,6 +48,7 @@ SHOT_ARGS = {
     "24_firstrun": "--pick=human,warden --floor=1 --demo=firstrun",
     "25_quickstart": "--muster",
     "26_bestiary_full": "--pick=human,warden --floor=4 --demo=bestiary",
+    "27_skins": "--pick=human,warden --floor=4 --demo=skins",
 }
 
 
