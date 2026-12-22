@@ -8,6 +8,7 @@ var kills := 0
 var kills_goal := 10
 var carried := 0
 var boss = null
+var build := ""
 
 var _lbl: Label
 var _hp_bg: ColorRect
@@ -104,8 +105,11 @@ func _process(delta: float) -> void:
         fl = floor_mgr.floor_num
     var mins := int(t) / 60
     var secs := int(t) % 60
-    _lbl.text = "Floor %d  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d" % [
-        fl, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points]
+    var tag := ""
+    if build != "":
+        tag = "  |  " + build
+    _lbl.text = "Floor %d  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d%s" % [
+        fl, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points, tag]
 
     if _gold:
         if carried > 0:

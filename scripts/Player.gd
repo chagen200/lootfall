@@ -21,6 +21,17 @@ var facing := Vector2.RIGHT
 var invuln := false
 var use_mouse_aim := true
 
+# ---- build (race + class) hooks, filled in by Defs.build_player ----
+var dmg_mult := 1.0
+var dmg_taken_mult := 1.0
+var weapon_mult := {"sword": 1.0, "gun": 1.0, "magic": 1.0}
+var heal_on_kill := 0
+var race_burst := 0.0
+var revives := 0
+var gold_mult := 1.0
+var race_id := "human"
+var class_id := "wretch"
+
 var _attack_cd := 0.0
 var _dash_cd := 0.0
 var _dash_time := 0.0
@@ -100,9 +111,10 @@ func attack() -> int:
     var s: Dictionary = FAMILY_STATS[weapon_family]
     _attack_cd = float(s["cooldown"])
     var hits := 0
+    var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
     for e in get_tree().get_nodes_in_group("enemies"):
         if attack_hits(e.global_position, e.hit_radius):
-            e.take_damage(int(s["damage"]), global_position)
+            e.take_damage(dmg, global_position)
             hits += 1
     return hits
 
@@ -128,9 +140,25 @@ func dash() -> bool:
     _dash_dir = facing
     return true
 
+## Catfolk Nine Lives: get back up once per run at a fraction of max HP.
+func revive(frac: float) -> void:
+    health = max(1, int(round(float(max_health) * frac)))
+    _iframes = 1.5
+    invuln = true
+    _flash = 0.2
+    health_changed.emit(health, max_health)
+
+## Blood Pact and other on-kill heals funnel through here.
+func heal(n: int) -> void:
+    if n <= 0 or health <= 0:
+        return
+    health = min(max_health, health + n)
+    health_changed.emit(health, max_health)
+
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     if invuln:
         return
+    amount = int(round(float(amount) * dmg_taken_mult))
     health = max(0, health - amount)
     _iframes = 0.6
     invuln = true

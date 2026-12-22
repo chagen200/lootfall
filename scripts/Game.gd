@@ -10,6 +10,8 @@ const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
 const HUD_SCRIPT := preload("res://scripts/HUD.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
+const Defs := preload("res://scripts/Defs.gd")
+const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -23,11 +25,15 @@ var hud
 var kills := 0
 var kills_for_boss := 10
 var carried := 0
+var race_id := "human"
+var class_id := "wretch"
 
 var _wave_t := 0.0
 var _dead := false
 var _boss_spawned := false
 var _shot_path := ""
+var _pick := ""
+var _intake
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -36,8 +42,35 @@ func _ready() -> void:
         get_tree().quit()
         return
     for a in args:
-        if String(a).begins_with("--shot="):
-            _shot_path = String(a).substr(7)
+        var s := String(a)
+        if s.begins_with("--shot="):
+            _shot_path = s.substr(7)
+        elif s.begins_with("--pick="):
+            _pick = s.substr(7)
+    if _pick != "":
+        var parts := _pick.split(",")
+        race_id = parts[0]
+        if parts.size() > 1:
+            class_id = parts[1]
+        _build_scene()
+        if _shot_path != "":
+            _capture_after(0.9)
+    else:
+        _show_intake()
+
+## Front door: nobody enters the dungeon without picking who they are.
+func _show_intake() -> void:
+    _intake = INTAKE_SCRIPT.new()
+    _intake.name = "Intake"
+    add_child(_intake)
+    _intake.started.connect(_on_intake_started)
+    if _shot_path != "":
+        _capture_after(0.8)
+
+func _on_intake_started(r: String, c: String) -> void:
+    race_id = r
+    class_id = c
+    _intake = null
     _build_scene()
     if _shot_path != "":
         _capture_after(0.9)
@@ -60,6 +93,7 @@ func _build_scene() -> void:
     player.name = "Player"
     add_child(player)
     player.global_position = Vector2.ZERO
+    Defs.build_player(player, race_id, class_id)
     player.died.connect(_on_player_died)
     player.health_changed.connect(_on_health_changed)
 
@@ -69,6 +103,7 @@ func _build_scene() -> void:
     hud.clock = clock
     hud.floor_mgr = fm
     hud.player = player
+    hud.build = "%s %s" % [String(Defs.race(race_id)["name"]), String(Defs.hero_class(class_id)["name"])]
     hud.kills_goal = kills_for_boss
     hud.carried = carried
     hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
@@ -176,8 +211,20 @@ func _on_enemy_died(e: Node) -> void:
         return
     kills += 1
     _drop_loot(e.global_position, _loot_value(false))
+    _on_kill_traits(e.global_position)
     if is_instance_valid(hud):
         hud.kills = kills
+
+## Race hooks that fire on every kill: Blood Pact, Spore Burst.
+func _on_kill_traits(pos: Vector2) -> void:
+    if not is_instance_valid(player):
+        return
+    if player.heal_on_kill > 0:
+        player.heal(player.heal_on_kill)
+    if player.race_burst > 0.0:
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if is_instance_valid(e) and e.health > 0 and e.global_position.distance_to(pos) <= 110.0:
+                e.take_damage(int(player.race_burst), pos)
 
 func _on_boss_died(b: Node) -> void:
     kills += 1
@@ -198,6 +245,12 @@ func _on_health_changed(_cur: int, _maximum: int) -> void:
 
 func _on_player_died() -> void:
     if _dead:
+        return
+    if is_instance_valid(player) and player.revives > 0:
+        player.revives -= 1
+        player.revive(0.45)
+        if is_instance_valid(hud):
+            hud.show_message("NINE LIVES - you claw back up!", 2.5)
         return
     _dead = true
     var lost := carried
@@ -276,7 +329,10 @@ func _spawn_pickup(pos: Vector2, value: int):
     return l
 
 func _drop_loot(pos: Vector2, value: int) -> void:
-    _spawn_pickup(pos, value)
+    var mult := 1.0
+    if is_instance_valid(player):
+        mult = player.gold_mult
+    _spawn_pickup(pos, maxi(1, int(round(float(value) * mult))))
 
 func _on_loot_collected(v: int) -> void:
     carried += v
@@ -444,6 +500,38 @@ func _selftest() -> void:
     carried = 55
     _on_player_died()
     print("death loses carried: %d (expect 0)" % carried)
+
+    # --- race + class builds (Intake data) ---
+    print("roster: %d races, %d classes (expect 6, 5)" % [Defs.race_ids().size(), Defs.class_ids().size()])
+    var bp := PLAYER_SCRIPT.new()
+    add_child(bp)
+    Defs.build_player(bp, "human", "wretch")
+    print("human wretch: hp=%d spd=%.0f sword=%.2f (expect 100 240 1.00)" % [
+        bp.max_health, bp.speed, float(bp.weapon_mult["sword"])])
+    Defs.build_player(bp, "automaton", "warden")
+    print("automaton warden: hp=%d spd=%.0f taken=%.2f sword=%.2f (expect 130 216 0.85 1.25)" % [
+        bp.max_health, bp.speed, bp.dmg_taken_mult, float(bp.weapon_mult["sword"])])
+    bp.health = bp.max_health
+    bp.invuln = false
+    bp.take_damage(20)
+    print("automaton 20dmg -> hp=%d (expect 113)" % bp.health)
+    bp.health = 0
+    bp.revive(0.45)
+    print("nine lives revive -> hp=%d of %d (expect 59 of 130 = 45%% )" % [bp.health, bp.max_health])
+    bp.health = 50
+    bp.heal(10)
+    print("heal +10 -> hp=%d (expect 60)" % bp.health)
+    Defs.build_player(bp, "goblin", "gunner")
+    bp.health = bp.max_health
+    bp.invuln = false
+    bp.global_position = Vector2.ZERO
+    bp.facing = Vector2.RIGHT
+    bp._attack_cd = 0.0
+    var ge := ENEMY_SCRIPT.new()
+    add_child(ge)
+    ge.global_position = Vector2(180, 0)
+    bp.attack()
+    print("gunner goblin gun 180px: hp 30->%d (expect <30)" % ge.health)
 
     GameState.reset()
     GameState.save_game()
