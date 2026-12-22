@@ -63,6 +63,7 @@ var _shot_ticker := false
 var _shot_look := false
 var _demo := ""
 var _dev_look: Dictionary = {}
+var _devour_kind := ""             # --devour=<kind>: QA hook, wear a form at floor start
 var _remotes: Dictionary = {}      # peer_id -> RemoteHero (the rest of the party)
 var _net_host := false
 var _net_join := ""
@@ -117,6 +118,8 @@ func _ready() -> void:
             _want_houseplay = true
             if _pick == "":
                 _pick = "human,wretch"
+        elif s.begins_with("--devour="):
+            _devour_kind = s.substr(9)
         elif s.begins_with("--floor="):
             _start_floor = maxi(1, int(s.substr(8)))
         elif s == "--bestiary":
@@ -567,6 +570,8 @@ func _build_scene() -> void:
     player.died.connect(_on_player_died)
     player.health = player.max_health          # vault/gear HP lands before the first frame
     player.health_changed.connect(_on_health_changed)
+    if _devour_kind != "":
+        player.mimic_copy(_devour_kind)        # QA: land on the floor already wearing a shape
 
     hud = HUD_SCRIPT.new()
     hud.name = "HUD"
