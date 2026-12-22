@@ -1881,6 +1881,34 @@ func _selftest() -> void:
     carried = gold0
     GameState.reset()
 
+    # --- The door: co-op without a command line ---
+    Net.mode = "solo"
+    _net_host = false
+    _net_join = ""
+    var door = INTAKE_SCRIPT.new()
+    door.name = "Intake"
+    add_child(door)
+    _check("intake carries a host button", door._host_btn is Button)
+    _check("intake carries a join field and button", door._ip_edit is LineEdit and door._join_btn is Button)
+    door._toggle_host()
+    _check("HOST flips the real net flag", _net_host == true)
+    _check("hosting tells you the address to hand out ('%s')" % String(door._coop.text).substr(0, 40),
+        String(door._coop.text).begins_with("HOSTING"))
+    door._ip_edit.text = ""
+    door._toggle_join()
+    _check("JOIN without an ip refuses instead of silently doing nothing",
+        String(door._coop.text).begins_with("type the host"))
+    door._ip_edit.text = "100.64.179.92"
+    door._toggle_join()
+    _check("JOIN takes the typed address and clears hosting", _net_join == "100.64.179.92" and _net_host == false)
+    _check("join line names the target ('%s')" % String(door._coop.text),
+        String(door._coop.text).contains("100.64.179.92"))
+    door._toggle_host()
+    _check("HOST again cancels the join", _net_host == true and _net_join == "")
+    door.queue_free()
+    _net_host = false
+    _net_join = ""
+
     # --- The Muster: the party sheet ---
     Net.mode = "solo"
     _open_muster()

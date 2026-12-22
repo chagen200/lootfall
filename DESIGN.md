@@ -160,3 +160,20 @@ simulation — the failure mode that makes party UIs lie to players.
 
 The HUD carries a one-line pointer (`[P] party N crawlers`) so the key is discoverable
 without a tutorial. Demo/screenshot runs force the sheet open with `--muster`.
+
+## The Door (co-op at intake)
+
+Co-op should never require a command line. The intake screen carries a strip in the
+top-right: **HOST A PARTY**, an ip field, and **JOIN**. Pick a race and class as usual,
+then descend.
+
+- **HOST** flips the real net flag and prints the address to hand out — the tailnet
+  `100.x` when there is one, so a friend can join from another town.
+- **JOIN** takes the typed address. An empty field is refused with a sentence instead of
+  silently doing nothing.
+- The status line always says what will happen on descend: solo, hosting on port, or
+  joining a specific address.
+- `H` toggles hosting from the keyboard. `--host` / `--join=<ip>` remain for scripts.
+
+The IP picker lives in `Net.local_ip()` so the intake strip and The Muster hand out the
+same address; loopback and link-local are never offered.

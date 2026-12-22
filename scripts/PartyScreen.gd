@@ -192,14 +192,8 @@ func _refresh() -> void:
 		(r["hp"] as Label).text = "%d / %d" % [int(d["hp"]), int(d["mhp"])]
 
 func _local_ip() -> String:
-	var best := "127.0.0.1"
-	for a in IP.get_local_addresses():
-		var s := String(a)
-		if s.begins_with("100."):
-			return s   # tailnet wins: works away from home
-		if s.begins_with("192.168.") or s.begins_with("10.") or s.begins_with("172."):
-			best = s
-	return best
+	var s: String = Net.local_ip()
+	return s if s != "" else "127.0.0.1"
 
 func _process(_d: float) -> void:
 	_refresh()

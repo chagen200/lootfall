@@ -32,6 +32,10 @@ var _vault
 var _look_scr
 var _bounty: Node = null
 var _meta: Label
+var _coop: Label
+var _host_btn: Button
+var _ip_edit: LineEdit
+var _join_btn: Button
 
 func _ready() -> void:
     layer = 10
@@ -50,7 +54,7 @@ func _ready() -> void:
 
     var title := Label.new()
     title.position = Vector2(COL_L, 58)
-    title.size = Vector2(1060, 64)
+    title.size = Vector2(540, 64)
     title.text = "THE DESCENT"
     title.add_theme_font_size_override("font_size", 52)
     title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
@@ -86,6 +90,8 @@ func _ready() -> void:
     _info.add_theme_font_size_override("font_size", 20)
     root.add_child(_info)
 
+    _coop_strip(root)
+
     var go := Button.new()
     go.text = "ENTER THE DESCENT"
     go.position = Vector2(COL_R + 100, 660)
@@ -98,7 +104,7 @@ func _ready() -> void:
     var hint := Label.new()
     hint.position = Vector2(COL_L, 668)
     hint.size = Vector2(640, 40)
-    hint.text = "W/S select   A/D switch column   ENTER descend   B quartermaster   Q bounties"
+    hint.text = "W/S select   A/D column   ENTER descend   H host   B shop   Q bounties   V vault   C look"
     hint.add_theme_font_size_override("font_size", 17)
     hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
     root.add_child(hint)
@@ -222,6 +228,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_vault()
     elif k == KEY_C:
         _open_look()
+    elif k == KEY_H:
+        _toggle_host()
     else:
         return
     get_viewport().set_input_as_handled()
@@ -283,6 +291,77 @@ func _open_bounties() -> void:
     _bounty.closed.connect(func() -> void:
         _bounty = null
         _refresh())
+
+## Co-op at the door: host or join without ever touching a command line.
+func _coop_strip(root: Control) -> void:
+    var g = get_parent()
+    _host_btn = Button.new()
+    _host_btn.position = Vector2(700, 58)
+    _host_btn.size = Vector2(170, 32)
+    _host_btn.text = "HOST A PARTY"
+    _host_btn.focus_mode = Control.FOCUS_NONE
+    _host_btn.add_theme_font_size_override("font_size", 16)
+    _host_btn.pressed.connect(_toggle_host)
+    root.add_child(_host_btn)
+
+    _ip_edit = LineEdit.new()
+    _ip_edit.position = Vector2(882, 58)
+    _ip_edit.size = Vector2(180, 32)
+    _ip_edit.placeholder_text = "host ip"
+    _ip_edit.add_theme_font_size_override("font_size", 16)
+    root.add_child(_ip_edit)
+
+    _join_btn = Button.new()
+    _join_btn.position = Vector2(1066, 58)
+    _join_btn.size = Vector2(100, 32)
+    _join_btn.text = "JOIN"
+    _join_btn.focus_mode = Control.FOCUS_NONE
+    _join_btn.add_theme_font_size_override("font_size", 16)
+    _join_btn.pressed.connect(_toggle_join)
+    root.add_child(_join_btn)
+
+    _coop = Label.new()
+    _coop.position = Vector2(700, 94)
+    _coop.size = Vector2(470, 46)
+    _coop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _coop.add_theme_font_size_override("font_size", 14)
+    _coop.add_theme_color_override("font_color", Color(0.5, 0.62, 0.6))
+    root.add_child(_coop)
+    _refresh_coop()
+
+func _toggle_host() -> void:
+    var g = get_parent()
+    if bool(g._net_host):
+        g._net_host = false
+        g._net_join = ""
+    else:
+        g._net_host = true
+        g._net_join = ""
+    _refresh_coop()
+
+func _toggle_join() -> void:
+    var g = get_parent()
+    var ip := _ip_edit.text.strip_edges()
+    if ip == "":
+        _coop.text = "type the host's ip first - the host sees it on their party sheet [P]"
+        return
+    g._net_join = ip
+    g._net_host = false
+    _refresh_coop()
+
+func _refresh_coop() -> void:
+    var g = get_parent()
+    if not is_instance_valid(_coop):
+        return
+    var btn_col := Color(1.0, 0.86, 0.4)
+    _host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
+    if bool(g._net_host):
+        var ip: String = Net.local_ip()
+        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\nparty of 4 max; you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip"]
+    elif String(g._net_join) != "":
+        _coop.text = "JOINING %s:%d on descend" % [String(g._net_join), Net.PORT]
+    else:
+        _coop.text = "solo run. press HOST to run the floor for up to 3 friends"
 
 func _start() -> void:
     started.emit(_races[_r], _classes[_c])

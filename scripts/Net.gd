@@ -77,6 +77,19 @@ func leave() -> void:
 	connected = false
 	peers.clear()
 
+## The address a friend should dial: a tailnet 100.x if we have one (works away
+## from home), else a LAN 192.168/10/172 address, never loopback.
+func local_ip() -> String:
+	var best := ""
+	for a in IP.get_local_addresses():
+		if a.begins_with("127.") or a.begins_with("169.254."):
+			continue
+		if a.begins_with("100."):
+			return a
+		if best == "" and (a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172.")):
+			best = a
+	return best
+
 func is_online() -> bool:
 	return mode != "solo"
 
