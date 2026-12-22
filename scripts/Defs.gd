@@ -115,3 +115,57 @@ static func build_player(p, race_id: String, class_id: String) -> void:
     }
     p.race_id = race_id
     p.class_id = class_id
+    # fresh descent: ranks and XP are per-run, never inherited
+    p.xp = 0
+    p.race_rank = 1
+    p.class_rank = 1
+    p.cooldown_mult = 1.0
+
+# ---------------------------------------------------------------- ability ranks
+# Every race line and class line levels IN THE RUN. Rank 1 is what you descend
+# with; each extra rank adds the deltas below on top of the base build.
+const RANK_XP := [0, 8, 20, 40, 70]  # cumulative kills to reach rank 1..5
+const MAX_RANK := 5
+
+const RANKS := {
+    "vampire": {"name": "Blood Pact", "desc": "+2 HP per kill, +4 max HP", "per": {"heal_on_kill": 2, "hp": 4}},
+    "catfolk": {"name": "Nine Lives", "desc": "+1 revive at rank 3, +12 speed", "per": {"speed": 12.0}, "revive_rank": 3},
+    "automaton": {"name": "Plated", "desc": "-4% damage taken, +6 max HP", "per": {"taken": -0.04, "hp": 6}},
+    "fungal": {"name": "Spore Burst", "desc": "+5 burst damage, +3 max HP", "per": {"burst": 5.0, "hp": 3}},
+    "goblin": {"name": "Green Thumb", "desc": "+12% gold found", "per": {"gold": 0.12}},
+    "human": {"name": "Adaptable", "desc": "+6% all weapon damage, +4 max HP", "per": {"sword": 0.06, "gun": 0.06, "magic": 0.06, "hp": 4}},
+    "wretch": {"name": "Scrap Picker", "desc": "+15% gold, +5% damage", "per": {"gold": 0.15, "dmg": 0.05}},
+    "warden": {"name": "Shield Wall", "desc": "-4% damage taken, +8 max HP", "per": {"taken": -0.04, "hp": 8}},
+    "gunner": {"name": "Marksman", "desc": "+12% gun damage, -5% cooldown", "per": {"gun": 0.12, "cd": -0.05}},
+    "hexer": {"name": "Overload", "desc": "+14% magic damage", "per": {"magic": 0.14}},
+    "ravager": {"name": "Frenzy", "desc": "+10% damage, -7% cooldown", "per": {"dmg": 0.10, "cd": -0.07}},
+}
+
+static func rank_info(id: String) -> Dictionary:
+    return RANKS.get(id, {"name": "-", "desc": "", "per": {}})
+
+static func rank_for(xp: int) -> int:
+    var r := 1
+    for i in RANK_XP.size():
+        if xp >= int(RANK_XP[i]):
+            r = i + 1
+    return clampi(r, 1, MAX_RANK)
+
+static func rank_progress(xp: int) -> String:
+    var r := rank_for(xp)
+    if r >= MAX_RANK:
+        return "MAX"
+    var lo := int(RANK_XP[r - 1])
+    var hi := int(RANK_XP[r])
+    return "%d/%d" % [xp - lo, hi - lo]
+
+## Roman numerals for rank display. Nobody wants to read "rank 4".
+static func roman(r: int) -> String:
+    var out := ""
+    var n := r
+    var map := [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]
+    for pair in map:
+        while n >= int(pair[0]):
+            out += String(pair[1])
+            n -= int(pair[0])
+    return out

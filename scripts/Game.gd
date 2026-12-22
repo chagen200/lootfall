@@ -94,6 +94,7 @@ func _build_scene() -> void:
     add_child(player)
     player.global_position = Vector2.ZERO
     Defs.build_player(player, race_id, class_id)
+    player.snapshot_base()
     player.died.connect(_on_player_died)
     player.health_changed.connect(_on_health_changed)
 
@@ -106,6 +107,7 @@ func _build_scene() -> void:
     hud.build = "%s %s" % [String(Defs.race(race_id)["name"]), String(Defs.hero_class(class_id)["name"])]
     hud.kills_goal = kills_for_boss
     hud.carried = carried
+    hud.ranks = _rank_line()
     hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
 
     _spawn_wave(4)
@@ -212,10 +214,33 @@ func _on_enemy_died(e: Node) -> void:
     kills += 1
     _drop_loot(e.global_position, _loot_value(false))
     _on_kill_traits(e.global_position)
+    _award_xp(2 if e.is_boss else 1)
     if is_instance_valid(hud):
         hud.kills = kills
 
 ## Race hooks that fire on every kill: Blood Pact, Spore Burst.
+## Kills feed the rank ladders; a rank-up gets a fanfare and a HUD refresh.
+func _award_xp(n: int) -> void:
+    if not is_instance_valid(player):
+        return
+    if player.add_xp(n):
+        var rk: int = player.race_rank
+        if is_instance_valid(hud):
+            hud.show_message("%s %s  |  %s %s" % [
+                String(Defs.rank_info(player.race_id)["name"]), Defs.roman(rk),
+                String(Defs.rank_info(player.class_id)["name"]), Defs.roman(rk)], 2.6)
+            hud.ranks = _rank_line()
+        if is_instance_valid(player):
+            player._shake = maxf(player._shake, 0.35)
+
+func _rank_line() -> String:
+    if not is_instance_valid(player):
+        return ""
+    return "%s %s  %s %s  (%d)" % [
+        String(Defs.rank_info(player.race_id)["name"]), Defs.roman(player.race_rank),
+        String(Defs.rank_info(player.class_id)["name"]), Defs.roman(player.class_rank),
+        player.xp]
+
 func _on_kill_traits(pos: Vector2) -> void:
     if not is_instance_valid(player):
         return
@@ -532,6 +557,27 @@ func _selftest() -> void:
     ge.global_position = Vector2(180, 0)
     bp.attack()
     print("gunner goblin gun 180px: hp 30->%d (expect <30)" % ge.health)
+
+    # --- rank ladders ---
+    Defs.build_player(bp, "vampire", "ravager")
+    bp.snapshot_base()
+    var e_hp: int = bp.max_health
+    var e_dmg: float = bp.dmg_mult
+    print("vampire ravager base: hp=%d sword=%.2f hok=%d cd=%.2f (expect 60 1.45 3 1.00)" % [
+        e_hp, float(bp.weapon_mult["sword"]), bp.heal_on_kill, bp.cooldown_mult])
+    var ranked: bool = bp.add_xp(8)
+    print("rank@8xp: %s r%d (expect true 2)" % [ranked, bp.race_rank])
+    print("vampire II: +hp=%d hok=%d (expect +4 5)" % [bp.max_health - e_hp, bp.heal_on_kill])
+    bp.add_xp(999)
+    print("rank cap: %d (expect 5)" % bp.race_rank)
+    print("rank5 deltas: +hp=%d dmg=%.2f cd=%.2f (expect +16 1.40 0.72)" % [
+        bp.max_health - e_hp, bp.dmg_mult, bp.cooldown_mult])
+    print("roman 4 = %s (expect IV)  rank_progress(20)=%s" % [Defs.roman(4), Defs.rank_progress(20)])
+    Defs.build_player(bp, "catfolk", "warden")
+    bp.snapshot_base()
+    var r0: int = bp.revives
+    bp.add_xp(20)
+    print("catfolk III revives: %d -> %d (expect +1 at rank 3)" % [r0, bp.revives])
 
     GameState.reset()
     GameState.save_game()

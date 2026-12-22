@@ -3,9 +3,12 @@ extends CharacterBody2D
 ## resolves against the "enemies" group, dash with i-frames, three weapon families.
 ## Controls: WASD/arrows move, mouse aim, J or LMB attack, Shift dash.
 
+const Defs := preload("res://scripts/Defs.gd")
+
 signal died
 signal health_changed(current: int, maximum: int)
 signal hurt
+signal ranked_up(rank: int)
 
 const FAMILY_STATS := {
     "sword": {"range": 46.0, "arc_deg": 110.0, "damage": 12, "cooldown": 0.32},
@@ -29,8 +32,15 @@ var heal_on_kill := 0
 var race_burst := 0.0
 var revives := 0
 var gold_mult := 1.0
+var cooldown_mult := 1.0
 var race_id := "human"
 var class_id := "wretch"
+
+# ---- rank ladders (race + class abilities level through use) ----
+var xp := 0
+var race_rank := 1
+var class_rank := 1
+var _base := {}
 
 var _attack_cd := 0.0
 var _dash_cd := 0.0
@@ -109,7 +119,7 @@ func attack() -> int:
     if _attack_cd > 0.0:
         return 0
     var s: Dictionary = FAMILY_STATS[weapon_family]
-    _attack_cd = float(s["cooldown"])
+    _attack_cd = float(s["cooldown"]) * cooldown_mult
     var hits := 0
     var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
     for e in get_tree().get_nodes_in_group("enemies"):
@@ -149,6 +159,70 @@ func revive(frac: float) -> void:
     health_changed.emit(health, max_health)
 
 ## Blood Pact and other on-kill heals funnel through here.
+## Snapshot the base build so rank-ups can be re-applied from a clean slate.
+func snapshot_base() -> void:
+    _base = {
+        "hp": max_health, "speed": speed,
+        "dmg": dmg_mult, "taken": dmg_taken_mult,
+        "weapon": weapon_mult.duplicate(),
+        "heal_on_kill": heal_on_kill, "burst": race_burst,
+        "gold": gold_mult, "cd": cooldown_mult, "revives": revives,
+    }
+    race_rank = Defs.rank_for(xp)
+    class_rank = race_rank
+    _apply_ranks()
+
+## Award XP (kills). Returns true when a rank landed, so the caller can fanfare.
+func add_xp(n: int) -> bool:
+    if n <= 0 or _base.is_empty():
+        return false
+    xp += n
+    var nr := Defs.rank_for(xp)
+    if nr <= race_rank:
+        return false
+    race_rank = nr
+    class_rank = nr
+    _apply_ranks()
+    ranked_up.emit(nr)
+    return true
+
+## Recompute stats from the base snapshot plus every rank delta.
+func _apply_ranks() -> void:
+    if _base.is_empty():
+        return
+    var old_max := max_health
+    max_health = int(_base["hp"])
+    speed = float(_base["speed"])
+    dmg_mult = float(_base["dmg"])
+    dmg_taken_mult = float(_base["taken"])
+    weapon_mult = (_base["weapon"] as Dictionary).duplicate()
+    heal_on_kill = int(_base["heal_on_kill"])
+    race_burst = float(_base["burst"])
+    gold_mult = float(_base["gold"])
+    cooldown_mult = float(_base["cd"])
+    revives = int(_base["revives"])
+    var steps := race_rank - 1
+    if steps > 0:
+        for id in [race_id, class_id]:
+            var info := Defs.rank_info(id)
+            var per: Dictionary = info.get("per", {})
+            for k in per.keys():
+                var v = float(per[k]) * float(steps)
+                match String(k):
+                    "hp": max_health += int(round(v))
+                    "speed": speed += v
+                    "dmg": dmg_mult += v
+                    "taken": dmg_taken_mult = maxf(0.25, dmg_taken_mult + v)
+                    "gold": gold_mult += v
+                    "heal_on_kill": heal_on_kill += int(round(v))
+                    "burst": race_burst += v
+                    "cd": cooldown_mult = maxf(0.35, cooldown_mult + v)
+                    "sword", "gun", "magic": weapon_mult[k] = float(weapon_mult[k]) + v
+            if info.has("revive_rank") and race_rank >= int(info["revive_rank"]):
+                revives += 1
+    health = clampi(health + maxi(0, max_health - old_max), 1, max_health)
+    health_changed.emit(health, max_health)
+
 func heal(n: int) -> void:
     if n <= 0 or health <= 0:
         return
