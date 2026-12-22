@@ -653,6 +653,37 @@ func _houseplay() -> void:
     _house_tick()
     say.call("the hearth heals you to full (%d/%d)" % [player.health, player.max_health], player.health == player.max_health)
 
+    ## --- sanctuary: an easier place to stand ---------------------------
+    say.call("a locked house still shelters you", SAFEHOUSE.shelter(true))
+    say.call("outside is never shelter", SAFEHOUSE.shelter(false) == false)
+    say.call("a locked house is not a sanctuary", SAFEHOUSE.sanctuary(true, false) == false)
+    say.call("your own house is", SAFEHOUSE.sanctuary(true, true))
+    say.call("no ward without ownership", SAFEHOUSE.ward_of(true, false) == 0.0)
+    say.call("the ward is a ring, not a wall (%d)" % int(SAFEHOUSE.WARD), SAFEHOUSE.ward_of(true, true) > SAFEHOUSE.RADIUS)
+
+    GameState.safehouse_owned = true
+    player.health = 40
+    player.global_position = _house.position
+    _house_tick()
+    say.call("standing in your house marks you sheltered", player.sheltered)
+    say.call("standing in your house raises the ward", player.in_sanctuary and player.sanctuary_ward > 0.0)
+    var before_hits: int = player.health
+    player.take_damage(50)
+    say.call("nothing lands inside (%d hp kept)" % player.health, player.health == before_hits)
+
+    player.sheltered = false
+    player.take_damage(5)
+    say.call("step out and it hurts again (%d hp)" % player.health, player.health < before_hits)
+
+    player.health = 10
+    for i in range(60):
+        player.rest_tick(SAFEHOUSE.REST_HP / 30.0)
+    say.call("resting patches you up (%d/30)" % player.health, player.health > 10)
+
+    player.global_position = _house.position + Vector2(400, 400)
+    _house_tick()
+    say.call("leave and the ward drops", player.in_sanctuary == false and player.sanctuary_ward == 0.0)
+
     ## --- permanence round-trip --------------------------------------
     GameState.save_game()
     GameState.reset()
@@ -784,7 +815,7 @@ func _house_tick() -> void:
         _house_inside = inside
         if is_instance_valid(hud):
             if inside and bool(GameState.safehouse_owned):
-                hud.show_message("SAFEHOUSE - the collapse waits outside", 2.5)
+                hud.show_message("SAFEHOUSE - monsters held at the ward, the collapse waits", 2.5)
             elif inside:
                 hud.show_message("A locked safehouse - %dg claims it for good. Press H." % SAFEHOUSE.claim_price(), 4.0)
     if is_instance_valid(clock):
@@ -793,6 +824,16 @@ func _house_tick() -> void:
             clock.running = false
         elif not pause and not clock.running and clock.time_left > 0.0 and not _dead:
             clock.running = true
+    ## Sanctuary: any doorway stops damage; your own house also wards monsters
+    ## off a ring, stops the collapse and slowly patches you up.
+    if is_instance_valid(player):
+        var owned_house: bool = bool(GameState.safehouse_owned)
+        player.sheltered = SAFEHOUSE.shelter(_house_inside)
+        player.in_sanctuary = SAFEHOUSE.sanctuary(_house_inside, owned_house)
+        player.sanctuary_pos = _house.position
+        player.sanctuary_ward = SAFEHOUSE.ward_of(_house_inside, owned_house)
+        if player.in_sanctuary:
+            player.rest_tick(SAFEHOUSE.REST_HP * get_process_delta_time())
     if _house_inside and SAFEHOUSE.has(GameState.safehouse_addons, "hearth") and is_instance_valid(player):
         player.heal_full()
 

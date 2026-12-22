@@ -143,6 +143,16 @@ func _physics_process(delta: float) -> void:
             push = _charge_dir * CHARGE_SPEED
         else:
             push = chase_dir() * speed
+            ## Sanctuary: an owned house throws monsters off its ward ring, so a
+            ## party can actually rest instead of fighting at the doorstep.
+            if is_instance_valid(_target) and bool(_target.get("in_sanctuary")):
+                var ward := float(_target.get("sanctuary_ward"))
+                var home: Vector2 = _target.get("sanctuary_pos")
+                var off: Vector2 = global_position - home
+                if ward > 0.0 and off.length() < ward:
+                    if off.length() < 1.0:
+                        off = Vector2.RIGHT.rotated(float(get_instance_id() % 628) / 100.0)
+                    push = off.normalized() * speed * 1.35
     velocity = push + _kb
     if not rooted:
         _try_touch()
@@ -228,6 +238,8 @@ func chase_dir() -> Vector2:
 func _try_touch() -> bool:
     if _touch > 0.0 or not is_instance_valid(_target):
         return false
+    if bool(_target.get("sheltered")):
+        return false              # you cannot be touched inside a safehouse
     if global_position.distance_to(_target.global_position) > touch_range:
         return false
     _touch = touch_cd

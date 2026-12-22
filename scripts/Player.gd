@@ -28,6 +28,12 @@ var facing := Vector2.RIGHT
 var anim_phase := 0.0   # sprite-sheet walk clock (unused by the vector doll)
 var look: Dictionary = {}   # cosmetic slots, see Looks.gd
 var invuln := false
+## Safehouse state, written by Game._house_tick every frame.
+var sheltered := false          # standing in any house doorway: nothing lands
+var in_sanctuary := false       # inside a house you own: warded + resting
+var sanctuary_pos := Vector2.ZERO
+var sanctuary_ward := 0.0
+var _rest_acc := 0.0
 var use_mouse_aim := true
 
 # ---- build (race + class) hooks, filled in by Defs.build_player ----
@@ -347,8 +353,8 @@ func heal(n: int) -> void:
     health_changed.emit(health, max_health)
 
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
-    if invuln:
-        return
+    if invuln or sheltered:
+        return                # a doorway is a doorway: nothing reaches you here
     amount = int(round(float(amount) * dmg_taken_mult))
     if GameState != null:
         amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
@@ -369,6 +375,20 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
 func _draw() -> void:
     Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase)
 
+
+## Slow top-up while resting in your own house. Fractions are banked so even a
+## gentle rate eventually lands whole hit points.
+func rest_tick(amount: float) -> void:
+    if health <= 0 or health >= max_health:
+        _rest_acc = 0.0
+        return
+    _rest_acc += amount
+    var whole := int(floor(_rest_acc))
+    if whole <= 0:
+        return
+    _rest_acc -= float(whole)
+    health = mini(max_health, health + whole)
+    health_changed.emit(health, max_health)
 
 ## Full heal: used by the safehouse hearth and party revives.
 func heal_full() -> void:

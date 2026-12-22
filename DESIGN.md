@@ -373,6 +373,15 @@ don't.
 - **Claim once, permanent, party-wide**: 300g of run gold (`Safehouse.CLAIM_PRICE`).
   Stored in `GameState.safehouse_owned` / `safehouse_addons` / `safehouse_depth`, so
   it survives death, extraction and reload — every future dive, every floor.
+- **A doorway is a doorway.** `Safehouse.shelter(inside)` — nothing lands a hit on
+  you while you stand in any house, claimed or not. A found house is therefore an
+  easy place to breathe on a floor that is currently above your pay grade.
+- **Your own house is a sanctuary.** `Safehouse.sanctuary(inside, owned)` adds three
+  things on top of the shelter: the collapse clock stops, you regenerate
+  `Safehouse.REST_HP` (4 hp/s, fractions banked by `Player.rest_tick`), and monsters
+  are thrown back off a `Safehouse.WARD` (96u) ring by `Enemy._physics_process`, so
+  they mill at the boundary instead of fighting you at the doorstep. The ward ring
+  pulses faintly around the art so the boundary is readable.
 - **The collapse clock stops inside.** `Safehouse.clock_paused(inside, owned)` gates
   the per-frame tick — a real breather room, not a cosmetic door.
 - **Add-ons, also permanent**: Hearth (150g, heals to full and burns curses on entry),
@@ -384,5 +393,7 @@ don't.
   prestige. Solo players sprint; a group that owns houses on floors 4-8 has an
   actual base of operations to regroup, bank and push from.
 
-QA: `--houseplay` asserts 26 checks headless — determinism, the off-spawn rule,
-claim price, buy rules, clock gating, live claim/fit/heal, and the save round-trip.
+QA: `--houseplay` asserts 38 checks headless — determinism, the off-spawn rule,
+claim price, buy rules, clock gating, live claim/fit/heal, the save round-trip, and
+the sanctuary rules (shelter without ownership, ward only with it, a 50-damage hit
+blocked inside vs landed outside, regen tick, ward dropping when you leave).

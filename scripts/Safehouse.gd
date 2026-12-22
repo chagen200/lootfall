@@ -11,6 +11,8 @@ extends Node2D
 ## without building a scene.
 
 const RADIUS := 62.0           # how close you must stand to use it
+const WARD := 96.0             # monsters are thrown back to this ring
+const REST_HP := 4.0           # hp per second while resting in your own house
 const CLAIM_PRICE := 300       # one-time, permanent, paid in run gold
 const MAX_ADDONS := 5
 
@@ -72,6 +74,22 @@ static func has(addons: Dictionary, id: String) -> bool:
 static func clock_paused(inside: bool, owned_house: bool) -> bool:
 	return inside and owned_house
 
+## --- sanctuary rules ------------------------------------------------------
+## Any house is a shelter: a doorway is a doorway, claimed or not, and nothing
+## lands a hit on you while you stand in it. That alone makes a found house an
+## easier place to breathe on a floor you have no business surviving yet.
+static func shelter(inside: bool) -> bool:
+	return inside
+
+## A house you own is a proper sanctuary: it stops the collapse, tops you up
+## over time, and throws monsters back off its ward ring.
+static func sanctuary(inside: bool, owned_house: bool) -> bool:
+	return inside and owned_house
+
+## How far off the house monsters are held. 0 = no ward, they walk right in.
+static func ward_of(inside: bool, owned_house: bool) -> float:
+	return WARD if sanctuary(inside, owned_house) else 0.0
+
 ## Co-op: a claimed house belongs to the party, so every member can use it.
 static func shared_with(members: int) -> int:
 	return maxi(1, members)
@@ -80,6 +98,11 @@ func _draw() -> void:
 	var owned_now: bool = bool(GameState.safehouse_owned)
 	var lit := owned_now
 	var t := float(Time.get_ticks_msec())
+	# --- ward ring: only a house you own holds monsters off (Safehouse.WARD)
+	if lit:
+		var pulse: float = 0.16 + 0.05 * sin(t / 700.0)
+		draw_arc(Vector2.ZERO, WARD, 0.0, TAU, 48, Color(0.85, 0.72, 0.42, pulse * 0.75), 2.0)
+		draw_arc(Vector2.ZERO, WARD - 3.0, 0.0, TAU, 48, Color(0.55, 0.42, 0.22, pulse * 0.4), 1.0)
 	# ground shadow + a worn path up to the door
 	draw_circle(Vector2(0, 26), 62.0, Color(0.0, 0.0, 0.0, 0.30))
 	draw_rect(Rect2(-16, 26, 32, 46), Color(0.30, 0.27, 0.22, 0.35), true)

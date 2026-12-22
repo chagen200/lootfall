@@ -100,7 +100,7 @@ func _ready() -> void:
     add_child(_party)
 
     _keys = Label.new()
-    _keys.position = Vector2(16, 200)
+    _keys.position = Vector2(16, 690)      # pinned to the floor of the screen in _process
     _keys.add_theme_font_size_override("font_size", 13)
     _keys.add_theme_color_override("font_color", Color(0.42, 0.50, 0.58))
     _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract"
@@ -155,6 +155,8 @@ func clear_message() -> void:
 func _process(delta: float) -> void:
     if _lbl == null:
         return
+    if _keys:
+        _keys.position = Vector2(16, get_viewport().get_visible_rect().size.y - 26)   # bottom-left, clear of the message band
     _msg_t = max(0.0, _msg_t - delta)
     _gate_t += delta
     if _msg and _msg_t <= 0.0:
