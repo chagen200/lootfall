@@ -389,6 +389,8 @@ func _process(delta: float) -> void:
             Sfx.muted = GameState.sound_off
             Sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
         _lvl_seen = GameState.level()
+    if hud != null and hud.radar != null and is_instance_valid(fm):
+        hud.radar.gate_open = fm.exit_open()
     if _sfx_dump != "":
         var dir := _sfx_dump
         _sfx_dump = ""
@@ -2019,6 +2021,25 @@ func _selftest() -> void:
     Juice.enabled = true
     Engine.time_scale = 1.0
     host.queue_free()
+
+    # --- The radar: a threat map, not a wall map ---
+    var rd: Control = load("res://scripts/Radar.gd").new()
+    add_child(rd)
+    _check("the radar builds as a Control", rd != null and rd is Control)
+    if rd != null:
+        rd.size = Vector2(168, 168)
+        var mid: Vector2 = rd.size * 0.5
+        _check("world origin sits dead centre on the radar", rd._to_map(Vector2.ZERO) == mid)
+        _check("east reads right on the radar", rd._to_map(Vector2(500, 0)).x > mid.x)
+        _check("south reads down on the radar", rd._to_map(Vector2(0, 500)).y > mid.y)
+        var far: Vector2 = rd._to_map(Vector2(99999, 0))
+        _check("targets beyond the arena clamp to the rim (x %.1f)" % far.x, far.x <= rd.size.x - 1.0)
+        _check("a 500-unit target is halfway out", absf(rd._to_map(Vector2(1100, 0)).x - (rd.size.x - 2.0)) < 0.01)
+        rd.gate_open = true
+        _check("the gate ring opens with the exit", rd.gate_open == true)
+        rd.gate_open = false
+        _check("the gate ring seals with the exit", rd.gate_open == false)
+        rd.queue_free()
 
     # --- The door: co-op without a command line ---
     Net.mode = "solo"

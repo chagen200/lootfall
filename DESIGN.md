@@ -231,3 +231,13 @@ Numbers do not carry impact. Three cheap lies do:
 
 `Juice` is one autoload. `Juice.enabled = false` turns all of it off so the headless
 selftest keeps honest timings.
+
+## The Radar
+
+The arena is open, so a wall map would be a lie. The radar is a **threat map** in the
+bottom-right: white is you (with a facing tick), cyan is your party, red is trash,
+gold with a pulsing ring is the floor's Gatekeeper, amber crumbs are unclaimed loot.
+
+The rim is the descent gate: dim teal while the floor is sealed, breathing green once
+the Gatekeeper is down and `Q` will take you deeper. That turns "is it time to leave"
+into a glance instead of a menu.

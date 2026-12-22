@@ -15,6 +15,7 @@ var target := Vector2.ZERO
 var alpha := 1.0
 
 func _ready() -> void:
+	add_to_group("party_hero")
 	z_index = 4
 	set_process(true)
 

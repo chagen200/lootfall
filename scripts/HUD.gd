@@ -25,6 +25,7 @@ var _q: Label
 var _e: Label
 var _party: Label
 var _msg_t := 0.0
+var radar: Control = null
 
 func _ready() -> void:
     _lbl = Label.new()
@@ -102,6 +103,13 @@ func _ready() -> void:
     _msg.add_theme_font_size_override("font_size", 22)
     _msg.text = ""
     add_child(_msg)
+
+    var radar_script := load("res://scripts/Radar.gd")
+    if radar_script != null:
+        radar = radar_script.new()
+        radar.name = "Radar"
+        radar.position = Vector2(1280 - 184, 720 - 184)
+        add_child(radar)
 
 func show_message(text: String, seconds: float = 2.5) -> void:
     if _msg == null:
