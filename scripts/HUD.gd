@@ -1,25 +1,82 @@
 extends CanvasLayer
-## Temporary readout of floor / clock / currencies. Real HUD comes later.
+## Readout: floor / clock / kills / currencies, an HP bar, and a center message.
 
-var clock: Node
-var floor_mgr: Node
+var clock
+var floor_mgr
+var player
+var kills := 0
+var kills_goal := 10
+
 var _lbl: Label
+var _hp_bg: ColorRect
+var _hp_fill: ColorRect
+var _hp: Label
+var _msg: Label
+var _msg_t := 0.0
 
 func _ready() -> void:
-	_lbl = Label.new()
-	_lbl.position = Vector2(16, 12)
-	add_child(_lbl)
+    _lbl = Label.new()
+    _lbl.position = Vector2(16, 12)
+    add_child(_lbl)
 
-func _process(_delta: float) -> void:
-	if _lbl == null:
-		return
-	var t := 0.0
-	if clock:
-		t = clock.time_left
-	var fl := 0
-	if floor_mgr:
-		fl = floor_mgr.floor_num
-	var mins := int(t) / 60
-	var secs := int(t) % 60
-	_lbl.text = "Floor %d  |  Clock %02d:%02d  |  Credits %d  |  AP %d" % [
-		fl, mins, secs, GameState.credits, GameState.achievement_points]
+    _hp_bg = ColorRect.new()
+    _hp_bg.position = Vector2(16, 40)
+    _hp_bg.size = Vector2(222, 16)
+    _hp_bg.color = Color(0.13, 0.13, 0.16)
+    add_child(_hp_bg)
+
+    _hp_fill = ColorRect.new()
+    _hp_fill.position = Vector2(18, 42)
+    _hp_fill.size = Vector2(218, 12)
+    _hp_fill.color = Color(0.35, 0.85, 0.45)
+    add_child(_hp_fill)
+
+    _hp = Label.new()
+    _hp.position = Vector2(248, 38)
+    add_child(_hp)
+
+    _msg = Label.new()
+    _msg.position = Vector2(0, 300)
+    _msg.size = Vector2(1280, 40)
+    _msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _msg.add_theme_font_size_override("font_size", 22)
+    _msg.text = ""
+    add_child(_msg)
+
+func show_message(text: String, seconds: float = 2.5) -> void:
+    if _msg == null:
+        return
+    _msg.text = text
+    _msg_t = seconds
+
+func clear_message() -> void:
+    _msg_t = 0.0
+    if _msg:
+        _msg.text = ""
+
+func _process(delta: float) -> void:
+    if _lbl == null:
+        return
+    _msg_t = max(0.0, _msg_t - delta)
+    if _msg and _msg_t <= 0.0:
+        _msg.text = ""
+
+    var t := 0.0
+    if clock:
+        t = clock.time_left
+    var fl := 0
+    if floor_mgr:
+        fl = floor_mgr.floor_num
+    var mins := int(t) / 60
+    var secs := int(t) % 60
+    _lbl.text = "Floor %d  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d" % [
+        fl, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points]
+
+    if player and is_instance_valid(player):
+        var frac := 0.0
+        if player.max_health > 0:
+            frac = float(player.health) / float(player.max_health)
+        frac = clampf(frac, 0.0, 1.0)
+        _hp_fill.size.x = 218.0 * frac
+        _hp_fill.color = Color(0.85, 0.3, 0.3).lerp(Color(0.35, 0.85, 0.45), frac)
+        _hp.text = "HP %d/%d" % [player.health, player.max_health]

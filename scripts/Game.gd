@@ -1,6 +1,8 @@
 extends Node2D
-## Entry point. Builds the game scene normally, or runs a headless self-test
-## with:  godot --headless -- --selftest
+## Entry point. Builds the game scene normally, or runs a headless self-test:
+##   godot --headless --path <dir> -- --selftest
+## Slice loop: waves of easy trash -> kill count -> the floor Gatekeeper (boss)
+## unlocks the exit -> E descends. R restarts after death.
 
 const FLOOR_SCRIPT := preload("res://scripts/FloorManager.gd")
 const CLOCK_SCRIPT := preload("res://scripts/CollapseClock.gd")
@@ -8,110 +10,345 @@ const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
 const HUD_SCRIPT := preload("res://scripts/HUD.gd")
 
+const WAVE_INTERVAL := 15.0
+const WAVE_SIZE := 3
+const MAX_ALIVE := 14
+const FLOOR_MAX := 10
+
+var fm
+var clock
+var player
+var hud
+var kills := 0
+var kills_for_boss := 10
+
+var _wave_t := 0.0
+var _dead := false
+var _boss_spawned := false
+var _shot_path := ""
+
 func _ready() -> void:
-	var args := OS.get_cmdline_user_args()
-	if args.has("--selftest") or args.has("selftest"):
-		_selftest()
-		get_tree().quit()
-		return
-	_build_scene()
+    var args := OS.get_cmdline_user_args()
+    if args.has("--selftest") or args.has("selftest"):
+        _selftest()
+        get_tree().quit()
+        return
+    for a in args:
+        if String(a).begins_with("--shot="):
+            _shot_path = String(a).substr(7)
+    _build_scene()
+    if _shot_path != "":
+        _capture_after(0.9)
 
 func _build_scene() -> void:
-	GameState.load_game()
+    GameState.load_game()
+    _build_background()
 
-	var fm := FLOOR_SCRIPT.new()
-	fm.name = "FloorManager"
-	add_child(fm)
-	fm.generate_floor(1)
+    fm = FLOOR_SCRIPT.new()
+    fm.name = "FloorManager"
+    add_child(fm)
+    fm.generate_floor(1)
 
-	var clock := CLOCK_SCRIPT.new()
-	clock.name = "Clock"
-	add_child(clock)
-	clock.start(60.0 * 20.0)
+    clock = CLOCK_SCRIPT.new()
+    clock.name = "Clock"
+    add_child(clock)
+    clock.start(60.0 * 20.0)
 
-	var player := PLAYER_SCRIPT.new()
-	player.name = "Player"
-	add_child(player)
+    player = PLAYER_SCRIPT.new()
+    player.name = "Player"
+    add_child(player)
+    player.global_position = Vector2.ZERO
+    player.died.connect(_on_player_died)
+    player.health_changed.connect(_on_health_changed)
 
-	var hud := HUD_SCRIPT.new()
-	hud.name = "HUD"
-	add_child(hud)
-	hud.clock = clock
-	hud.floor_mgr = fm
+    hud = HUD_SCRIPT.new()
+    hud.name = "HUD"
+    add_child(hud)
+    hud.clock = clock
+    hud.floor_mgr = fm
+    hud.player = player
+    hud.kills_goal = kills_for_boss
+    hud.show_message("FLOOR 1 - clear %d, then kill the Gatekeeper" % kills_for_boss, 3.5)
 
+    _spawn_wave(4)
+
+func _capture_after(sec: float) -> void:
+    await get_tree().create_timer(sec).timeout
+    await RenderingServer.frame_post_draw
+    var img := get_viewport().get_texture().get_image()
+    img.save_png(_shot_path)
+    print("SHOT ", _shot_path)
+    get_tree().quit()
+
+class FloorGrid extends Node2D:
+    const TILE := 64.0
+    const EXTENT := 1100.0
+
+    func _draw() -> void:
+        var c := Color(0.115, 0.115, 0.145)
+        var x := -EXTENT
+        while x <= EXTENT:
+            draw_line(Vector2(x, -EXTENT), Vector2(x, EXTENT), c, 1.0)
+            x += TILE
+        var y := -EXTENT
+        while y <= EXTENT:
+            draw_line(Vector2(-EXTENT, y), Vector2(EXTENT, y), c, 1.0)
+            y += TILE
+        draw_rect(Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0), Color(0.42, 0.36, 0.22, 0.55), false, 4.0)
+
+func _build_background() -> void:
+    var bg := ColorRect.new()
+    bg.color = Color(0.07, 0.07, 0.09)
+    bg.size = Vector2(6000, 6000)
+    bg.position = Vector2(-3000, -3000)
+    bg.z_index = -20
+    add_child(bg)
+    var grid := FloorGrid.new()
+    grid.z_index = -15
+    add_child(grid)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 1337
+    for i in range(30):
+        var p := ColorRect.new()
+        var s := rng.randf_range(40.0, 100.0)
+        p.size = Vector2(s, s)
+        p.position = Vector2(rng.randf_range(-950.0, 950.0), rng.randf_range(-650.0, 650.0))
+        p.color = Color(0.11, 0.11, 0.14)
+        p.z_index = -10
+        add_child(p)
+
+func _process(delta: float) -> void:
+    if _dead or not is_instance_valid(player):
+        return
+    if clock and clock.time_left <= 0.0:
+        _on_player_died()
+        return
+    _wave_t += delta
+    if _wave_t >= WAVE_INTERVAL:
+        _wave_t = 0.0
+        if get_tree().get_nodes_in_group("enemies").size() < MAX_ALIVE:
+            _spawn_wave(WAVE_SIZE)
+    if kills >= kills_for_boss and not _boss_spawned and not fm.boss_defeated:
+        _boss_spawned = true
+        if is_instance_valid(hud):
+            hud.show_message("THE GATEKEEPER AWAKENS", 3.0)
+        _spawn_boss()
+
+func _spawn_wave(n: int) -> Array:
+    var out: Array = []
+    var origin := Vector2.ZERO
+    if is_instance_valid(player):
+        origin = player.global_position
+    for i in range(n):
+        var e := ENEMY_SCRIPT.new()
+        add_child(e)
+        var ang := randf() * TAU
+        e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0)
+        e.died.connect(_on_enemy_died.bind(e))
+        out.append(e)
+    return out
+
+func _spawn_boss():
+    var b := ENEMY_SCRIPT.new()
+    b.is_boss = true
+    b.max_health = 320
+    b.health = 320
+    b.hit_radius = 30.0
+    b.speed = 66.0
+    b.touch_damage = 16
+    b.knockback = 160.0
+    add_child(b)
+    var origin := Vector2.ZERO
+    if is_instance_valid(player):
+        origin = player.global_position
+    b.global_position = origin + Vector2(0, -280)
+    b.died.connect(_on_enemy_died.bind(b))
+    b.died.connect(_on_boss_died)
+    return b
+
+func _on_enemy_died(e: Node) -> void:
+    if not is_instance_valid(e) or e.is_boss:
+        return
+    kills += 1
+    if is_instance_valid(hud):
+        hud.kills = kills
+
+func _on_boss_died() -> void:
+    kills += 1
+    if is_instance_valid(hud):
+        hud.kills = kills
+        hud.show_message("EXIT OPEN - press E to descend", 5.0)
+    if is_instance_valid(fm):
+        fm.boss_defeated = true
+    Achievements.unlock("boss_hunter")
+
+func _on_health_changed(_cur: int, _maximum: int) -> void:
+    pass
+
+func _on_player_died() -> void:
+    if _dead:
+        return
+    _dead = true
+    Achievements.unlock("you_have_died")
+    GameState.save_game()
+    if is_instance_valid(hud):
+        hud.show_message("YOU DIED - press R to restart", 9999.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not (event is InputEventKey) or not event.pressed or event.echo:
+        return
+    var k: int = (event as InputEventKey).physical_keycode
+    if k == KEY_R and _dead:
+        get_tree().reload_current_scene()
+    elif k == KEY_E and not _dead:
+        _try_descend()
+
+func _try_descend() -> void:
+    if not fm.exit_open():
+        if is_instance_valid(hud):
+            hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
+        return
+    var next: int = int(fm.floor_num) + 1
+    if next > FLOOR_MAX:
+        if is_instance_valid(hud):
+            hud.show_message("FLOOR 10 CLEARED - you win (for now). R to run it back.", 9999.0)
+        _dead = true
+        return
+    for e in get_tree().get_nodes_in_group("enemies"):
+        e.queue_free()
+    fm.generate_floor(next)
+    fm.boss_defeated = false
+    kills = 0
+    _boss_spawned = false
+    _wave_t = 0.0
+    GameState.floors_cleared += 1
+    GameState.best_floor = maxi(GameState.best_floor, next)
+    GameState.save_game()
+    if clock:
+        clock.start(60.0 * 20.0)
+    if is_instance_valid(player):
+        player.global_position = Vector2.ZERO
+        player.health = player.max_health
+        player.health_changed.emit(player.health, player.max_health)
+    if is_instance_valid(hud):
+        hud.kills = 0
+        hud.floor_mgr = fm
+        hud.show_message("FLOOR %d - clear %d, then kill the Gatekeeper" % [next, kills_for_boss], 3.0)
+    _spawn_wave(4)
+
+# ---------------------------------------------------------------- self-test
 func _selftest() -> void:
-	print("=== THE DESCENT selftest ===")
-	GameState.reset()
+    print("=== THE DESCENT selftest ===")
+    GameState.reset()
 
-	var fm := FLOOR_SCRIPT.new()
-	add_child(fm)
-	fm.generate_floor(1)
-	var r1 := fm.room_count
-	fm.generate_floor(10)
-	var r10 := fm.room_count
-	print("rooms F1=%d F10=%d (expect 6 and 19)" % [r1, r10])
+    fm = FLOOR_SCRIPT.new()
+    add_child(fm)
+    fm.generate_floor(1)
+    var r1: int = int(fm.room_count)
+    fm.generate_floor(10)
+    var r10: int = int(fm.room_count)
+    print("rooms F1=%d F10=%d (expect 6 and 19)" % [r1, r10])
 
-	fm.generate_floor(3)
-	print("F3 exit open before boss: %s (expect false)" % fm.exit_open())
-	fm.boss_defeated = true
-	print("F3 exit open after boss:  %s (expect true)" % fm.exit_open())
-	fm.generate_floor(2)
-	print("F2 special cond: '%s'" % fm.special_condition())
-	fm.special_exit_met = true
-	print("F2 exit via back door:    %s (expect true)" % fm.exit_open())
+    fm.generate_floor(3)
+    print("F3 exit open before boss: %s (expect false)" % fm.exit_open())
+    fm.boss_defeated = true
+    print("F3 exit open after boss:  %s (expect true)" % fm.exit_open())
+    fm.generate_floor(2)
+    print("F2 special cond: '%s'" % fm.special_condition())
+    fm.special_exit_met = true
+    print("F2 exit via back door:    %s (expect true)" % fm.exit_open())
 
-	var ap0 := GameState.achievement_points
-	Achievements.unlock("first_steps")
-	Achievements.unlock("boss_hunter")
-	Achievements.unlock("first_steps")  # duplicate should no-op
-	print("AP=%d count=%d (expect 25, 2)" % [GameState.achievement_points, Achievements.count()])
+    Achievements.unlock("first_steps")
+    Achievements.unlock("boss_hunter")
+    Achievements.unlock("first_steps")
+    print("AP=%d count=%d (expect 25, 2)" % [GameState.achievement_points, Achievements.count()])
 
-	var clock := CLOCK_SCRIPT.new()
-	add_child(clock)
-	clock.start(100.0)
-	clock.add_time(50.0)
-	print("clock after +50: %.0f (expect 150)" % clock.time_left)
+    clock = CLOCK_SCRIPT.new()
+    add_child(clock)
+    clock.start(100.0)
+    clock.add_time(50.0)
+    print("clock after +50: %.0f (expect 150)" % clock.time_left)
 
-	GameState.credits = 1234
-	GameState.power_budget = 1.1
-	GameState.save_game()
-	GameState.reset()
-	var ok := GameState.load_game()
-	print("save/load: %s credits=%d pb=%.2f (expect true 1234 1.10)" % [ok, GameState.credits, GameState.power_budget])
+    GameState.credits = 1234
+    GameState.power_budget = 1.1
+    GameState.save_game()
+    GameState.reset()
+    var ok := GameState.load_game()
+    print("save/load: %s credits=%d pb=%.2f (expect true 1234 1.10)" % [ok, GameState.credits, GameState.power_budget])
 
-	# --- combat slice (decided model: top-down arcade action) ---
-	var p := PLAYER_SCRIPT.new()
-	add_child(p)
-	p.global_position = Vector2.ZERO
-	p.weapon_family = "sword"
-	p.facing = Vector2.RIGHT
+    # --- combat slice (top-down arcade action) ---
+    var p := PLAYER_SCRIPT.new()
+    add_child(p)
+    p.use_mouse_aim = false
+    p.global_position = Vector2.ZERO
+    p.weapon_family = "sword"
+    p.facing = Vector2.RIGHT
 
-	var e := ENEMY_SCRIPT.new()
-	add_child(e)
-	e.global_position = Vector2(30, 0)  # in front, inside sword range 46
-	print("in-front hit: %s (expect true)" % p.attack_hits(e.global_position, e.hit_radius))
-	e.global_position = Vector2(-40, 0)  # behind the facing
-	print("behind hit:   %s (expect false)" % p.attack_hits(e.global_position, e.hit_radius))
+    var e := ENEMY_SCRIPT.new()
+    add_child(e)
+    e.global_position = Vector2(30, 0)
+    print("in-front hit: %s (expect true)" % p.attack_hits(e.global_position, e.hit_radius))
+    e.global_position = Vector2(-40, 0)
+    print("behind hit:   %s (expect false)" % p.attack_hits(e.global_position, e.hit_radius))
 
-	e.global_position = Vector2(30, 0)
-	var hp0 := e.health
-	var hits: int = p.attack()
-	print("sword hit count: %d  enemy hp %d->%d (expect 1, 30->18)" % [hits, hp0, e.health])
-	p._attack_cd = 0.0; p.attack()
-	p._attack_cd = 0.0; p.attack()
-	print("enemy dead: %s hp=%d (expect true hp=0)" % [e.health == 0, e.health])
+    e.global_position = Vector2(30, 0)
+    var hp0 := e.health
+    var hits: int = p.attack()
+    print("sword hit count: %d  enemy hp %d->%d (expect 1, 30->18)" % [hits, hp0, e.health])
+    p._attack_cd = 0.0
+    p.attack()
+    p._attack_cd = 0.0
+    p.attack()
+    print("enemy dead: %s hp=%d (expect true hp=0)" % [e.health == 0, e.health])
 
-	var d: bool = p.dash()
-	print("dash ok: %s invuln: %s (expect true true)" % [d, p.invuln])
-	print("gun reaches 200px: %s (expect true)" % _gun_reach_test())
+    var d: bool = p.dash()
+    print("dash ok: %s invuln: %s (expect true true)" % [d, p.invuln])
+    print("gun reaches 200px: %s (expect true)" % _gun_reach_test())
 
-	print("=== selftest done ===")
+    # --- enemy AI: chase + contact damage ---
+    var p2 := PLAYER_SCRIPT.new()
+    add_child(p2)
+    p2.use_mouse_aim = false
+    p2.global_position = Vector2.ZERO
+    p2.health = 100
+    var e2 := ENEMY_SCRIPT.new()
+    add_child(e2)
+    e2.global_position = Vector2(200, 0)
+    e2._target = p2
+    var cd: Vector2 = e2.chase_dir()
+    print("enemy chases left: %s (expect true)" % (cd.x < -0.9))
+    e2.global_position = Vector2(10, 0)
+    var touched: bool = e2._try_touch()
+    print("contact damage: hit=%s hp=%d (expect true 92)" % [touched, p2.health])
+
+    # --- waves spawn ---
+    var before := get_tree().get_nodes_in_group("enemies").size()
+    _spawn_wave(3)
+    var added := get_tree().get_nodes_in_group("enemies").size() - before
+    print("wave spawn: +%d (expect 3)" % added)
+
+    var k0 := kills
+    var w: Array = _spawn_wave(1)
+    w[0].take_damage(9999, Vector2(900, 900))
+    print("kill counter: %d->%d (expect +1)" % [k0, kills])
+
+    # --- boss gates the exit ---
+    fm.generate_floor(3)
+    var boss = _spawn_boss()
+    print("boss gate before: %s (expect false)" % fm.exit_open())
+    boss.take_damage(9999, Vector2(500, 500))
+    print("boss gate after:  %s (expect true)" % fm.exit_open())
+
+    GameState.reset()
+    GameState.save_game()
+    print("=== selftest done ===")
 
 func _gun_reach_test() -> bool:
-	var g := PLAYER_SCRIPT.new()
-	add_child(g)
-	g.weapon_family = "gun"
-	g.facing = Vector2.RIGHT
-	var r: bool = g.attack_hits(Vector2(200, 0), 14.0)
-	g.queue_free()
-	return r
+    var g := PLAYER_SCRIPT.new()
+    add_child(g)
+    g.use_mouse_aim = false
+    g.weapon_family = "gun"
+    g.facing = Vector2.RIGHT
+    var r: bool = g.attack_hits(Vector2(200, 0), 14.0)
+    g.queue_free()
+    return r
