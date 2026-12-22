@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.import
+export_presets.cfg
+
+# Tool binaries (Godot editor/downloads — do NOT commit)
+tools/
+
+# OS cruft
+Thumbs.db
+.DS_Store

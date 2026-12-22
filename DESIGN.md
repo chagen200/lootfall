@@ -1,0 +1,112 @@
+# THE DESCENT — working title
+*(placeholder name; DCC-inspired roguelite crawl, ORIGINAL IP — no Dungeon Crawler Carl branding, ever, anywhere)*
+
+**One-liner:** A comedic roguelite dungeon crawl. You and a personality-forward companion descend a 10-floor mega-dungeon against a per-floor clock. Every run you come back a little tougher; every floor the dungeon comes back a little bigger. Outlandish achievements are the real loot.
+
+**Pitch in one breath:** Hades' itch-to-rerun, DCC's tone and timetable, achievements as currency instead of a checklist.
+
+---
+
+## 1. Core loop (locked from Chase's spec)
+- **10-floor descent.** Reaching Floor 10 = the campaign win.
+- **Per-floor timer: 20–30 min** (the "collapse clock"). Timer is the design engine — it forces decisions and makes every second a resource.
+- **Floors grow with depth.** Floor 1 is a tutorial-sized taste; Floor 10 is a sprawl.
+- **Outlandish achievements.** Named, snarky, collectible. NOT a side menu — a core system.
+- **Meta-progression.** You start each descent a little tougher than the last, so Floor 10 becomes reachable through play, not luck.
+- **The exit is earned.** Reaching the stairs isn't enough — a floor's descent stays **locked until you defeat the floor boss (the gatekeeper)** OR satisfy a **special condition** that pops an alternate way down (secret exit, quest chain, no-hit boss, speedrun gate). No boss kill, no stairs — unless you find the back door.
+- **Extraction is a choice.** At a floor boundary you **bank your loot and bail** — spoils go to your permanent stash and strengthen future crawls, but you don't win — or you **descend**, risking it all toward Floor 10. *Keep-or-push is the tension spine.* Solo it's pure risk/reward; in multiplayer it's the drama of who extracts and who gambles.
+- **Modes (Chase's pivot, 2026-12-21):** 4-player co-op crawl, large-lobby **Deathmatch** crawl, or **Team DM** crawl. **Floor 10 crowns exactly one winner or one winning team.** (See §11.)
+
+## Intake — where race & class are chosen (Chase's call-out)
+Yes — and here's the cleanest way to do it:
+- **Intake is a pre-run lobby, not a numbered floor.** You keep 10 real crawl floors ("reach Floor 10" stays clean), and Intake is the ritual *before every descent*: pick **race + class**, spend meta-currency, grab a starting kit, then step onto Floor 1.
+- Why a lobby and not Floor 1: character choice is the **build-variety engine** — you re-pick each descent, exactly like Hades' weapon pick. Locking it to a one-time Floor 1 kills replay identity.
+- Presentation: Intake should feel like a grim-comedy **processing / briefing room** at the top of the dungeon. This is where the AAA-onboarding bar lives — make it *feel* great, not a menu.
+- Alternative, if you want the ritual to literally read as the first stop: label it **Floor 1: Intake** (short, no clock), which pushes the fight-floors to 2–10. Either works. **Recommendation: the un-numbered lobby** — clean count, clean onboarding.
+
+## 2. Session structure — the fix (Chase, read this one)
+10 floors × ~25 min = a **4–5 hour gauntlet**. That is a *campaign*, not a "one more run" — and it's exactly the thing that bounces non-RPG players. So:
+
+**A floor = a session. The descent = the campaign.**
+- Each floor is a discrete, timed challenge you can enter, clear, and quit after.
+- Between floors: a safe room + shop (spend, upgrade, save, exit).
+- You save at floor boundaries. "Run" = one floor. "Descent to Floor 10" = the long game that meta-progression makes easier.
+
+This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment per sitting. It also makes Chase's "start a little tougher so you can reach floor 10" literally the meta-arc.
+
+## 3. The collapse clock (design philosophy)
+- **Soft pressure, not a guillotine.** Time is a *budget*.
+  - Clearing rooms fast, killing streaks, completing quests, and certain achievements **add seconds**.
+  - Wasting time (backtracking, dithering, tanking hits) drains it.
+- Hitting zero: forced emergency-evac (lose floor loot, keep meta) — not instant death. Punishing, not rage-quitting.
+- Ballpark: floor budget = 60–90s per room cleared + a 3–5 min banked cushion. Tune later.
+
+## 4. Floor scaling (proposed curve)
+- Room count: `rooms(N) ≈ 6 + round(1.4 * (N-1))` → F1 ≈ 6 rooms, F10 ≈ 19 rooms.
+- New per floor: 1 theme biome, 1 gatekeeper/boss (**guards the descent**), 1–3 side quests, 2–4 new enemy types.
+- **Descent gate:** the exit opens ONLY on boss defeat or a floor-specific special condition. Some floors hand you a harder alternate route for better rewards — risk the back door, or earn the front.
+- Themes escalate in absurdity, not just HP bars.
+
+## 5. Meta-progression (the "a little tougher" curve)
+- Two currencies:
+  - **Credits** — earned from kills/objectives/selling junk → permanent stat bumps.
+  - **Achievement Points** — earned from the outlandish achievements → unlocks (races, classes, starting kits).
+- A **power budget** grows ~8–10% per completed-floor milestone. Fresh player: realistic ceiling ~Floor 3–4. ~10–15 descents in: Floor 10 is in reach. Cap the ceiling so it stays a fight.
+- Guiding rule: difficulty rides **new content**, not just bigger numbers.
+
+## 6. Content pillars (the "tons of")
+- **Races:** start 4–6, unlock to ~12. Each = a passive + a starting ability.
+- **Classes:** start 3–4, unlock to ~10. Distinct verbs, not stat skins.
+- **Spells / Abilities:** actives + passives; **ranked abilities that level through use** (Chase's stated HHFWM inspiration — abilities evolve by doing, not by spending).
+- **Quests:** per-floor objectives that also feed the timer and achievements.
+- **Achievements:** outlandish, named, collectible. Some grant currency/meta, some are pure bragging. First ~40 written in plain English before a line of code.
+
+## 7. "Hooks a non-RPG player" (the make-or-break bar)
+- **Readable combat:** ~4 buttons, juicy feedback, zero proc-percentage spreadsheets.
+- Runs short enough that a bad one costs 20 min, not an evening.
+- The **comedy and the companion** carry the tone — tone is the product.
+- First 20 minutes must feel AAA and be fun before any breadth.
+
+## 8. Art & pipeline (all local)
+- **2D top-down**, one unified look, sprites generated on-machine:
+  - PixelLab CLI (sprites, tiles, UI, icons)
+  - ComfyUI (portraits, splash, texture)
+  - Local Qwen (race/class/spell/achievement text)
+  - ElevenLabs (companion barks, optional)
+- One seamless floor kit per biome; no mixed tilesets (per standing art rules).
+
+## 9. OPEN FORKS (decide before deep build)
+1. **Combat model + perspective** — the one true architecture fork:
+   - (A) **Top-down action** (Hades / Vampire Survivors reflex) — *recommended*: best non-RPG hook, fastest to "fun," pairs with the clock.
+   - (B) Isometric tactical (slower, D2-like).
+   - (C) Turn-based / card-battler (Slay the Spire).
+2. Engine: **Godot 4** (chosen — free, solo-fast, exports everywhere).
+3. Mascot/companion identity + tone rating (how crude).
+4. **Netcode authority** (only matters once we go networked): server-authoritative vs peer-host. Recommend a host-authoritative model on Godot's built-in **ENet high-level multiplayer** for co-op; decide before any networked build starts.
+
+## 10. Status
+- [ ] Combat fork decided
+- [x] Godot project scaffolded (spine: timed floor loop + achievement system + meta save) — **Godot 4.8 staged, self-test green**
+- [ ] First-floor vertical slice playable
+- [ ] ~40 achievements written
+
+## 11. Multiplayer & the extraction loop (Chase's pivot — 2026-12-21)
+**The idea, cleaned up:** this becomes a **PvPvE magic extraction crawl** — "CoD + magic + dungeon crawl." Game-type is chosen at Intake:
+- **4-player co-op crawl** — a squad descends together; loot shared or split.
+- **Deathmatch crawl (large lobby)** — free-for-all; everyone races, gates become chokepoints you fight over.
+- **Team DM crawl** — squads; one winning team.
+
+**Floor 10 is the only win.** Everything before it is a qualifier: exactly one winner, or one winning team.
+
+**The extraction loop (the good part):**
+- At each floor boundary you choose: **bank the spoils and extract** (loot → permanent stash, beefs up future crawls — but you get no win) **or descend** (risk everything for Floor 10).
+- This is the **Tarkov/CoD tension** grafted onto the collapse clock: the clock pushes you *down*, the loot pulls you *out*. Every floor boundary is a real decision, not a walk.
+
+**Build order (do NOT invert this):**
+1. **Solo/co-op-capable vertical slice FIRST** — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
+2. **Then 4-player co-op over Tailscale** — Godot ENet high-level multiplayer. This is the first *networked* milestone, and the first real scope cliff.
+3. **Then DM modes + matchmaking** — only if it earns its keep.
+
+**Why not multiplayer first:** netcode, matchmaking, lobby/session hosting, and anti-cheat are a live-service problem, not a slice. It multiplies the build ~5–10×. Design the state model to be serializable and authority-friendly *now* (cheap), build the network layer *later* (expensive). Flagging honestly: you're a solo dev with a second engine on the other burner.
+
+**Tension to keep in view:** "Hades-like short run, non-RPG-friendly" (single-player) vs "large-lobby deathmatch" (competitive) pull different ways. The **extraction choice unifies them** — short risk sessions that feed one long meta. Keep that as the through-line and both audiences are served.

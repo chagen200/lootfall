@@ -1,0 +1,36 @@
+extends Node
+## Per-floor generation + the descent gate.
+## Exit opens ONLY on boss defeat OR a floor-specific special condition.
+
+const FLOOR_MAX := 10
+
+var floor_num: int = 1
+var room_count: int = 0
+var biome: String = ""
+var boss_name: String = ""
+var boss_defeated: bool = false
+var special_exit_met: bool = false
+
+const BIOMES := ["Sewer", "Mall", "Suburbs", "Trainyard", "Asylum",
+	"Casino", "Cathedral", "Foundry", "Void", "Throne"]
+
+## Floors that offer an alternate, harder "back door" to the next floor.
+const SPECIAL_EXITS := {
+	2: "quest_chain",
+	5: "no_hit_boss",
+	8: "speedrun_under_10",
+}
+
+func generate_floor(n: int) -> void:
+	floor_num = clampi(n, 1, FLOOR_MAX)
+	room_count = 6 + int(round(1.4 * (floor_num - 1)))
+	biome = BIOMES[(floor_num - 1) % BIOMES.size()]
+	boss_name = "Gatekeeper of Floor %d" % floor_num
+	boss_defeated = false
+	special_exit_met = false
+
+func special_condition() -> String:
+	return String(SPECIAL_EXITS.get(floor_num, ""))
+
+func exit_open() -> bool:
+	return boss_defeated or special_exit_met
