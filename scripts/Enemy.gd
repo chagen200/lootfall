@@ -16,6 +16,28 @@ var touch_cd := 0.75
 var is_boss := false
 var stun_time := 0.0
 
+# ---- elites: tougher, tinted variants that pay out ----
+var elite := false
+var elite_mod := ""
+var heal_on_touch := 0
+
+# ---- boss: telegraphed slam ----
+var slam_state := 0
+var slam_timer := 0.0
+var slam_radius := 150.0
+var slam_damage := 26
+var enraged := false
+
+const SLAM_WINDUP := 0.8
+const SLAM_RECOVER := 0.55
+const SLAM_COOLDOWN := 1.4
+const ELITE_TINTS := {
+    "swift": Color(0.55, 0.9, 1.0),
+    "armored": Color(0.78, 0.82, 0.92),
+    "volatile": Color(1.0, 0.55, 0.2),
+    "vampiric": Color(0.85, 0.3, 0.75),
+}
+
 var _kb := Vector2.ZERO
 var _touch := 0.0
 var _flash := 0.0
@@ -33,12 +55,51 @@ func _physics_process(delta: float) -> void:
 
     if not is_instance_valid(_target):
         _target = _find_player()
-    var push: Vector2 = chase_dir() * speed if stun_time <= 0.0 else Vector2.ZERO
+    if is_boss:
+        _boss_think(delta)
+    var rooted: bool = stun_time > 0.0 or (is_boss and slam_state == 1)
+    var push: Vector2 = chase_dir() * speed if not rooted else Vector2.ZERO
     velocity = push + _kb
-    if stun_time <= 0.0:
+    if not rooted:
         _try_touch()
     move_and_slide()
     queue_redraw()
+
+## Boss slam: damage every player inside the ring. Returns true if it landed.
+func _slam() -> bool:
+    var hit := false
+    for p in get_tree().get_nodes_in_group("player"):
+        if not is_instance_valid(p):
+            continue
+        if p.global_position.distance_to(global_position) > slam_radius:
+            continue
+        if p.has_method("take_damage"):
+            p.take_damage(slam_damage, global_position)
+            hit = true
+    return hit
+
+## Boss beats: close the gap, then wind up a ringed slam players can walk out of.
+func _boss_think(delta: float) -> void:
+    slam_timer = maxf(0.0, slam_timer - delta)
+    if stun_time > 0.0:
+        return
+    var dist := 9999.0
+    if is_instance_valid(_target):
+        dist = global_position.distance_to(_target.global_position)
+    match slam_state:
+        0:
+            if dist <= slam_radius * 0.8:
+                slam_state = 1
+                slam_timer = SLAM_WINDUP
+        1:
+            if slam_timer <= 0.0:
+                _slam()
+                slam_state = 2
+                slam_timer = SLAM_RECOVER
+        2:
+            if slam_timer <= 0.0:
+                slam_state = 0
+                slam_timer = SLAM_COOLDOWN
 
 ## Pure: unit vector toward the current target (zero if none). Testable headless.
 func chase_dir() -> Vector2:
@@ -58,6 +119,8 @@ func _try_touch() -> bool:
     _touch = touch_cd
     if _target.has_method("take_damage"):
         _target.take_damage(touch_damage, global_position)
+        if heal_on_touch > 0:
+            health = mini(max_health, health + heal_on_touch)
         return true
     return false
 
@@ -74,6 +137,10 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         return
     health = max(0, health - amount)
     _flash = 0.12
+    if is_boss and not enraged and health <= int(max_health * 0.4):
+        enraged = true
+        speed *= 1.3
+        slam_damage = int(round(slam_damage * 1.35))
     if from != global_position:
         var kb_scale := 0.4 if is_boss else 1.0
         _kb = (global_position - from).normalized() * knockback * kb_scale
@@ -83,8 +150,17 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
 
 func _draw() -> void:
     if is_boss:
+        if slam_state == 1:
+            var k: float = 1.0 - clampf(slam_timer / SLAM_WINDUP, 0.0, 1.0)
+            draw_circle(Vector2.ZERO, slam_radius, Color(1.0, 0.2, 0.15, 0.10))
+            draw_arc(Vector2.ZERO, slam_radius * k, 0.0, TAU, 48, Color(1.0, 0.35, 0.25, 0.95), 3.0)
         draw_circle(Vector2.ZERO, 22.0, Color(0.55, 0.12, 0.2))
         draw_circle(Vector2.ZERO, 14.0, Color(0.85, 0.25, 0.25))
+    elif elite:
+        var tint: Color = ELITE_TINTS.get(elite_mod, Color(0.95, 0.65, 0.2))
+        draw_circle(Vector2.ZERO, 16.0, tint.darkened(0.55))
+        draw_circle(Vector2.ZERO, 12.0, tint)
+        draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 28, Color(1, 1, 1, 0.45), 2.0)
     else:
         draw_circle(Vector2.ZERO, 12.0, Color(0.72, 0.24, 0.28))
     draw_circle(chase_dir() * 5.0, 3.0, Color(1, 0.9, 0.4))

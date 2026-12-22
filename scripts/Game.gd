@@ -16,6 +16,7 @@ const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
 const Quests := preload("res://scripts/Quests.gd")
 const Spells := preload("res://scripts/Spells.gd")
+const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -45,6 +46,7 @@ var _shop
 var _fails := 0
 var _dev_gold := 0
 var _shot_bounties := false
+var _demo := ""
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -69,6 +71,8 @@ func _ready() -> void:
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
             _dev_gold = int(s.substr(7))
+        elif s.begins_with("--demo="):
+            _demo = s.substr(7)
     if _pick != "":
         var parts := _pick.split(",")
         race_id = parts[0]
@@ -81,14 +85,43 @@ func _ready() -> void:
             carried = _dev_gold           # demo gold in hand for shop captures
             if is_instance_valid(hud):
                 hud.carried = carried
+        if _demo != "":
+            _demo_scene()
         if _shot_shop:
             _open_shop()
         if _shot_path != "":
-            _capture_after(0.9)
+            _capture_after(0.45 if _demo != "" else 0.9)
     else:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
         _show_intake()
+
+## Capture helper: park one of each elite in a ring plus a boss mid-telegraph.
+func _demo_scene() -> void:
+    if _demo != "elites":
+        return
+    var p: Node2D = null
+    for n in get_tree().get_nodes_in_group("player"):
+        p = n
+        break
+    if p == null:
+        return
+    var ring := 190.0
+    for i in ELITE_MODS.size():
+        var e = ENEMY_SCRIPT.new()
+        add_child(e)
+        e.max_health = 30
+        e.health = 30
+        var ang: float = TAU * float(i) / float(ELITE_MODS.size()) - PI * 0.5
+        e.global_position = p.global_position + Vector2(cos(ang), sin(ang)) * ring
+        make_elite(e, String(ELITE_MODS[i]))
+    var b = _spawn_boss()
+    b.global_position = p.global_position + Vector2(-250, 150)
+    b._target = p
+    b.slam_state = 1
+    b.slam_timer = 0.74
+    if is_instance_valid(hud):
+        hud.show_message("ELITES INBOUND", 2.0)
 
 ## Front door: nobody enters the dungeon without picking who they are.
 func _show_intake() -> void:
@@ -227,19 +260,47 @@ func _spawn_wave(n: int) -> Array:
         add_child(e)
         var ang := randf() * TAU
         e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0)
+        if randf() < elite_chance():
+            make_elite(e, String(ELITE_MODS[randi() % ELITE_MODS.size()]))
         e.died.connect(_on_enemy_died.bind(e))
         out.append(e)
     return out
 
+## Elites show up more often the deeper the run: 10% on floor 1, +5% per floor, capped at 45%.
+func elite_chance() -> float:
+    var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
+    return minf(0.45, 0.10 + 0.05 * float(max(1, f) - 1))
+
+## Promote a fresh mob into an elite: 2.6x hp plus one visible modifier.
+func make_elite(e: Node, mod_id: String) -> void:
+    e.elite = true
+    e.elite_mod = mod_id
+    e.max_health = int(round(float(e.max_health) * 2.6))
+    e.health = e.max_health
+    e.hit_radius = 16.0
+    match mod_id:
+        "swift":
+            e.speed *= 1.45
+        "armored":
+            e.speed *= 0.85
+            e.knockback *= 0.4
+        "volatile":
+            e.touch_damage = int(round(float(e.touch_damage) * 1.6))
+        "vampiric":
+            e.touch_damage = int(round(float(e.touch_damage) * 1.2))
+            e.heal_on_touch = 4
+
 func _spawn_boss():
     var b := ENEMY_SCRIPT.new()
     b.is_boss = true
-    b.max_health = 320
-    b.health = 320
+    b.max_health = 380
+    b.health = 380
     b.hit_radius = 30.0
     b.speed = 66.0
     b.touch_damage = 16
     b.knockback = 160.0
+    b.slam_radius = 165.0
+    b.slam_damage = 26
     add_child(b)
     var origin := Vector2.ZERO
     if is_instance_valid(player):
@@ -257,8 +318,13 @@ func _on_enemy_died(e: Node) -> void:
     kills += 1
     _bounty_book("kill", 1)
     _drop_loot(e.global_position, _loot_value(false))
+    if e.elite:
+        _drop_loot(e.global_position + Vector2(20, 0), _loot_value(false) + 3)
+        _bounty_book("elite", 1)
+        if is_instance_valid(hud):
+            hud.show_message("ELITE DOWN - %s" % String(e.elite_mod).to_upper(), 2.0)
     _on_kill_traits(e.global_position)
-    _award_xp(2 if e.is_boss else 1)
+    _award_xp(3 if e.elite else 1)
     if is_instance_valid(hud):
         hud.kills = kills
 
@@ -893,6 +959,71 @@ func _selftest() -> void:
         caster.class_spell_name() != "-" and caster.race_active_name() != "-")
     mob.queue_free()
     caster.queue_free()
+    # --- elites: tougher variants that pay out ---
+    fm.floor_num = 1
+    var c1: float = elite_chance()
+    fm.floor_num = 6
+    var c6: float = elite_chance()
+    _check("elite chance climbs with depth (F1 %.0f%%, F6 %.0f%%)" % [c1 * 100.0, c6 * 100.0],
+        c1 < c6 and is_equal_approx(c6, 0.35))
+    fm.floor_num = 1
+    var el := ENEMY_SCRIPT.new()
+    add_child(el)
+    var el_hp0: int = el.max_health
+    var el_spd0: float = el.speed
+    var el_kb0: float = el.knockback
+    make_elite(el, "swift")
+    _check("swift elite: %d -> %d hp, speed %.0f -> %.0f" % [el_hp0, el.max_health, el_spd0, el.speed],
+        el.elite and el.max_health > el_hp0 and el.speed > el_spd0)
+    var arm := ENEMY_SCRIPT.new()
+    add_child(arm)
+    make_elite(arm, "armored")
+    _check("armored elite shrugs off knockback (%.0f -> %.0f)" % [el_kb0, arm.knockback],
+        arm.knockback < el_kb0)
+    var vamp := ENEMY_SCRIPT.new()
+    add_child(vamp)
+    var vamp_dmg0: int = vamp.touch_damage
+    make_elite(vamp, "vampiric")
+    _check("vampiric elite hits harder and heals on touch (%d -> %d, +%d hp)" % [vamp_dmg0, vamp.touch_damage, vamp.heal_on_touch],
+        vamp.touch_damage > vamp_dmg0 and vamp.heal_on_touch > 0)
+
+    # --- boss telegraph: ringed slam, dodgeable, enrage at 40% ---
+    var big = _spawn_boss()
+    var vic := PLAYER_SCRIPT.new()
+    add_child(vic)
+    vic.global_position = big.global_position + Vector2(60, 0)
+    vic.snapshot_base()
+    vic.health = vic.max_health
+    var vh0: int = vic.health
+    big._slam()
+    _check("boss slam hits inside the %.0fpx ring (%d -> %d hp)" % [big.slam_radius, vh0, vic.health],
+        vic.health < vh0)
+    vic.health = vic.max_health
+    vic.global_position = big.global_position + Vector2(big.slam_radius + 90.0, 0)
+    var vh1: int = vic.health
+    big._slam()
+    _check("boss slam misses outside the ring (%d hp unchanged)" % vic.health, vic.health == vh1)
+    big.slam_state = 0
+    big.slam_timer = 0.0
+    big.slam_radius = 165.0
+    vic.global_position = big.global_position + Vector2(90, 0)
+    big._target = vic
+    big._boss_think(0.016)
+    _check("boss starts a windup when the player closes in (state %d)" % big.slam_state, big.slam_state == 1)
+    big.slam_timer = 0.001
+    big._boss_think(0.01)
+    _check("windup resolves into the slam (state %d)" % big.slam_state, big.slam_state == 2)
+    big.health = int(big.max_health * 0.3)
+    var bspd: float = big.speed
+    var bdmg: int = big.slam_damage
+    big.take_damage(1, Vector2(9999, 9999))
+    _check("boss enrages under 40%% hp (speed %.0f -> %.0f, slam %d -> %d)" % [bspd, big.speed, bdmg, big.slam_damage],
+        big.enraged and big.speed > bspd and big.slam_damage > bdmg)
+    big.queue_free()
+    vic.queue_free()
+    el.queue_free()
+    arm.queue_free()
+    vamp.queue_free()
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")
