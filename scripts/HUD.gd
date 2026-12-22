@@ -71,7 +71,7 @@ func _ready() -> void:
     _boss_name.size = Vector2(380, 22)
     _boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _boss_name.add_theme_font_size_override("font_size", 18)
-    _boss_name.text = "THE GATEKEEPER"
+    _boss_name.text = "THE KEEPER"
     _boss_name.visible = false
     add_child(_boss_name)
 
@@ -146,6 +146,8 @@ func _process(delta: float) -> void:
         _boss_bg.visible = live_boss
         _boss_fill.visible = live_boss
         _boss_name.visible = live_boss
+        if live_boss and is_instance_valid(boss):
+            _boss_name.text = String(boss.boss_name).to_upper()
         if live_boss and boss.max_health > 0:
             _boss_fill.size.x = 376.0 * clampf(float(boss.health) / float(boss.max_health), 0.0, 1.0)
 

@@ -17,6 +17,7 @@ const Items := preload("res://scripts/Items.gd")
 const Quests := preload("res://scripts/Quests.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
+const Bosses := preload("res://scripts/Bosses.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -90,7 +91,7 @@ func _ready() -> void:
         if _shot_shop:
             _open_shop()
         if _shot_path != "":
-            _capture_after(0.45 if _demo != "" else 0.9)
+            _capture_after(0.2 if _demo == "charge" else (0.45 if _demo != "" else 0.9))
     else:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
@@ -98,6 +99,21 @@ func _ready() -> void:
 
 ## Capture helper: park one of each elite in a ring plus a boss mid-telegraph.
 func _demo_scene() -> void:
+    if _demo == "charge":
+        var pb: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            pb = n
+            break
+        if pb == null:
+            return
+        fm.floor_num = 4
+        var cb = _spawn_boss()
+        cb.global_position = pb.global_position + Vector2(-300, 60)
+        cb._target = pb
+        cb._charge_dir = (pb.global_position - cb.global_position).normalized()
+        cb.slam_state = 3
+        cb.slam_timer = 0.26
+        return
     if _demo != "elites":
         return
     var p: Node2D = null
@@ -290,17 +306,31 @@ func make_elite(e: Node, mod_id: String) -> void:
             e.touch_damage = int(round(float(e.touch_damage) * 1.2))
             e.heal_on_touch = 4
 
+var _boss_book := Bosses.new()
+var _summon_probe := 0
+const CHARGE_TIME_REF := 0.28
+
+## Test probe: counts summon pings without spawning anything.
+func _probe_summon(_at: Vector2) -> void:
+    _summon_probe += 1
+
+## Floor keeper from the Bosses table: name, tint, hp/speed scaling, pattern.
 func _spawn_boss():
     var b := ENEMY_SCRIPT.new()
+    var spec: Dictionary = _boss_book.for_floor(int(fm.floor_num) if is_instance_valid(fm) else 1)
     b.is_boss = true
-    b.max_health = 380
-    b.health = 380
+    b.boss_name = String(spec["name"])
+    b.boss_color = spec["color"]
+    b.pattern = String(spec["pattern"])
+    b.max_health = int(spec["hp"])
+    b.health = b.max_health
     b.hit_radius = 30.0
-    b.speed = 66.0
+    b.speed = float(spec["speed"])
     b.touch_damage = 16
     b.knockback = 160.0
-    b.slam_radius = 165.0
-    b.slam_damage = 26
+    b.slam_radius = float(spec["radius"])
+    b.slam_damage = int(spec["dmg"])
+    b.summon_cb = Callable(self, "_boss_summon")
     add_child(b)
     var origin := Vector2.ZERO
     if is_instance_valid(player):
@@ -310,7 +340,18 @@ func _spawn_boss():
     if is_instance_valid(hud):
         hud.boss = b
     b.died.connect(_on_boss_died.bind(b))
+    if is_instance_valid(hud):
+        hud.show_message(String(spec["line"]).to_upper(), 3.0)
     return b
+
+## "summon" pattern: three adds, no elite roll, dropped around the keeper.
+func _boss_summon(at: Vector2) -> void:
+    for i in 3:
+        var e = ENEMY_SCRIPT.new()
+        add_child(e)
+        var ang: float = TAU * float(i) / 3.0 + randf() * 0.6
+        e.global_position = at + Vector2(cos(ang), sin(ang)) * 74.0
+        e.died.connect(_on_enemy_died.bind(e))
 
 func _on_enemy_died(e: Node) -> void:
     if not is_instance_valid(e) or e.is_boss:
@@ -1024,6 +1065,66 @@ func _selftest() -> void:
     el.queue_free()
     arm.queue_free()
     vamp.queue_free()
+    # --- ten floors, ten keepers ---
+    _check("boss table has one keeper per floor (%d)" % _boss_book.count(), _boss_book.count() == 10)
+    _check("every keeper pattern is implemented", _boss_book.patterns_valid())
+    var b1: Dictionary = _boss_book.for_floor(1)
+    _check("floor 1 keeper is %s (%d hp)" % [String(b1["name"]), int(b1["hp"])],
+        String(b1["name"]) == "The Gatekeeper" and int(b1["hp"]) == 380)
+    var b5: Dictionary = _boss_book.for_floor(5)
+    var b10: Dictionary = _boss_book.for_floor(10)
+    _check("keepers scale with depth (%d -> %d -> %d hp)" % [int(b1["hp"]), int(b5["hp"]), int(b10["hp"])],
+        int(b5["hp"]) > int(b1["hp"]) and int(b10["hp"]) > int(b5["hp"]))
+    _check("floor numbers clamp to the table (%s)" % _boss_book.name_for(99),
+        _boss_book.name_for(99) == _boss_book.name_for(10) and _boss_book.name_for(-3) == String(b1["name"]))
+    var seen := {}
+    for f in range(1, 11):
+        seen[String(_boss_book.for_floor(f)["pattern"])] = true
+    _check("all four keeper patterns appear across the ten floors (%s)" % str(seen.keys()), seen.size() == 4)
+
+    # --- pattern behaviour on the live enemy ---
+    fm.floor_num = 1
+    var bslam = _spawn_boss()
+    _check("spawned keeper carries its table name (%s)" % bslam.boss_name, bslam.boss_name == "The Gatekeeper" and bslam.pattern == "slam")
+    fm.floor_num = 4
+    var bchg = _spawn_boss()
+    _check("floor 4 keeper charges (%s, %s)" % [bchg.boss_name, bchg.pattern],
+        bchg.pattern == "charge" and bchg.boss_name == "Iron Widow")
+    var pv := PLAYER_SCRIPT.new()
+    add_child(pv)
+    pv.global_position = bchg.global_position + Vector2(120, 0)
+    pv.snapshot_base()
+    bchg._target = pv
+    var nxt: int = bchg._resolve()
+    _check("charge resolve starts the rush (state %d, dir len %.2f)" % [nxt, bchg._charge_dir.length()],
+        nxt == 3 and bchg._charge_dir.length() > 0.9)
+    bchg.slam_state = 3
+    bchg.slam_timer = CHARGE_TIME_REF
+    bchg._physics_process(0.1)
+    _check("rush drives the body at charge speed (velocity %.0f px/s)" % bchg.velocity.length(),
+        bchg.velocity.length() > 400.0)
+    fm.floor_num = 2
+    var bfz = _spawn_boss()
+    _check("frenzy winds up faster than slam (%.2fs vs %.2fs)" % [bfz._windup(), bslam._windup()],
+        bfz._windup() < bslam._windup())
+    bfz.slam_chain = 1
+    bfz.slam_state = 2
+    bfz.slam_timer = 0.001
+    bfz._boss_think(0.01)
+    _check("frenzy chains a second slam (chain %d, state %d)" % [bfz.slam_chain, bfz.slam_state],
+        bfz.slam_chain == 0 and bfz.slam_state == 2)
+    fm.floor_num = 3
+    var bsum = _spawn_boss()
+    _summon_probe = 0
+    bsum.summon_cb = Callable(self, "_probe_summon")
+    bsum._resolve()
+    _check("summon keeper calls its adds (%d ping)" % _summon_probe, _summon_probe == 1)
+    bslam.queue_free()
+    bchg.queue_free()
+    bfz.queue_free()
+    bsum.queue_free()
+    pv.queue_free()
+    fm.floor_num = 1
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")

@@ -1,0 +1,109 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== THE DESCENT selftest ===
+rooms F1=6 F10=19 (expect 6 and 19)
+F3 exit open before boss: false (expect false)
+F3 exit open after boss:  true (expect true)
+F2 special cond: 'quest_chain'
+F2 exit via back door:    true (expect true)
+AP=25 count=2 (expect 25, 2)
+clock after +50: 150 (expect 150)
+save/load: true credits=1234 pb=1.10 (expect true 1234 1.10)
+in-front hit: true (expect true)
+behind hit:   false (expect false)
+sword hit count: 1  enemy hp 30->18 (expect 1, 30->18)
+enemy dead: true hp=0 (expect true hp=0)
+dash ok: true invuln: true (expect true true)
+gun reaches 200px: true (expect true)
+enemy chases left: true (expect true)
+contact damage: hit=true hp=92 (expect true 92)
+wave spawn: +3 (expect 3)
+kill counter: 0->1 (expect +1)
+boss gate before: false (expect false)
+boss gate after:  true (expect true)
+loot scales with depth: F1=3 F6=6 deeper=true (expect true)
+enemy drops loot: +1 (expect 1)
+pickup -> carried: 7 (expect 7)
+extract banks: did=true credits 1234->1274 carried=0 (expect true +40 0)
+death loses carried: 0 (expect 0)
+roster: 6 races, 5 classes (expect 6, 5)
+human wretch: hp=100 spd=240 sword=1.00 (expect 100 240 1.00)
+automaton warden: hp=130 spd=216 taken=0.85 sword=1.25 (expect 130 216 0.85 1.25)
+automaton 20dmg -> hp=113 (expect 113)
+nine lives revive -> hp=59 of 130 (expect 59 of 130 = 45% )
+heal +10 -> hp=60 (expect 60)
+gunner goblin gun 180px: hp 30->18 (expect <30)
+vampire ravager base: hp=60 sword=1.45 hok=3 cd=1.00 (expect 60 1.45 3 1.00)
+rank@8xp: true r2 (expect true 2)
+vampire II: +hp=4 hok=5 (expect +4 5)
+rank cap: 5 (expect 5)
+rank5 deltas: +hp=16 dmg=1.40 cd=0.72 (expect +16 1.40 0.72)
+roman 4 = IV (expect IV)  rank_progress(20)=0/20
+catfolk III revives: 1 -> 2 (expect +1 at rank 3)
+  ok   catalog has 15 items across 3 slots
+  ok   depth pricing: scrap blade 60g F1 vs 95g F6
+  ok   floor 1 vendor stocks 6 offers
+  ok   floor 1 only stocks tier 1 (void lens hidden = false)
+  ok   gear: automaton warden + warcleaver + vest -> hp 150 sword 1.57 taken 0.80 (expect 150 1.57 0.80)
+  ok   gear+rank II: hp 164 (+14) sword 1.57 taken 0.72
+  ok   gear at rank V: hp 206 (+14/rank) sword 1.57 taken 0.48
+  ok   unequip drops the gear deltas but keeps rank: hp 186 sword 1.25 taken 0.53
+  ok   banked buy: charged 70g, credits left 430, owns true
+  ok   re-equipping owned gear is free (charged 0)
+  ok   equipped slot resolves to the item (Lucky Coin)
+  ok   purse of 10 cannot buy the 380g sigil (returned -1)
+  ok   weapon slot holds Scrap Blade, trinket still Lucky Coin
+  ok   vendor stocks 6 rows at F1
+  ok   run shop: padded_vest 50g -> purse 40, stall tagged it owned true
+  ok   run purchase never touched banked credits (250)
+  ok   vendor marks it EQUIPPED in scope (padded_vest)
+  ok   run gear is not banked mid-run (owns false)
+  ok   extraction banks padded_vest into slot armor
+  ok   board offers 6 contracts at F1
+  ok   every contract carries id/kind/title/desc/need/xp/gold/depth
+  ok   kill contract d1: BODY COUNT needs 11 kills for +35xp +10g
+  ok   taking the contract reports true
+  ok   same contract cannot be taken twice (pocket 1)
+  ok   partial progress 10/11 stays open
+  ok   final kill turns it in (paid 1 contract(s))
+  ok   turn-in paid +10g into the bank (now 10)
+  ok   turn-in paid +35xp (track 35, level 1)
+  ok   depth contract at 1/2 is still open
+  ok   reaching the depth closes it
+  ok   reset wipes the meta track (0 xp, 0 bounties)
+  ok   save/load restores the meta track
+  ok   level 2 at 130 xp, 10 into the bar, +6 hp
+  ok   abandoning frees the pocket (0 left)
+  ok   spell book covers 5 classes + 6 race actives
+  ok   Void Lance rank 5 is stronger and faster (58 dmg/2.89s vs 34 dmg/3.80s)
+  ok   F lands Bulwark Slam on a mob 40px away (200 -> 178 hp)
+  ok   cooldown blocks a second cast (3.4s left)
+  ok   C throws Pocket Sand: 178 -> 170 hp, stunned 1.2s
+  ok   Second Wind heals 35% of max (10 -> 45 of 100)
+  ok   Overclock buffs damage x1.50 for 5.0s
+  ok   buff expiry re-derives clean stats (dmg x1.00)
+  ok   HUD has names for both slots (Bulwark Slam / Overclock)
+  ok   elite chance climbs with depth (F1 10%, F6 35%)
+  ok   swift elite: 30 -> 78 hp, speed 86 -> 125
+  ok   armored elite shrugs off knockback (260 -> 104)
+  ok   vampiric elite hits harder and heals on touch (8 -> 10, +4 hp)
+  ok   boss slam hits inside the 165px ring (100 -> 74 hp)
+  ok   boss slam misses outside the ring (100 hp unchanged)
+  ok   boss starts a windup when the player closes in (state 1)
+  ok   windup resolves into the slam (state 2)
+  ok   boss enrages under 40% hp (speed 66 -> 86, slam 26 -> 35)
+  ok   boss table has one keeper per floor (10)
+  ok   every keeper pattern is implemented
+  ok   floor 1 keeper is The Gatekeeper (380 hp)
+  ok   keepers scale with depth (380 -> 1050 -> 2684 hp)
+  ok   floor numbers clamp to the table (The Auditor)
+  ok   all four keeper patterns appear across the ten floors (["slam", "frenzy", "summon", "charge"])
+  ok   spawned keeper carries its table name (The Gatekeeper)
+  ok   floor 4 keeper charges (Iron Widow, charge)
+  ok   charge resolve starts the rush (state 3, dir len 1.00)
+  ok   rush drives the body at charge speed (velocity 520 px/s)
+  ok   frenzy winds up faster than slam (0.50s vs 0.80s)
+  ok   frenzy chains a second slam (chain 0, state 2)
+  ok   summon keeper calls its adds (1 ping)
+=== selftest done ===
+ALL CHECKS PASSED

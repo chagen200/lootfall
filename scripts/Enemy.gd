@@ -27,10 +27,36 @@ var slam_timer := 0.0
 var slam_radius := 150.0
 var slam_damage := 26
 var enraged := false
+var pattern := "slam"
+var boss_name := "The Gatekeeper"
+var boss_color := Color(0.85, 0.25, 0.25)
+var summon_cb := Callable()
+var slam_chain := 0
+var _charge_dir := Vector2.ZERO
 
 const SLAM_WINDUP := 0.8
 const SLAM_RECOVER := 0.55
 const SLAM_COOLDOWN := 1.4
+const CHARGE_SPEED := 520.0
+const CHARGE_TIME := 0.28
+
+## Windup/recover/cadence per boss pattern.
+func _windup() -> float:
+    match pattern:
+        "frenzy": return 0.5
+        "charge": return 0.55
+        "summon": return 0.85
+        _: return SLAM_WINDUP
+
+func _recover() -> float:
+    match pattern:
+        "frenzy": return 0.32
+        "charge": return 0.5
+        "summon": return 0.7
+        _: return SLAM_RECOVER
+
+func _trigger_range() -> float:
+    return slam_radius * (1.9 if pattern == "charge" else 0.8)
 const ELITE_TINTS := {
     "swift": Color(0.55, 0.9, 1.0),
     "armored": Color(0.78, 0.82, 0.92),
@@ -58,7 +84,12 @@ func _physics_process(delta: float) -> void:
     if is_boss:
         _boss_think(delta)
     var rooted: bool = stun_time > 0.0 or (is_boss and slam_state == 1)
-    var push: Vector2 = chase_dir() * speed if not rooted else Vector2.ZERO
+    var push: Vector2 = Vector2.ZERO
+    if not rooted:
+        if is_boss and slam_state == 3:
+            push = _charge_dir * CHARGE_SPEED
+        else:
+            push = chase_dir() * speed
     velocity = push + _kb
     if not rooted:
         _try_touch()
@@ -78,7 +109,8 @@ func _slam() -> bool:
             hit = true
     return hit
 
-## Boss beats: close the gap, then wind up a ringed slam players can walk out of.
+## Boss beats: close the gap, then run its pattern's telegraph.
+## charge uses state 3 while the body itself is the weapon.
 func _boss_think(delta: float) -> void:
     slam_timer = maxf(0.0, slam_timer - delta)
     if stun_time > 0.0:
@@ -88,18 +120,38 @@ func _boss_think(delta: float) -> void:
         dist = global_position.distance_to(_target.global_position)
     match slam_state:
         0:
-            if dist <= slam_radius * 0.8:
+            if dist <= _trigger_range():
                 slam_state = 1
-                slam_timer = SLAM_WINDUP
+                slam_timer = _windup()
         1:
             if slam_timer <= 0.0:
-                _slam()
-                slam_state = 2
-                slam_timer = SLAM_RECOVER
+                slam_state = _resolve()
+                slam_timer = CHARGE_TIME if slam_state == 3 else _recover()
         2:
             if slam_timer <= 0.0:
-                slam_state = 0
-                slam_timer = SLAM_COOLDOWN
+                if slam_chain > 0:
+                    slam_chain -= 1
+                    _slam()
+                    slam_timer = 0.18
+                else:
+                    slam_state = 0
+                    slam_timer = SLAM_COOLDOWN
+        3:
+            if slam_timer <= 0.0:
+                slam_state = 2
+                slam_timer = _recover()
+
+## Fire the pattern once the telegraph ends. Returns the next state.
+func _resolve() -> int:
+    if pattern == "charge":
+        _charge_dir = chase_dir()
+        return 3
+    _slam()
+    if pattern == "summon" and summon_cb.is_valid():
+        summon_cb.call(global_position)
+    if pattern == "frenzy":
+        slam_chain = 1
+    return 2
 
 ## Pure: unit vector toward the current target (zero if none). Testable headless.
 func chase_dir() -> Vector2:
@@ -154,8 +206,10 @@ func _draw() -> void:
             var k: float = 1.0 - clampf(slam_timer / SLAM_WINDUP, 0.0, 1.0)
             draw_circle(Vector2.ZERO, slam_radius, Color(1.0, 0.2, 0.15, 0.10))
             draw_arc(Vector2.ZERO, slam_radius * k, 0.0, TAU, 48, Color(1.0, 0.35, 0.25, 0.95), 3.0)
-        draw_circle(Vector2.ZERO, 22.0, Color(0.55, 0.12, 0.2))
-        draw_circle(Vector2.ZERO, 14.0, Color(0.85, 0.25, 0.25))
+        if slam_state == 3:
+            draw_line(-_charge_dir * 46.0, Vector2.ZERO, Color(boss_color.r, boss_color.g, boss_color.b, 0.5), 14.0)
+        draw_circle(Vector2.ZERO, 22.0, boss_color.darkened(0.55))
+        draw_circle(Vector2.ZERO, 14.0, boss_color)
     elif elite:
         var tint: Color = ELITE_TINTS.get(elite_mod, Color(0.95, 0.65, 0.2))
         draw_circle(Vector2.ZERO, 16.0, tint.darkened(0.55))
