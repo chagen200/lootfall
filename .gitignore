@@ -12,3 +12,6 @@ Thumbs.db
 
 # Generated showcase (screenshots + html), never committed
 gallery/
+
+# python
+__pycache__/

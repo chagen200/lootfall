@@ -17,6 +17,14 @@ PICKS chooses one front take and one back take per kind.
 Writes: assets/sprites/enemy/<kind>.png + .json, MANIFEST entries
 """
 import json, os, sys, hashlib, time
+
+# Hermes injects PYTHONPATH entries that shadow this venv's Pillow with a broken
+# copy (ImportError: _imaging). Scrub them before importing PIL so a plain
+# `python art_probe/roster_build.py` works in any shell.
+os.environ.pop("PYTHONPATH", None)
+os.environ["PYTHONNOUSERSITE"] = "1"
+sys.path[:] = [p for p in sys.path
+               if not ("hermes" in p.replace("\\", "/").lower() and "site-packages" in p)]
 from PIL import Image
 
 BASE = r"C:\Users\chase\lootfall"
@@ -121,7 +129,9 @@ for kind, subj in ROSTER.items():
         "prompt": STYLE.format(subj=subj, view="front"),
         "prompt_back": STYLE.format(subj=subj, view="back"),
         "model": "rd-flow-64",
-        "request_id": "local-%s-%d" % (kind, int(time.time())),
+        # recomposing reuses the original take id; a fresh id only when the sheet is new
+        "request_id": ((by_name.get("enemy/" + kind) or {}).get("request_id")
+                       or "local-%s-%d" % (kind, int(time.time()))),
         "size": CELL, "rows": 4, "cols": 1, "steps": STEPS, "seed": 4242,
         "picks": {"front": fi, "back": bi},
         "billing": {"source": "local", "cost_usd": 0.0, "plan": "none"},
