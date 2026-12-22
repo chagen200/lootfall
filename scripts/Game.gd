@@ -186,7 +186,7 @@ func _ready() -> void:
             _demo_autopsy()
             _open_autopsy("death" if _autopsy_death else "extract", 340 if _autopsy_death else 0, 0 if _autopsy_death else 1180)
         if _shot_path != "":
-            _capture_after(0.2 if _demo == "charge" else (0.45 if _demo != "" else 0.9))
+            _capture_after(0.24 if _demo == "combat" else (0.2 if _demo == "charge" else (0.45 if _demo != "" else 0.9)))
     else:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
@@ -221,6 +221,9 @@ func _demo_ticker() -> void:
 
 ## Capture helper: park one of each elite in a ring plus a boss mid-telegraph.
 func _demo_scene() -> void:
+    if _demo != "":
+        ## screenshot demos: strip the floor banner, it cuts across the frame
+        hud.show_message("", 0.01)
     if _demo == "charge":
         var pb: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -236,6 +239,85 @@ func _demo_scene() -> void:
         cb.slam_state = 3
         cb.slam_timer = 0.26
         return
+    if _demo == "mobs":
+        var mp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            mp = n
+            break
+        if mp == null:
+            return
+        var kinds := ["wretch", "skitter", "brute"]
+        # hold formation: no chase target, or the pack crowds the hero and the
+        # screenshot reads as clipping instead of a bestiary line-up
+        var spots := [Vector2(-150, -46), Vector2(126, 128), Vector2(238, -62)]
+        # the floor spawns its own mobs; they aggro and clutter the line-up, so
+        # clear the board first and show only the three species
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != mp:
+                e.queue_free()
+        for i in kinds.size():
+            var m = ENEMY_SCRIPT.new()
+            add_child(m)
+            m.set_kind(String(kinds[i]))
+            m.global_position = mp.global_position + Vector2(spots[i])
+        return
+    if _demo == "gate":
+        ## the gate bar is drawn by the per-frame exit check, so the honest way to
+        ## shoot it is to actually stand on a ready exit with gold in hand
+        var gp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            gp = n
+            break
+        if gp == null or exits.is_empty():
+            return
+        carried = 120
+        hud.carried = carried
+        _floor_elites = 99
+        ## pick a ready exit away from the safehouse door, or its proximity message
+        ## lands on top of the gate line
+        var gi := -1
+        var best := -1.0
+        for i in range(exits.size()):
+            if not exit_ready(exits[i]):
+                continue
+            var d := 9999.0
+            if is_instance_valid(_house):
+                d = exits[i]["pos"].distance_to(_house.global_position)
+            if d > best:
+                best = d
+                gi = i
+        if gi < 0:
+            return
+        gp.global_position = exits[gi]["pos"]
+        hud.clear_message()
+        return
+    if _demo == "combat":
+        var cp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            cp = n
+            break
+        if cp == null:
+            return
+        # the floor's own mobs wander into frame; clear them so the card is one
+        # clean exchange and the two targets stay inside the swing arc
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != cp:
+                e.queue_free()
+        var ckinds := ["wretch", "brute"]
+        var cspots := [Vector2(-52, -22), Vector2(58, 26)]
+        for i in ckinds.size():
+            var mm = ENEMY_SCRIPT.new()
+            add_child(mm)
+            mm.set_kind(String(ckinds[i]))
+            mm.global_position = cp.global_position + Vector2(cspots[i])
+            mm.health = max(1, int(mm.max_health * 0.55))
+        cp.facing = Vector2(1, 0)
+        cp._attack_cd = 0.0
+        cp.attack()
+        cp._attack_cd = 0.0
+        cp.facing = Vector2(1, 0.35).normalized()
+        cp.attack()
+        return
     if _demo != "elites":
         return
     var p: Node2D = null
@@ -245,12 +327,17 @@ func _demo_scene() -> void:
     if p == null:
         return
     var ring := 190.0
+    # the floor's own elites wander in from the edges; keep the card to the ring
+    for e in get_tree().get_nodes_in_group("enemies"):
+        if e != p:
+            e.queue_free()
     for i in ELITE_MODS.size():
         var e = ENEMY_SCRIPT.new()
         add_child(e)
         e.max_health = 30
         e.health = 30
-        var ang: float = TAU * float(i) / float(ELITE_MODS.size()) - PI * 0.5
+        # offset off the vertical so nobody lands under the centred banner/HUD text
+        var ang: float = TAU * float(i) / float(ELITE_MODS.size()) - PI * 0.5 + PI / float(ELITE_MODS.size())
         e.global_position = p.global_position + Vector2(cos(ang), sin(ang)) * ring
         make_elite(e, String(ELITE_MODS[i]))
     var b = _spawn_boss()
@@ -259,7 +346,9 @@ func _demo_scene() -> void:
     b.slam_state = 1
     b.slam_timer = 0.74
     if is_instance_valid(hud):
-        hud.show_message("ELITES INBOUND", 2.0)
+        ## the banner is drawn across the middle of the frame and lands on the ring
+        ## of elites, so the demo shot goes without it - the boss bar tells the story
+        hud.clear_message()
 
 ## Front door: nobody enters the dungeon without picking who they are.
 func _show_intake() -> void:
@@ -930,7 +1019,8 @@ func _banner_floor() -> void:
         hint = "The main stair is open."
     elif bool(exits[0].get("special", false)):
         hint = "This floor's stair answers to nothing but the event."
-    hud.show_message("FLOOR %d - %d ways down (%d open). %s" % [int(fm.floor_num), exits.size(), exits_ready(), hint], 4.5)
+    if _demo == "":
+        hud.show_message("FLOOR %d - %d ways down (%d open). %s" % [int(fm.floor_num), exits.size(), exits_ready(), hint], 4.5)
 
 func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
     var s = get_node_or_null("/root/Sfx")     # safe after shutdown, unlike the bare autoload name
@@ -964,9 +1054,9 @@ func _process(delta: float) -> void:
             if idx >= 0:
                 var e: Dictionary = exits[idx]
                 var which: String = "MAIN STAIR" if bool(e.get("main", false)) else "SIDE WAY DOWN"
-                if exit_ready(e):
-                    hud.show_message("%s - ready. Q descends." % which, 2.5)
-                else:
+                ## a ready exit already speaks through the gate bar - a second line
+                ## just repeats it and crowds the frame
+                if not exit_ready(e):
                     hud.show_message("%s - %s" % [which, exit_block_reason(e)], 3.0)
             hud.hide_gate()
         if idx >= 0 and exit_ready(exits[idx]):

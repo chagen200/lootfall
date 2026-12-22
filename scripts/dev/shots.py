@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""LOOTFALL - showcase shot driver.
+
+Re-renders gallery/shots/*.png straight from the real game binary, one headless
+run per card, using the same --shot harness the dev loop uses. Keeps the
+showcase honest: every image in the gallery is the build that shipped it.
+
+Usage:
+    py -3 scripts/dev/shots.py               # render cards the table knows
+    py -3 scripts/dev/shots.py 01_human 21_elites
+    py -3 scripts/dev/shots.py --list
+"""
+from __future__ import annotations
+
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SHOTS = ROOT / "gallery" / "shots"
+GODOT = ROOT / "tools" / "Godot_v4.8-stable_win64_console.exe"
+
+# stem -> extra CLI args (id is derived from the stem)
+SHOT_ARGS = {
+    "01_human": "--pick=human,warden --floor=1",
+    "02_vampire": "--pick=vampire,warden --floor=1",
+    "03_automaton": "--pick=automaton,warden --floor=1",
+    "04_fungal": "--pick=fungal,warden --floor=1",
+    "05_goblin": "--pick=goblin,warden --floor=1",
+    "06_catfolk": "--pick=catfolk,warden --floor=1",
+    "07_warden": "--pick=human,warden --floor=2",
+    "08_gunner": "--pick=human,gunner --floor=2",
+    "09_hexer": "--pick=human,hexer --floor=2",
+    "10_ravager": "--pick=human,ravager --floor=2",
+    "11_bestiary": "--pick=human,skitter --floor=2 --demo=mobs",
+    "12_combat": "--pick=human,warden --floor=2 --demo=combat",
+    "13_crossroads": "--pick=human,warden --floor=3 --demo=gate",
+    "14_shop": "--pick=human,wretch --floor=1 --shop",
+    "15_bounties": "--pick=human,wretch --bounties",
+    "16_vault": "--pick=human,wretch --vault",
+    "17_muster": "--muster",
+    "18_ticker": "--pick=human,warden --ticker",
+    "19_party": "--pick=human,wretch --floor=2 --party-demo",
+    "20_death": "--pick=human,wretch --floor=4 --autopsy=death",
+    "21_elites": "--pick=human,wretch --floor=3 --demo=elites",
+    "22_boss": "--pick=human,wretch --floor=4 --demo=charge",
+    "23_shop_rich": "--pick=human,wretch --floor=6 --shop --gold=2400",
+}
+
+
+def render(stem: str, timeout: int = 180) -> bool:
+    out = SHOTS / f"{stem}.png"
+    args = [str(GODOT), "--path", str(ROOT), "--", f"--shot={out}", *SHOT_ARGS[stem].split()]
+    r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    ok = out.exists() and "SHOT" in (r.stdout + r.stderr)
+    print(("  ok  " if ok else " FAIL ") + stem + ("" if ok else f"  {(r.stdout + r.stderr)[-300:]}"))
+    return ok
+
+
+def main(argv: list[str]) -> int:
+    if "--list" in argv:
+        for k in SHOT_ARGS:
+            print(k)
+        return 0
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    todo = [a for a in argv if not a.startswith("-")] or list(SHOT_ARGS)
+    bad = [s for s in todo if s not in SHOT_ARGS]
+    if bad:
+        print("unknown shot id(s): " + ", ".join(bad))
+        return 2
+    fails = [s for s in todo if not render(s)]
+    print(f"\n{len(todo) - len(fails)}/{len(todo)} shots rendered")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -20,6 +20,9 @@ var stun_time := 0.0
 var elite := false
 var kind := "wretch"
 var elite_mod := ""
+var _anim := 0.0
+## per-archetype draw scale so a 48px sheet matches the old vector silhouettes
+const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55}
 var heal_on_touch := 0
 
 # ---- boss: telegraphed slam ----
@@ -131,6 +134,7 @@ func _physics_process(delta: float) -> void:
     _flash = max(0.0, _flash - delta)
     stun_time = max(0.0, stun_time - delta)
     modulate = Color(2.4, 0.6, 0.6) if _flash > 0.0 else Color.WHITE
+    _anim += delta * 7.5 * clampf(velocity.length() / maxf(speed, 1.0), 0.0, 1.0)
 
     if not is_instance_valid(_target):
         _target = _find_player()
@@ -282,12 +286,30 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
 
 func _draw() -> void:
     if is_boss:
+        # telegraphs stay vector so the readable slam cue never depends on art
         if slam_state == 1:
             var k: float = 1.0 - clampf(slam_timer / SLAM_WINDUP, 0.0, 1.0)
             draw_circle(Vector2.ZERO, slam_radius, Color(1.0, 0.2, 0.15, 0.10))
             draw_arc(Vector2.ZERO, slam_radius * k, 0.0, TAU, 48, Color(1.0, 0.35, 0.25, 0.95), 3.0)
         if slam_state == 3:
             draw_line(-_charge_dir * 46.0, Vector2.ZERO, Color(boss_color.r, boss_color.g, boss_color.b, 0.5), 14.0)
+    # real art first: a 4x4 mob sheet replaces the procedural silhouette
+    var s: float = float(MOB_SCALE.get(kind, 1.0))
+    if is_boss:
+        s *= 1.45
+    elif elite:
+        s *= 1.12
+    if SpriteSheets.draw_mob(self, Vector2.ZERO, s, kind, chase_dir(), _anim):
+        var ring: float = 48.0 * s * 0.42
+        if is_boss:
+            draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40,
+                Color(boss_color.r, boss_color.g, boss_color.b, 0.55), 2.0)
+        elif elite:
+            var et: Color = ELITE_TINTS.get(elite_mod, Color(0.95, 0.65, 0.2))
+            draw_arc(Vector2.ZERO, ring, 0.0, TAU, 30, Color(et.r, et.g, et.b, 0.8), 2.0)
+        _draw_intent(s)
+        return
+    if is_boss:
         draw_circle(Vector2.ZERO, 22.0, boss_color.darkened(0.55))
         draw_circle(Vector2.ZERO, 14.0, boss_color)
     elif elite:
@@ -313,7 +335,21 @@ func _draw() -> void:
     else:
         draw_circle(Vector2.ZERO, 12.0, Color(0.72, 0.24, 0.28))
         draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 18, Color(0.30, 0.10, 0.11), 2.0)
-    draw_circle(chase_dir() * 5.0, 3.0, Color(1, 0.9, 0.4))
+    _draw_intent(1.0)
+
+## Aggro tell: a small chevron ahead of the mob, only while it has a target.
+## A dot under the feet read as ground clutter next to sprite art.
+func _draw_intent(s: float) -> void:
+    if _target == null or not is_instance_valid(_target):
+        return
+    var d := chase_dir()
+    if d.length() < 0.01:
+        return
+    var p: Vector2 = d * (18.0 * s)
+    var side := Vector2(-d.y, d.x)
+    draw_colored_polygon(PackedVector2Array([
+        p + d * 7.0, p - d * 3.0 + side * 5.0, p - d * 3.0 - side * 5.0
+    ]), Color(1.0, 0.86, 0.35, 0.9))
 
 ## Archetypes: same threat model (easy), three readable silhouettes.
 func set_kind(k: String) -> void:

@@ -1,0 +1,766 @@
+{
+ "entries": [
+  {
+   "name": "race/race_vampire",
+   "tag": "race_vampire",
+   "prompt": "a pale gaunt vampire duelist in a long tattered black coat with a high blood-red collar, thin rapier in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_vampire.png"
+   ],
+   "request_id": "8fda7ab3-58be-4867-8ce0-057ac28363f9",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 98
+   },
+   "seconds": 6.9,
+   "created": "2026-12-22T09:20:26"
+  },
+  {
+   "name": "race/race_catfolk",
+   "tag": "race_catfolk",
+   "prompt": "a lithe catfolk rogue with tawny striped fur, long tail, short leather jerkin and twin daggers, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_catfolk.png"
+   ],
+   "request_id": "3a9bbe7d-e3be-4cf9-8596-e69e764525d9",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 97
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T09:20:35"
+  },
+  {
+   "name": "race/race_automaton",
+   "tag": "race_automaton",
+   "prompt": "a riveted brass and iron automaton warrior, heavy plated shoulders, single glowing amber eye slit, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_automaton.png"
+   ],
+   "request_id": "ff698b67-67f2-484a-80dc-c51da2a54ac4",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 97
+   },
+   "seconds": 11.0,
+   "created": "2026-12-22T09:20:46"
+  },
+  {
+   "name": "race/race_fungal",
+   "tag": "race_fungal",
+   "prompt": "a fungal humanoid with a pale spotted mushroom cap for a head, fibrous mycelium hide and glowing spore sacs, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_fungal.png"
+   ],
+   "request_id": "e9b12496-8bd1-4211-9bcd-c5cd92e12c8e",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 97
+   },
+   "seconds": 11.0,
+   "created": "2026-12-22T09:20:57"
+  },
+  {
+   "name": "race/race_goblin",
+   "tag": "race_goblin",
+   "prompt": "a small green goblin scavenger in a patchwork leather vest, oversized satchel and a rusty cleaver, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_goblin.png"
+   ],
+   "request_id": "27fdf482-ca1d-4a6e-b942-89caa1233f6f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 96
+   },
+   "seconds": 10.3,
+   "created": "2026-12-22T09:21:08"
+  },
+  {
+   "name": "race/race_human",
+   "tag": "race_human",
+   "prompt": "a hooded dungeon delver in battered leather and chain, short sword in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_human.png"
+   ],
+   "request_id": "4069083a-a1e6-4aef-a519-6921a498ab98",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 96
+   },
+   "seconds": 9.0,
+   "created": "2026-12-22T09:21:17"
+  },
+  {
+   "name": "enemy/enemy_wretch",
+   "tag": "enemy_wretch",
+   "prompt": "a hunched grey dungeon wretch, gaunt long arms, ragged loincloth, bald scarred head, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_wretch.png"
+   ],
+   "request_id": "03e21862-f137-4507-969b-c2f5e692827d",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 95
+   },
+   "seconds": 11.2,
+   "created": "2026-12-22T09:21:28"
+  },
+  {
+   "name": "enemy/enemy_skitter",
+   "tag": "enemy_skitter",
+   "prompt": "a fast crawling carapace skitter beast, insectile legs, low flat body, glowing green eyes, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_skitter.png"
+   ],
+   "request_id": "ddce6fa0-59d5-443d-b2b5-d1badf6ba146",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 95
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:21:37"
+  },
+  {
+   "name": "enemy/enemy_brute",
+   "tag": "enemy_brute",
+   "prompt": "a massive slab-muscled brute in scrap iron plating, spiked knuckles, small head, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_brute.png"
+   ],
+   "request_id": "fcf33e9c-b8d7-4310-9da6-cabc0fab42b0",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 95
+   },
+   "seconds": 11.1,
+   "created": "2026-12-22T09:21:48"
+  },
+  {
+   "name": "race/race_human_v2",
+   "tag": "race_human_v2",
+   "prompt": "a hooded delver in pale tan weathered leather and chain mail, hood pushed back to show the face, short sword, seen from a high top-down angle, strong readable light and shadow, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_human_v2.png"
+   ],
+   "request_id": "eb1063ac-de47-43c8-bb58-e18acd7c95b0",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 94
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:22:20"
+  },
+  {
+   "name": "race/race_automaton_v2",
+   "tag": "race_automaton_v2",
+   "prompt": "a weathered dull brass automaton, soot-stained steel plates, dented shoulder guards, one dim amber eye, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_automaton_v2.png"
+   ],
+   "request_id": "aea3d6ef-34a1-4738-8cee-9d90acb9942f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 94
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T09:22:27"
+  },
+  {
+   "name": "enemy/enemy_wretch_v2",
+   "tag": "enemy_wretch_v2",
+   "prompt": "a rail-thin ragged ghoul, no armour, exposed ribs, drooping jaw, hairless grey hide, hunched forward, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_wretch_v2.png"
+   ],
+   "request_id": "622998ce-3127-4a16-98ce-f0208a3d83a0",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 94
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:22:36"
+  },
+  {
+   "name": "enemy/enemy_skitter_v2",
+   "tag": "enemy_skitter_v2",
+   "prompt": "a giant cellar beetle on six hooked legs, flat low grey-blue carapace, cluster of glowing green eyes, crawling low to the floor, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_skitter_v2.png"
+   ],
+   "request_id": "ceb095e5-5dbc-4fe4-955a-475a7dd538f8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 93
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:22:45"
+  },
+  {
+   "ingested": "race_human_v2.png",
+   "as": "human",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:57"
+  },
+  {
+   "ingested": "race_automaton_v2.png",
+   "as": "automaton",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:57"
+  },
+  {
+   "ingested": "race_vampire.png",
+   "as": "vampire",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:58"
+  },
+  {
+   "ingested": "race_catfolk.png",
+   "as": "catfolk",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:58"
+  },
+  {
+   "ingested": "race_fungal.png",
+   "as": "fungal",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:59"
+  },
+  {
+   "ingested": "race_goblin.png",
+   "as": "goblin",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:23:59"
+  },
+  {
+   "ingested": "enemy_wretch.png",
+   "as": "wretch",
+   "group": "enemy",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:25:43"
+  },
+  {
+   "ingested": "enemy_skitter.png",
+   "as": "skitter",
+   "group": "enemy",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:25:43"
+  },
+  {
+   "ingested": "enemy_brute.png",
+   "as": "brute",
+   "group": "enemy",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:25:44"
+  },
+  {
+   "ingested": "enemy_skitter_v2.png",
+   "as": "skitter",
+   "group": "enemy",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-22T09:25:48"
+  },
+  {
+   "name": "race/race_vampire",
+   "tag": "race_vampire",
+   "prompt": "a pale gaunt vampire duelist in a long tattered black coat with a high blood-red collar, thin rapier in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_vampire.png"
+   ],
+   "request_id": "9fa7cdd9-1533-4850-bb11-a5a3b50f6fec",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 93
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T09:32:35"
+  },
+  {
+   "name": "race/race_catfolk",
+   "tag": "race_catfolk",
+   "prompt": "a lithe catfolk rogue with tawny striped fur, long tail, short leather jerkin and twin daggers, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_catfolk.png"
+   ],
+   "request_id": "35a56887-40cc-420b-903d-326789fad607",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 92
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T09:32:44"
+  },
+  {
+   "name": "race/race_automaton",
+   "tag": "race_automaton",
+   "prompt": "a riveted brass and iron automaton warrior, heavy plated shoulders, single glowing amber eye slit, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_automaton.png"
+   ],
+   "request_id": "1d0d50f3-73de-412d-96e7-f78ef831f270",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 92
+   },
+   "seconds": 7.2,
+   "created": "2026-12-22T09:32:51"
+  },
+  {
+   "name": "race/race_fungal",
+   "tag": "race_fungal",
+   "prompt": "a fungal humanoid with a pale spotted mushroom cap for a head, fibrous mycelium hide and glowing spore sacs, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_fungal.png"
+   ],
+   "request_id": "7e888809-003f-453c-a654-19381de3f1f8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 92
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T09:32:58"
+  },
+  {
+   "name": "race/race_goblin",
+   "tag": "race_goblin",
+   "prompt": "a small green goblin scavenger in a patchwork leather vest, oversized satchel and a rusty cleaver, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_goblin.png"
+   ],
+   "request_id": "8c1824e6-b4ae-4365-8f66-d8f0134e385b",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 91
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:33:07"
+  },
+  {
+   "name": "race/race_human",
+   "tag": "race_human",
+   "prompt": "a hooded dungeon delver in battered leather and chain, short sword in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_human.png"
+   ],
+   "request_id": "f7e08bce-4e2b-42f2-b3d7-082e4d9570c8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 91
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T09:33:14"
+  },
+  {
+   "name": "enemy/enemy_wretch",
+   "tag": "enemy_wretch",
+   "prompt": "a hunched grey dungeon wretch, gaunt long arms, ragged loincloth, bald scarred head, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_wretch.png"
+   ],
+   "request_id": "aa44de6b-b18b-42cd-9d80-8b7961140589",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 91
+   },
+   "seconds": 9.2,
+   "created": "2026-12-22T09:33:23"
+  },
+  {
+   "name": "enemy/enemy_skitter",
+   "tag": "enemy_skitter",
+   "prompt": "a fast crawling carapace skitter beast, insectile legs, low flat body, glowing green eyes, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_skitter.png"
+   ],
+   "request_id": "f7e5320f-dbe1-405a-a842-ad38a86f7404",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 90
+   },
+   "seconds": 9.1,
+   "created": "2026-12-22T09:33:32"
+  },
+  {
+   "name": "enemy/enemy_brute",
+   "tag": "enemy_brute",
+   "prompt": "a massive slab-muscled brute in scrap iron plating, spiked knuckles, small head, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_brute.png"
+   ],
+   "request_id": "f7975f15-da7b-4478-93c1-b42ddfa77740",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 90
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T09:33:39"
+  },
+  {
+   "name": "race/race_human_v2",
+   "tag": "race_human_v2",
+   "prompt": "a hooded delver in pale tan weathered leather and chain mail, hood pushed back to show the face, short sword, seen from a high top-down angle, strong readable light and shadow, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_human_v2.png"
+   ],
+   "request_id": "b62a71ea-323a-47cc-9af2-caff79e6946c",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 89
+   },
+   "seconds": 6.9,
+   "created": "2026-12-22T09:33:46"
+  },
+  {
+   "name": "race/race_automaton_v2",
+   "tag": "race_automaton_v2",
+   "prompt": "a weathered dull brass automaton, soot-stained steel plates, dented shoulder guards, one dim amber eye, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\race\\race_automaton_v2.png"
+   ],
+   "request_id": "c88cec92-1e2c-4109-8521-1a51123524ff",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 89
+   },
+   "seconds": 9.0,
+   "created": "2026-12-22T09:33:55"
+  },
+  {
+   "name": "enemy/enemy_wretch_v2",
+   "tag": "enemy_wretch_v2",
+   "prompt": "a rail-thin ragged ghoul, no armour, exposed ribs, drooping jaw, hairless grey hide, hunched forward, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_wretch_v2.png"
+   ],
+   "request_id": "e4277e86-ed64-4226-80cc-eb66cc2f1c4b",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 89
+   },
+   "seconds": 9.0,
+   "created": "2026-12-22T09:34:04"
+  },
+  {
+   "name": "enemy/enemy_skitter_v2",
+   "tag": "enemy_skitter_v2",
+   "prompt": "a giant cellar beetle on six hooked legs, flat low grey-blue carapace, cluster of glowing green eyes, crawling low to the floor, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemy\\enemy_skitter_v2.png"
+   ],
+   "request_id": "ae54f802-507a-4f68-91bf-ae70a027dbd3",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 88
+   },
+   "seconds": 7.0,
+   "created": "2026-12-22T09:34:11"
+  },
+  {
+   "name": "enemyB/wretch",
+   "tag": "wretch",
+   "prompt": "a naked hunched ghoul with grey rotting skin, stretched tendons, long clawed arms and a slack jaw, barefoot, no armour, no clothing except a torn loincloth, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyB\\wretch.png"
+   ],
+   "request_id": "d492bc4f-daf7-43ec-ada0-82de56ae35fd",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 88
+   },
+   "seconds": 15.5,
+   "created": "2026-12-22T09:34:44"
+  },
+  {
+   "name": "enemyB/skitter",
+   "tag": "skitter",
+   "prompt": "a giant pale cave tick insect, chitinous segmented back, six hooked legs splayed wide, dripping mandibles, tiny sickly yellow eye cluster, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyB\\skitter.png"
+   ],
+   "request_id": "c278cb61-5a68-4732-8671-cecf31b4226a",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 88
+   },
+   "seconds": 11.0,
+   "created": "2026-12-22T09:34:55"
+  },
+  {
+   "name": "enemyB/brute",
+   "tag": "brute",
+   "prompt": "a towering stitched flesh golem of mismatched muscle and bone, iron staples across the chest, one oversized arm dragging a butcher hook, no armour plating, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette of bone, rust and verdigris, no metal sci-fi armour, no helmet visor, no glowing tech panels, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyB\\brute.png"
+   ],
+   "request_id": "d4dd8244-0aed-4fbe-84df-90079b6eca4d",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 87
+   },
+   "seconds": 13.4,
+   "created": "2026-12-22T09:35:09"
+  },
+  {
+   "name": "enemyC/skitter2",
+   "tag": "skitter2",
+   "prompt": "a wide flat carapace tick the size of a dog, seen from directly overhead, six splayed hooked legs clearly visible, glossy dark shell with pale bony plates, two small glowing yellow eyes at the front, no arms, no humanoid shape, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast against dark stone, grim muted palette of bone, rust and verdigris, no metal plating, no helmet, no sci-fi tech, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyC\\skitter2.png"
+   ],
+   "request_id": "ce5bd1ba-7af9-489b-85b4-fca1883f0a55",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 87
+   },
+   "seconds": 21.5,
+   "created": "2026-12-22T09:35:50"
+  },
+  {
+   "name": "enemyC/brute2",
+   "tag": "brute2",
+   "prompt": "a huge hunched ogre of raw pink and grey muscle, bald scarred scalp, broken iron cuffs on both wrists, dragging a rusted cleaver in one hand, bare feet, no armour, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast against dark stone, grim muted palette of bone, rust and verdigris, no metal plating, no helmet, no sci-fi tech, no bloom, same ground line for every frame",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\enemyC\\brute2.png"
+   ],
+   "request_id": "d22c8aa0-e7f8-44b1-b378-0586f7b93e38",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 86
+   },
+   "seconds": 13.3,
+   "created": "2026-12-22T09:36:04"
+  }
+ ]
+}

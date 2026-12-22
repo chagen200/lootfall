@@ -13,7 +13,10 @@ class_name SpriteSheets
 ##   assets/sprites/hero/<race>/cloak.png
 ##   assets/sprites/hero/<race>/accent.png     <- eyes / trim
 ##   assets/sprites/hero/<race>/glow.png       <- weapon glow, drawn additively-ish
-##   assets/sprites/hero/<race>/sheet.json     <- optional {"cell":32,"cols":4,"rows":4}
+##   assets/sprites/hero/<race>/sheet.json     <- optional {"cell":32,"cols":4,"rows":4,"tint":"color"}
+##
+## Mob art is a plain 4x4 sheet at assets/sprites/enemy/<kind>.png with an
+## optional <kind>.json spec; missing files keep the vector silhouettes.
 ##
 ## Grid: 4 rows (down, left, right, up) x N columns (walk frames), 32px cells
 ## unless sheet.json says otherwise. One sheet file = one animation grid.
@@ -30,7 +33,7 @@ const FOOT_FRAC := 0.92
 static var _cache: Dictionary = {}
 
 static func _read_spec(dir: String) -> Dictionary:
-	var spec := {"cell": DEFAULT_CELL, "cols": DEFAULT_COLS, "rows": DEFAULT_ROWS}
+	var spec := {"cell": DEFAULT_CELL, "cols": DEFAULT_COLS, "rows": DEFAULT_ROWS, "tint": "mask"}
 	var path: String = dir + "sheet.json"
 	if not FileAccess.file_exists(path):
 		return spec
@@ -40,6 +43,10 @@ static func _read_spec(dir: String) -> Dictionary:
 		for k in ["cell", "cols", "rows"]:
 			if data.has(k) and int(data[k]) > 0:
 				spec[k] = int(data[k])
+		# "mask" (default) tint-ramps greyscale art with the slot colours;
+		# "color" draws full-colour art as painted and ignores the slot colour
+		if data.has("tint") and String(data["tint"]) == "color":
+			spec["tint"] = "color"
 	return spec
 
 ## One layered hero: { "slot": {tex, cell, cols, rows} }, empty when no art.
@@ -63,20 +70,30 @@ static func hero_layers(race: String) -> Dictionary:
 					"cell": spec.cell,
 					"cols": spec.cols,
 					"rows": spec.rows,
+					"tint": spec.tint,
 				}
 			break
 	_cache[race] = layers
 	return layers
 
 ## Any single-file sheet outside the hero grid: assets/sprites/<key>.png
+## A sibling <key>.json may override cell/cols/rows for non-32px art.
 static func sheet(key: String) -> Dictionary:
 	var cache_key: String = "*" + key
 	if _cache.has(cache_key):
 		return _cache[cache_key]
+	var base: String = "res://assets/sprites/" + key
 	var spec := {"cell": DEFAULT_CELL, "cols": DEFAULT_COLS, "rows": DEFAULT_ROWS}
+	if FileAccess.file_exists(base + ".json"):
+		var raw := FileAccess.get_file_as_string(base + ".json")
+		var data = JSON.parse_string(raw)
+		if data is Dictionary:
+			for k in ["cell", "cols", "rows"]:
+				if data.has(k) and int(data[k]) > 0:
+					spec[k] = int(data[k])
 	var got := {}
 	for ext in [".png", ".webp"]:
-		var path: String = "res://assets/sprites/" + key + ext
+		var path: String = base + ext
 		if not ResourceLoader.exists(path):
 			continue
 		var tex = load(path)
@@ -85,6 +102,27 @@ static func sheet(key: String) -> Dictionary:
 		break
 	_cache[cache_key] = got
 	return got
+
+
+## Paint a mob sprite (enemy/<kind>.png) at the node origin. Returns false when
+## the kind has no art so the caller can fall back to its vector silhouette.
+static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing: Vector2, phase: float) -> bool:
+	var sh: Dictionary = sheet("enemy/" + kind)
+	if sh.is_empty():
+		return false
+	var cell: float = float(sh.cell) * s
+	# ground shadow, same contact cue the hero uses
+	ci.draw_set_transform(at + facing * 1.5 * s, 0.0, Vector2(1.0, 0.5))
+	ci.draw_circle(Vector2.ZERO, cell * 0.30, Color(0.0, 0.0, 0.0, 0.32))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
+	var row: int = row_for(facing)
+	var col: int = int(floor(phase)) % int(sh.cols)
+	var src := Rect2(col * float(sh.cell), row * float(sh.cell), float(sh.cell), float(sh.cell))
+	# mob art ships darker than the hero: lift it so silhouettes read on a
+	# near-black floor, and keep elites/bosses additive rather than muddy
+	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
+	return true
 
 ## Row index for a facing vector: 0 down, 1 left, 2 right, 3 up.
 static func row_for(facing: Vector2) -> int:
@@ -104,6 +142,8 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 		return
 	var row: int = row_for(facing)
 	var first: Dictionary = layers.values()[0]
+	# full-colour art ignores the slot colour; greyscale masks get tinted
+	var straight: bool = String(first.get("tint", "mask")) == "color"
 	var cell: float = float(first.cell) * s
 	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
 	# ground cue first, so the art sits on the same shadow as the vector hero
@@ -115,7 +155,7 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 		if not layers.has(slot):
 			continue
 		var layer: Dictionary = layers[slot]
-		var tint: Color = c.get(slot, Color.WHITE)
+		var tint: Color = Color.WHITE if straight else c.get(slot, Color.WHITE)
 		# the glow slot is the weapon: keep it bright so it reads at arcade speed
 		if slot == "glow":
 			tint = tint.lerp(Color.WHITE, 0.35)
