@@ -96,7 +96,7 @@ func _ready() -> void:
     add_child(_party)
 
     _msg = Label.new()
-    _msg.position = Vector2(0, 300)
+    _msg.position = Vector2(0, 186)
     _msg.size = Vector2(1280, 40)
     _msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     _msg.add_theme_font_size_override("font_size", 22)

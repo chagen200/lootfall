@@ -217,3 +217,17 @@ the loop point measures a 0.003 amplitude step against a 0.002 typical, i.e. ina
 Depth is audible: the fundamental descends from **55 Hz on floor 1 to ~36 Hz on floor
 10**, and a flat second layer fades in past floor 3. The deeper you are, the closer the
 room sounds. The bed is cached per floor and only rebuilt on descent.
+
+## The Kick
+
+Numbers do not carry impact. Three cheap lies do:
+
+- **Hitstop** — the world runs at 10% speed for 32 ms on a normal hit, 70 ms on a crit,
+  110 ms when a boss slam connects. Real-world milliseconds, so a freeze always ends.
+- **Trauma shake** — a 0..1 value that decays on a curve and offsets the camera by its
+  square, so small hits barely register and a slam rattles the frame.
+- **Floating numbers** — the damage you dealt, in the air, rising and fading. White for
+  chip damage, gold and larger for a crit, red for damage taken.
+
+`Juice` is one autoload. `Juice.enabled = false` turns all of it off so the headless
+selftest keeps honest timings.

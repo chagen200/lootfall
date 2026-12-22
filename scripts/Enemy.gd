@@ -153,6 +153,8 @@ func _slam() -> bool:
     var hit := false
     if Sfx != null:
         Sfx.play("slam", 2.0)
+    if Juice != null:
+        Juice.shake_for(0.9)
     for p in get_tree().get_nodes_in_group("player"):
         if not is_instance_valid(p):
             continue
@@ -161,6 +163,9 @@ func _slam() -> bool:
         if p.has_method("take_damage"):
             p.take_damage(slam_damage, global_position)
             hit = true
+    if hit and Juice != null:
+        Juice.hitstop(110, 0.06)
+        Juice.shake_for(1.0)
     return hit
 
 ## Boss beats: close the gap, then run its pattern's telegraph.
@@ -245,6 +250,8 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         return
     health = max(0, health - amount)
     _flash = 0.12
+    if Juice != null and is_inside_tree() and amount < 9000:
+        Juice.damage_hit(get_parent(), global_position + Vector2(0, -20), amount, amount >= 22)
     if is_boss and not enraged and health <= int(max_health * 0.4):
         enraged = true
         speed *= 1.3

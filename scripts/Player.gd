@@ -147,8 +147,9 @@ func _physics_process(delta: float) -> void:
     else:
         modulate = Color.WHITE
     if _cam:
-        if _shake > 0.0:
-            _cam.offset = Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)) * _shake
+        var total_shake: float = maxf(_shake, Juice.shake if Juice != null else 0.0)
+        if total_shake > 0.0:
+            _cam.offset = Juice.shake_pixels() + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)) * _shake
         else:
             _cam.offset = Vector2.ZERO
     queue_redraw()
@@ -357,6 +358,8 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     hurt.emit()
     if Sfx != null:
         Sfx.play("hurt", 0.0)
+    if Juice != null and is_inside_tree():
+        Juice.damage_hit(get_parent(), global_position + Vector2(0, -18), amount, false, true)
     health_changed.emit(health, max_health)
     if health == 0:
         died.emit()

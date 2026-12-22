@@ -77,7 +77,9 @@ func _ready() -> void:
         return
     for a in args:
         var s := String(a)
-        if s.begins_with("--shot="):
+        if s == "--kick":
+            _want_kick = true
+        elif s.begins_with("--shot="):
             _shot_path = s.substr(7)
         elif s == "--shop":
             _shot_shop = true
@@ -330,6 +332,13 @@ func _build_scene() -> void:
 
 func _capture_after(sec: float) -> void:
     await get_tree().create_timer(sec).timeout
+    if _want_kick:
+        var pp: Node2D = get_tree().get_first_node_in_group("player")
+        var at: Vector2 = pp.global_position if pp != null else Vector2.ZERO
+        Juice.number(self, at + Vector2(-46, -30), "18", Color(0.95, 0.95, 0.95), 20)
+        Juice.number(self, at + Vector2(34, -52), "46!", Color(1.0, 0.85, 0.25), 30)
+        Juice.number(self, at + Vector2(-6, -76), "-9", Color(1.0, 0.35, 0.32), 22)
+        Juice.number(self, at + Vector2(58, -20), "7", Color(0.95, 0.95, 0.95), 20)
     await RenderingServer.frame_post_draw
     var img := get_viewport().get_texture().get_image()
     img.save_png(_shot_path)
@@ -563,6 +572,7 @@ func _rank_line() -> String:
 var _ticker = null
 var _muster = null
 var _lvl_seen := 0
+var _want_kick := false
 var _sfx_dump := ""
 var _sound_applied := false
 var _want_muster := false
@@ -1968,6 +1978,47 @@ func _selftest() -> void:
     _check("floor 10 bed is darker than floor 1", _zcr(bed10) < _zcr(bed1))
     Sfx.ambience(1)
     _check("ambience player starts and holds a stream", Sfx._amb_player != null and Sfx._amb_player.stream != null)
+
+    # --- The kick: hitstop, trauma, numbers ---
+    Juice.enabled = true
+    Juice.hitstop(60, 0.1)
+    _check("hitstop pins time to %.2f" % Engine.time_scale, is_equal_approx(Engine.time_scale, 0.1))
+    OS.delay_msec(90)
+    Juice._process(0.016)
+    _check("time snaps back after the freeze (%.2f)" % Engine.time_scale, is_equal_approx(Engine.time_scale, 1.0))
+    Juice.shake = 0.0
+    Juice.shake_for(0.8)
+    _check("trauma lands where it was asked", is_equal_approx(Juice.shake, 0.8))
+    Juice.shake_for(0.2)
+    _check("trauma never downgrades an existing kick", is_equal_approx(Juice.shake, 0.8))
+    Juice.shake_for(2.5)
+    _check("trauma is clamped to 1.0", is_equal_approx(Juice.shake, 1.0))
+    var hot_pixels: Vector2 = Juice.shake_pixels()
+    Juice.shake = 0.0
+    var cold: Vector2 = Juice.shake_pixels()
+    _check("no trauma means no camera drift", cold == Vector2.ZERO and hot_pixels.length() > 0.0)
+    var host := Node2D.new()
+    add_child(host)
+    var n_before := host.get_child_count()
+    Juice.number(host, Vector2.ZERO, "37", Color.WHITE, 15)
+    _check("a damage number is spawned as a label", host.get_child_count() == n_before + 1 and host.get_child(0) is Label)
+    var lbl: Label = host.get_child(0)
+    _check("damage number reads its damage", lbl.text == "37")
+    _check("damage numbers sit above the world", lbl.z_index >= 40)
+    Juice.number(host, Vector2.ZERO, "99!", Color.YELLOW, 22)
+    var crit_lbl: Label = host.get_child(1)
+    _check("a crit number is visibly bigger", crit_lbl.get_theme_font_size("font_size") > lbl.get_theme_font_size("font_size"))
+    Juice.damage_hit(host, Vector2.ZERO, 12)
+    _check("a hit spawns exactly one number", host.get_child_count() == n_before + 3)
+    Juice.damage_hit(host, Vector2.ZERO, 12, true)
+    _check("a crit hit shakes harder than a normal one", Juice.shake >= 0.30)
+    Juice.enabled = false
+    Engine.time_scale = 1.0
+    Juice.hitstop(60, 0.1)
+    _check("the selftest can disable hitstop so timing stays honest", is_equal_approx(Engine.time_scale, 1.0))
+    Juice.enabled = true
+    Engine.time_scale = 1.0
+    host.queue_free()
 
     # --- The door: co-op without a command line ---
     Net.mode = "solo"

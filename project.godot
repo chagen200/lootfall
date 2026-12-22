@@ -13,6 +13,7 @@ GameState="*res://scripts/GameState.gd"
 Achievements="*res://scripts/Achievements.gd"
 Net="*res://scripts/Net.gd"
 Sfx="*res://scripts/Sfx.gd"
+Juice="*res://scripts/Juice.gd"
 
 [display]
 window/size/viewport_width=1280
