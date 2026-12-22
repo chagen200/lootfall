@@ -97,11 +97,11 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - [x] Godot project scaffolded (spine: timed floor loop + achievement system + meta save) — **Godot 4.8 staged, self-test green**
 - [x] Isometric re-checked → stays **arcade top-down**, iso deferred to an optional view skin (2026-12-21)
 - [x] Difficulty gradient locked (easy trash; elites/bosses/players are the only threats) + **The Pact** (temp co-op for bosses = bonus XP/loot) (2026-12-21)
-- [ ] First-floor vertical slice playable
+- [x] **All ten floors playable** - Gatekeepers on every floor, ten attack patterns, extraction at each boundary (`575d1d1`)
 - [x] Floor count pinned at **10**; 18 demoted to post-launch **prestige floors** (not a DCC copy) (2026-12-21)
 - [x] Races locked: weird roster (Undead/Vampire/Cat-folk…), race+class signature abilities that rank up by use, cosmetic-slider customization (2026-12-21)
 - [x] Economy: gold + two shops (in-floor merchants / lobby); keepable loot+gold gated by extraction (2026-12-21)
-- [ ] ~40 achievements written
+- [x] **45 achievements** written, hooking every system (The Ticker, `T`); 121 headless assertions green
 
 ## 11. Multiplayer & the extraction loop (Chase's pivot — 2026-12-21)
 **The idea, cleaned up:** this becomes a **PvPvE magic extraction crawl** — "CoD + magic + dungeon crawl." Game-type is chosen at Intake:
@@ -125,9 +125,11 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - Opt-in only, never forced: solo players and hostile players keep the pure free-for-all.
 - Achievement hook: **extract while still pacted** for a rare 'partners in crime' unlock.
 
+**The Party - co-op spine (built 2026-12-21).** `scripts/Net.gd` is one autoload owning a single ENet peer with three modes: `solo` (no peer - how the tests run), `host` (authoritative: owns the floor number and the peer table) and `client` (pushes its own state 20x/s, draws everyone else from the relayed table). Launch with `--host` or `--join=<ip>` - port **7777**, cap **4**. `scripts/RemoteHero.gd` draws a party member from wire state alone and reuses `Looks.draw_hero()`, so nobody can look different on your screen than on theirs. Descent relays the new floor to the whole party. Verified with two headless processes: host `peers=2 remotes=1`, client `peers=2 remotes=1`, host prunes the leaver (`FINAL peers=1 remotes=0`).
+
 **Build order (do NOT invert this):**
-1. **Solo/co-op-capable vertical slice FIRST** — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
-2. **Then 4-player co-op over Tailscale** — Godot ENet high-level multiplayer. This is the first *networked* milestone, and the first real scope cliff.
+1. [x] **Solo/co-op-capable vertical slice FIRST** - done, extraction ships — Floor 1–2, the extraction choice, achievements, meta save. Build the extraction mechanic *now*: it works solo and scales to MP for free.
+2. [x] **Then 4-player co-op over Tailscale** - the party spine is live (state relay + remote heroes); next: shared enemies and boss credit — Godot ENet high-level multiplayer. This is the first *networked* milestone, and the first real scope cliff.
 3. **Then DM modes + matchmaking** — only if it earns its keep.
 
 **Why not multiplayer first:** netcode, matchmaking, lobby/session hosting, and anti-cheat are a live-service problem, not a slice. It multiplies the build ~5–10×. Design the state model to be serializable and authority-friendly *now* (cheap), build the network layer *later* (expensive). Flagging honestly: you're a solo dev with a second engine on the other burner.

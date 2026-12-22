@@ -21,6 +21,7 @@ const Bosses := preload("res://scripts/Bosses.gd")
 const VaultData := preload("res://scripts/Vault.gd")
 const LooksData := preload("res://scripts/Looks.gd")
 const SUMMARY_SCRIPT := preload("res://scripts/RunSummary.gd")
+const REMOTE_SCRIPT := preload("res://scripts/RemoteHero.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -56,6 +57,11 @@ var _shot_ticker := false
 var _shot_look := false
 var _demo := ""
 var _dev_look: Dictionary = {}
+var _remotes: Dictionary = {}      # peer_id -> RemoteHero (the rest of the party)
+var _net_host := false
+var _net_join := ""
+var _party_test := ""
+var _party_demo := false
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -96,8 +102,18 @@ func _ready() -> void:
             if w.size() == 4:
                 _dev_look = {"body": int(w[0]), "cloak": int(w[1]), "accent": int(w[2]), "glow": int(w[3])}
                 GameState.look = _dev_look
+        elif s == "--party-demo":
+            _party_demo = true
+        elif s == "--host":
+            _net_host = true
+        elif s.begins_with("--join="):
+            _net_join = s.substr(7)
+        elif s.begins_with("--party-test="):
+            _party_test = s.substr(13)
         elif s.begins_with("--demo="):
             _demo = s.substr(7)
+    if _party_test != "" and _pick == "":
+        _pick = "human,wretch"
     if _pick != "":
         var parts := _pick.split(",")
         race_id = parts[0]
@@ -293,6 +309,15 @@ func _build_scene() -> void:
     if not Achievements.achievement_unlocked.is_connected(_on_ach_unlocked):
         Achievements.achievement_unlocked.connect(_on_ach_unlocked)
 
+    if not Net.snapshot.is_connected(_on_net_snapshot):
+        Net.snapshot.connect(_on_net_snapshot)
+        Net.welcomed.connect(_on_net_welcomed)
+        Net.peer_left.connect(_on_net_peer_left)
+    if _party_demo:
+        _spawn_party_demo()
+    else:
+        _start_net()
+
     _spawn_wave(4)
 
 func _capture_after(sec: float) -> void:
@@ -341,6 +366,8 @@ func _build_background() -> void:
         add_child(p)
 
 func _process(delta: float) -> void:
+    if Net.is_online() and is_instance_valid(player):
+        Net.local_state = _local_net_state()
     if _dead or not is_instance_valid(player):
         return
     if clock and clock.time_left <= 0.0:
@@ -716,12 +743,145 @@ func _try_descend() -> void:
         player.global_position = Vector2.ZERO
         player.health = player.max_health
         player.health_changed.emit(player.health, player.max_health)
+    if Net.mode == "host":
+        Net.floor_num = next
+        Net.rpc("welcome", Net.floor_seed, next)
     if is_instance_valid(hud):
         hud.kills = 0
         hud.floor_mgr = fm
         hud.boss = null
         hud.carried = carried
         hud.show_message("FLOOR %d - clear %d, then kill the Gatekeeper (carried %dg, Q descends)" % [next, kills_for_boss, carried], 3.5)
+    _spawn_wave(4)
+
+func _spawn_party_demo() -> void:
+    var mk := func(id: int, at: Vector2, look: Dictionary, hp: int):
+        var r = REMOTE_SCRIPT.new()
+        r.name = "Remote%d" % id
+        add_child(r)
+        _remotes[id] = r
+        r.apply({"x": at.x, "y": at.y, "fx": 0.0, "fy": 1.0, "look": look,
+            "hp": hp, "mhp": 120, "race": "vampire", "cls": "wretch",
+            "name": "PARTY %d" % id, "floor": int(fm.floor_num) if is_instance_valid(fm) else 1})
+    var lk := preload("res://scripts/Looks.gd")
+    mk.call(7, Vector2(-120, -40), lk.default(), 96)
+    var l2: Dictionary = lk.cycle(lk.cycle(lk.default(), "cloak", 1), "accent", 2)
+    mk.call(9, Vector2(130, 30), l2, 24)
+
+# ------------------------------------------------------- the party (co-op net)
+
+func _local_net_state() -> Dictionary:
+    return Net.state_of(player.global_position, player.facing, player.look,
+        player.health, player.max_health, race_id, class_id, _hero_name(), int(fm.floor_num) if is_instance_valid(fm) else 1)
+
+func _hero_name() -> String:
+    return "crawler %d" % Net.my_id()
+
+func _start_net() -> void:
+    if _party_test == "host":
+        Net.floor_num = int(fm.floor_num)
+        Net.peer_joined.connect(func(id): print("PARTY JOINED id=%d" % id))
+        if Net.host():
+            print("PARTY HOST listening 7777")
+        else:
+            print("PARTY HOST FAILED ", Net.last_error)
+        _party_report(14.0)
+        return
+    if _party_test == "client":
+        if Net.join("127.0.0.1"):
+            print("PARTY CLIENT dialing 127.0.0.1")
+        else:
+            print("PARTY CLIENT FAILED ", Net.last_error)
+        _party_report(18.0)
+        return
+    if _net_host:
+        Net.floor_num = int(fm.floor_num)
+        if Net.host():
+            if is_instance_valid(hud):
+                hud.show_message("HOSTING - the party can join on port 7777", 4.0)
+        elif is_instance_valid(hud):
+            hud.show_message("HOST FAILED - " + Net.last_error, 6.0)
+    elif _net_join != "":
+        if Net.join(_net_join):
+            if is_instance_valid(hud):
+                hud.show_message("JOINING %s..." % _net_join, 3.0)
+        elif is_instance_valid(hud):
+            hud.show_message("JOIN FAILED - " + Net.last_error, 6.0)
+
+func _party_report(sec: float) -> void:
+    var say := func(tag: String):
+        print("PARTY %s %s id=%d peers=%d floor=%d remotes=%d err=%s" % [
+            _party_test.to_upper(), tag, Net.my_id(), Net.peer_count(),
+            int(fm.floor_num), _remotes.size(), Net.last_error])
+    var tm := Timer.new()
+    tm.wait_time = sec
+    tm.one_shot = true
+    add_child(tm)
+    tm.timeout.connect(func():
+        say.call("SNAPSHOT")
+        if _party_test == "host":
+            var tm2 := Timer.new()
+            tm2.wait_time = maxf(sec, 12.0)
+            tm2.one_shot = true
+            add_child(tm2)
+            tm2.timeout.connect(func():
+                say.call("FINAL")
+                get_tree().quit(0))
+            tm2.start()
+        else:
+            get_tree().quit(0))
+    tm.start()
+
+func _on_net_snapshot(peers: Dictionary) -> void:
+    var me := Net.my_id()
+    var my_floor := int(fm.floor_num) if is_instance_valid(fm) else 1
+    for pid in peers.keys():
+        var id := int(pid)
+        if id == me:
+            continue
+        var st: Dictionary = peers[pid]
+        if int(st.get("floor", 1)) != my_floor:
+            continue
+        var r = _remotes.get(id)
+        if not is_instance_valid(r):
+            r = REMOTE_SCRIPT.new()
+            r.name = "Remote%d" % id
+            add_child(r)
+            _remotes[id] = r
+        r.apply(st)
+    for id in _remotes.keys():
+        if not peers.has(id) or int(peers[id].get("floor", 1)) != my_floor:
+            var dead_r = _remotes[id]
+            if is_instance_valid(dead_r):
+                dead_r.queue_free()
+            _remotes.erase(id)
+
+func _on_net_peer_left(id: int) -> void:
+    if _remotes.has(id):
+        var r = _remotes[id]
+        if is_instance_valid(r):
+            r.queue_free()
+        _remotes.erase(id)
+
+func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
+    if Net.mode != "client" or not is_instance_valid(fm):
+        return
+    if int(fm.floor_num) == fnum:
+        return
+    for e in get_tree().get_nodes_in_group("enemies"):
+        e.queue_free()
+    fm.generate_floor(fnum)
+    fm.boss_defeated = false
+    kills = 0
+    _boss_spawned = false
+    _wave_t = 0.0
+    if is_instance_valid(player):
+        player.global_position = Vector2.ZERO
+    if is_instance_valid(hud):
+        hud.kills = 0
+        hud.floor_mgr = fm
+        hud.boss = null
+        hud.show_message("THE PARTY DESCENDS - floor %d" % fnum, 3.5)
     _spawn_wave(4)
 
 # ------------------------------------------------------- loot + extraction
@@ -1555,6 +1715,37 @@ func _selftest() -> void:
     _check("page 2 fills the remaining %d rows" % tail_visible,
         tail_visible == Achievements.total() - 24)
     scr.queue_free()
+
+    # ---- the party: wire shape, snapshot routing, prune on leave
+    var look: Dictionary = preload("res://scripts/Looks.gd").default()
+    var st: Dictionary = Net.state_of(Vector2(120.4, -33.9), Vector2(0.7071, 0.7071), look, 44, 60, "vampire", "wretch", "crawler 7", 3)
+    _check("a crawler's wire state keeps position, facing, race, class and floor (%.1f,%.1f fx=%.2f %s/%s f%d)" % [
+        st["x"], st["y"], st["fx"], st["race"], st["cls"], st["floor"]],
+        is_equal_approx(float(st["x"]), 120.5) and is_equal_approx(float(st["y"]), -34.0)
+        and is_equal_approx(float(st["fx"]), 0.71) and st["race"] == "vampire"
+        and st["cls"] == "wretch" and int(st["floor"]) == 3 and int(st["hp"]) == 44 and int(st["mhp"]) == 60)
+    if is_instance_valid(fm):
+        fm.floor_num = 1
+    var fake := {7: st.duplicate()}
+    fake[7]["floor"] = 1
+    _on_net_snapshot(fake)
+    var rem = _remotes.get(7)
+    _check("a party member turns into a drawn hero (tag '%s', hp %d/%d)" % [rem.tag if is_instance_valid(rem) else "?", rem.hp if is_instance_valid(rem) else -1, rem.max_hp if is_instance_valid(rem) else -1],
+        is_instance_valid(rem) and rem.get_parent() == self and rem.tag == "crawler 7"
+        and rem.hp == 44 and rem.max_hp == 60 and rem.look.size() == look.size())
+    var st2: Dictionary = st.duplicate()
+    st2["x"] = 300.0
+    st2["floor"] = 1
+    _on_net_snapshot({7: st2})
+    _check("the same id moves instead of doubling (%d remote heroes, target %.1f)" % [_remotes.size(), rem.target.x],
+        _remotes.size() == 1 and is_equal_approx(rem.target.x, 300.0))
+    _on_net_snapshot({})
+    _check("a crawler who leaves is pruned (%d remotes left)" % _remotes.size(),
+        _remotes.size() == 0 and rem.is_queued_for_deletion())
+    var st3: Dictionary = st.duplicate()
+    st3["floor"] = 4
+    _on_net_snapshot({9: st3})
+    _check("a crawler on another floor is not drawn here (%d remotes)" % _remotes.size(), _remotes.size() == 0)
 
     GameState.reset()
 
