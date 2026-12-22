@@ -5,7 +5,7 @@ extends Node2D
 ## and a reshuffled floor only costs one _draw().
 
 const TILE := 64.0
-const EXTENT := 1100.0
+var extent := 1100.0            # arena half-width; the game sets it per floor (FloorManager.arena_extent)
 const BLOCKS := 30
 
 const C_FLOOR_A := Color(0.128, 0.134, 0.158)
@@ -37,7 +37,7 @@ func roll(seed_v: int) -> void:
     for i in range(BLOCKS):
         var w := rng.randf_range(44.0, 104.0)
         var h := rng.randf_range(44.0, 96.0)
-        var r := Rect2(Vector2(rng.randf_range(-980.0, 980.0 - w), rng.randf_range(-690.0, 690.0 - h)), Vector2(w, h))
+        var r := Rect2(Vector2(rng.randf_range(-extent * 0.89, extent * 0.89 - w), rng.randf_range(-extent * 0.63, extent * 0.63 - h)), Vector2(w, h))
         blocks.append([r, rng.randi()])
     queue_redraw()
 
@@ -55,13 +55,13 @@ func _draw() -> void:
     _draw_blocks()
     _draw_vignette()
     # the outer edge of the arena, read as a wall band rather than a fence line
-    draw_rect(Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0), C_WALL_FACE, false, 26.0)
-    draw_rect(Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0), C_WALL_TOP, false, 8.0)
-    draw_rect(Rect2(-EXTENT, -EXTENT, EXTENT * 2.0, EXTENT * 2.0), C_EDGE, false, 1.5)
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_WALL_FACE, false, 26.0)
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_WALL_TOP, false, 8.0)
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_EDGE, false, 1.5)
 
 
 func _draw_tiles() -> void:
-    var n: int = int(EXTENT / TILE) + 1
+    var n: int = int(extent / TILE) + 1
     for ty in range(-n, n + 1):
         for tx in range(-n, n + 1):
             var h: float = _hash2(tx, ty)
@@ -85,7 +85,7 @@ func _draw_rubble() -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = 991
     for i in range(140):
-        var p := Vector2(rng.randf_range(-EXTENT, EXTENT), rng.randf_range(-EXTENT, EXTENT))
+        var p := Vector2(rng.randf_range(-extent, extent), rng.randf_range(-extent, extent))
         var s: float = rng.randf_range(2.0, 4.5)
         draw_circle(p, s, C_RUBBLE)
 
@@ -120,7 +120,7 @@ func _draw_vignette() -> void:
     var steps := 26
     for i in range(steps):
         var f: float = float(i) / float(steps)
-        var inset: float = f * 260.0
+        var inset: float = f * minf(260.0, extent * 0.24)
         var a: float = 0.011 * (1.0 - f)
-        draw_rect(Rect2(-EXTENT + inset, -EXTENT + inset, (EXTENT - inset) * 2.0, (EXTENT - inset) * 2.0),
+        draw_rect(Rect2(-extent + inset, -extent + inset, (extent - inset) * 2.0, (extent - inset) * 2.0),
             Color(0.0, 0.0, 0.0, a), false, 26.0)

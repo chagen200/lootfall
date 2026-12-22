@@ -22,6 +22,13 @@ const SPECIAL_EXITS := {
 	8: "speedrun_under_10",
 }
 
+## Arena half-width per floor: generous and open up top, claustrophobic with
+## depth (Chase, 2026-12-22: "bigger floors and the floors get smaller the
+## deeper"). Everything that places things on a floor - art, exits, the safe
+## house, the spawn ring, the radar rim - scales off this one number.
+static func arena_extent(floor_num: int) -> float:
+	return clampf(1300.0 - 55.0 * float(clampi(floor_num, 1, PRESTIGE_MAX) - 1), 800.0, 1300.0)
+
 func generate_floor(n: int) -> void:
 	floor_num = clampi(n, 1, PRESTIGE_MAX)
 	room_count = 6 + int(round(1.4 * (floor_num - 1)))

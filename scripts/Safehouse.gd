@@ -27,11 +27,12 @@ const ADDONS := [
 
 ## Deterministic spot: hashed off the floor so the door is always in the same
 ## place on the same floor, but never in the same place twice in a row.
-static func spot(floor_num: int, seed_v: int) -> Vector2:
+## `scale` pulls the door toward the middle so it stays inside a tighter arena.
+static func spot(floor_num: int, seed_v: int, scale := 1.0) -> Vector2:
 	var h: int = (floor_num * 7919) ^ (seed_v * 104729)
 	h = absi(h)
-	var x: float = float(h % 1200) - 600.0
-	var y: float = float((h / 13) % 900) - 450.0
+	var x: float = (float(h % 1200) - 600.0) * scale
+	var y: float = (float((h / 13) % 900) - 450.0) * scale
 	# keep clear of the spawn ring so you never spawn on top of the door
 	var v := Vector2(x, y)
 	if v.length() < 210.0:

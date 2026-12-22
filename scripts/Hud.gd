@@ -202,6 +202,8 @@ func clear_message() -> void:
 func _process(delta: float) -> void:
     if _lbl == null:
         return
+    if radar != null and floor_mgr != null:
+        radar.extent = floor_mgr.arena_extent(floor_mgr.floor_num)   # the rim tracks the arena as floors tighten
     if _keys:
         _keys.position = Vector2(16, get_viewport().get_visible_rect().size.y - 26)   # bottom-left, clear of the message band
     _msg_t = max(0.0, _msg_t - delta)

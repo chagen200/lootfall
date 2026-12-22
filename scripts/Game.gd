@@ -975,7 +975,8 @@ func _houseplay() -> void:
 func _rebuild_exits() -> void:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
-    exits = EXITS_SCRIPT.plan(f, seed_v)
+    var ext_k: float = (fm.arena_extent(f) if is_instance_valid(fm) else 1100.0) / 1100.0
+    exits = EXITS_SCRIPT.plan(f, seed_v, ext_k)
     _place_house()
     _late_reveal = false
     _near_exit = -1
@@ -1065,7 +1066,7 @@ func _place_house() -> void:
     _house = null
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
-    var at: Vector2 = SAFEHOUSE.spot(f, seed_v)
+    var at: Vector2 = SAFEHOUSE.spot(f, seed_v, (fm.arena_extent(f) if is_instance_valid(fm) else 1100.0) / 1100.0)
     if is_instance_valid(player) and player.global_position != Vector2.ZERO:
         if at.distance_to(player.global_position) < 210.0:
             at = player.global_position + (at - player.global_position).normalized() * 260.0
@@ -1189,6 +1190,8 @@ func _build_background() -> void:
     add_child(bg)
     var art := FLOOR_ART.new()
     art.z_index = -15
+    if is_instance_valid(fm):
+        art.extent = fm.arena_extent(int(fm.floor_num))
     art.roll(int(fm.floor_num) * 7717 + 1337 if is_instance_valid(fm) else 1337)
     add_child(art)
     _floor_art = art
@@ -1296,6 +1299,7 @@ func _spawn_wave(n: int) -> Array:
         origin = player.global_position
     var want: int = wave_size_for(party_size(), n)
     var hp_scale: float = enemy_hp_scale(party_size())
+    var ring_k: float = clampf((fm.arena_extent(int(fm.floor_num)) if is_instance_valid(fm) else 1100.0) / 1100.0, 0.72, 1.18)
     for i in range(want):
         var e := ENEMY_SCRIPT.new()
         add_child(e)
@@ -1304,7 +1308,7 @@ func _spawn_wave(n: int) -> Array:
             e.max_health = maxi(1, int(round(float(e.max_health) * hp_scale)))
             e.health = e.max_health
         var ang := randf() * TAU
-        e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0)
+        e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0) * ring_k
         if randf() < elite_chance():
             make_elite(e, String(ELITE_MODS[randi() % ELITE_MODS.size()]))
         e.died.connect(_on_enemy_died.bind(e))
@@ -3449,6 +3453,18 @@ func _selftest() -> void:
     _check("prestige survives a save/load", bool(GameState.prestige_unlocked))
     GameState.prestige_unlocked = false
     GameState.save_game()
+
+    # ---- floors that breathe: big and generous up top, tight with depth ----
+    _check("floor 1 is the biggest floor", FLOOR_SCRIPT.arena_extent(1) > FLOOR_SCRIPT.arena_extent(5))
+    _check("...and floor 10 is the tightest public floor", FLOOR_SCRIPT.arena_extent(10) <= 810.0 and FLOOR_SCRIPT.arena_extent(10) >= 800.0)
+    _check("prestige floors stop shrinking", FLOOR_SCRIPT.arena_extent(18) == FLOOR_SCRIPT.arena_extent(11))
+    var deep_k: float = FLOOR_SCRIPT.arena_extent(10) / 1100.0
+    var deep_out := 0.0
+    for dp in EXITS_SCRIPT.plan(10, 1337, deep_k):
+        deep_out = maxf(deep_out, Vector2(dp["pos"]).length())
+    _check("scaled routes stay inside the tighter arena (%.0f of %.0f)" % [deep_out, FLOOR_SCRIPT.arena_extent(10)], deep_out < FLOOR_SCRIPT.arena_extent(10) - 40.0)
+    var house_deep: Vector2 = SAFEHOUSE.spot(10, 1337, deep_k)
+    _check("the deep-floor door sits inside the walls", house_deep.length() < FLOOR_SCRIPT.arena_extent(10) - 60.0)
 
     # ---- the 64-crawler drop: teams, the interest grid, and the PvP gate ----
     var ids: Array = []

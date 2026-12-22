@@ -49,7 +49,10 @@ static func reveal_at(f: int) -> float:
 	return 300.0
 
 ## Deterministic layout for a floor: same seed + floor = same exits.
-static func plan(f: int, floor_seed: int) -> Array:
+## `scale` shrinks the whole layout toward the drop point so routes stay inside
+## a tighter deep-floor arena (FloorManager.arena_extent / 1100). The default
+## keeps every historical layout byte-identical.
+static func plan(f: int, floor_seed: int, scale := 1.0) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(floor_seed) * 7919 + f * 104729 + 13
 	var total := count(f)
@@ -68,7 +71,7 @@ static func plan(f: int, floor_seed: int) -> Array:
 		out.append({
 			"id": i,
 			"main": is_main,
-			"pos": Vector2(cos(ang), sin(ang)) * rad,
+			"pos": Vector2(cos(ang), sin(ang)) * rad * scale,
 			"kind": String(rule.get("kind", "free")),
 			"gold": int(rule.get("gold", 0)),
 			"elites": int(rule.get("elites", 0)),

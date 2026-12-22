@@ -4,7 +4,7 @@ extends Control
 ## you (white), your party (cyan), trash (red), the Gatekeeper (gold, pulsing),
 ## and the loot you have not picked up yet (amber).
 
-const EXTENT := 1100.0        ## half-width of the arena in world units
+var extent := 1100.0           ## half-width of the arena in world units; the game tracks it per floor
 const PAD := 2.0
 
 var player: Node2D = null
@@ -26,8 +26,8 @@ func _to_map(world: Vector2) -> Vector2:
     var half := size * 0.5
     var r := half.x - PAD
     return half + Vector2(
-        clampf(world.x / EXTENT, -1.0, 1.0) * r,
-        clampf(world.y / EXTENT, -1.0, 1.0) * r)
+    	clampf(world.x / extent, -1.0, 1.0) * r,
+    	clampf(world.y / extent, -1.0, 1.0) * r)
 
 func _dot(at: Vector2, r: float, c: Color) -> void:
     draw_circle(at, r, c)
