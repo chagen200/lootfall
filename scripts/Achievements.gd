@@ -15,7 +15,7 @@ const CAT_NAMES := {
 	"combat": "BLOOD",
 	"greed": "GOLD",
 	"death": "BAD ENDS",
-	"depth": "DESCENT",
+	"depth": "DEPTH",
 	"weird": "ODDITIES",
 	"mastery": "MASTERY",
 }
