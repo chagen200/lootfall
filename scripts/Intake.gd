@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
+const VAULT_SCRIPT := preload("res://scripts/VaultScreen.gd")
+const VaultData := preload("res://scripts/Vault.gd")
 ## Intake lobby: the choice before every descent. Pick a race and a class.
 ## Keys: W/S move, A/D switch column, ENTER descend. Mouse also works.
 
@@ -25,6 +27,7 @@ var _race_btns: Array = []
 var _class_btns: Array = []
 var _info: Label
 var _shop: Node = null
+var _vault
 var _bounty: Node = null
 var _meta: Label
 
@@ -160,9 +163,19 @@ func _refresh() -> void:
 func _refresh_meta() -> void:
     if not is_instance_valid(_meta):
         return
-    _meta.text = "LEVEL %d   %d/%d xp   %d contracts done   %d/%d in pocket" % [
+    var vranks := 0
+    for e in VaultData.LIST:
+        vranks += GameState.vault_rank(String(e["id"]))
+    _meta.text = "LEVEL %d   %d/%d xp   %d contracts   %d/%d pocket   %dg banked   vault %d/%d" % [
         GameState.level(), GameState.xp_into_level(), GameState.XP_PER_LEVEL,
-        GameState.bounties_done, GameState.bounties.size(), GameState.MAX_BOUNTIES]
+        GameState.bounties_done, GameState.bounties.size(), GameState.MAX_BOUNTIES,
+        GameState.credits, vranks, _vault_rank_total()]
+
+func _vault_rank_total() -> int:
+    var n := 0
+    for e in VaultData.LIST:
+        n += int(e["max"])
+    return n
 
 func _style(b: Button, name: String, tag: String, sel: bool) -> void:
     b.text = ("\u25B6 " if sel else "   ") + name + "   [" + tag + "]"
@@ -176,7 +189,7 @@ func _style(b: Button, name: String, tag: String, sel: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if not (event is InputEventKey) or not event.pressed or event.echo:
         return
-    if is_instance_valid(_bounty):
+    if is_instance_valid(_bounty) or is_instance_valid(_vault):
         return
     var k: int = event.physical_keycode
     if k == KEY_W or k == KEY_UP:
@@ -203,6 +216,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_shop()
     elif k == KEY_Q:
         _open_bounties()
+    elif k == KEY_V:
+        _open_vault()
     else:
         return
     get_viewport().set_input_as_handled()
@@ -229,6 +244,17 @@ func _open_shop() -> void:
         GameState.credits = _shop.purse
         GameState.save_game()
         _shop = null
+        _refresh())
+
+## The Vault: banked credits turn into permanent stats that follow you down.
+func _open_vault() -> void:
+    if is_instance_valid(_vault):
+        return
+    _vault = VAULT_SCRIPT.new()
+    _vault.name = "VaultScreen"
+    add_child(_vault)
+    _vault.closed.connect(func() -> void:
+        _vault = null
         _refresh())
 
 ## Bounty board: repeatable contracts, paid into the persistent XP track.

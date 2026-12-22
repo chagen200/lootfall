@@ -295,6 +295,12 @@ func _apply_ranks() -> void:
             weapon_family = String(it["family"])
     if _buff_dmg > 0.0:
         dmg_mult *= 1.0 + _buff_dmg
+    # Vault ranks ride the same axis as race/class ranks and gear.
+    if GameState != null:
+        max_health += int(round(GameState.vault_bonus("hp")))
+        dmg_mult *= 1.0 + GameState.vault_bonus("dmg")
+        gold_mult += GameState.vault_bonus("gold")
+        speed *= 1.0 + GameState.vault_bonus("speed")
     if _buff_speed > 0.0:
         speed *= 1.0 + _buff_speed
     health = clampi(health + maxi(0, max_health - old_max), 1, max_health)
@@ -331,6 +337,8 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     if invuln:
         return
     amount = int(round(float(amount) * dmg_taken_mult))
+    if GameState != null:
+        amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
     health = max(0, health - amount)
     _iframes = 0.6
     invuln = true

@@ -18,6 +18,7 @@ const Quests := preload("res://scripts/Quests.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
 const Bosses := preload("res://scripts/Bosses.gd")
+const VaultData := preload("res://scripts/Vault.gd")
 
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
@@ -47,6 +48,7 @@ var _shop
 var _fails := 0
 var _dev_gold := 0
 var _shot_bounties := false
+var _shot_vault := false
 var _demo := ""
 
 func _ready() -> void:
@@ -68,6 +70,8 @@ func _ready() -> void:
             _shot_shop = true
         elif s == "--bounties":
             _shot_bounties = true
+        elif s == "--vault":
+            _shot_vault = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
         elif s.begins_with("--gold="):
@@ -149,6 +153,9 @@ func _show_intake() -> void:
         _intake._open_shop()
     if _shot_bounties:
         _intake._open_bounties()
+    if _shot_vault:
+        GameState.vault = {"vitality": 3, "edge": 2, "greed": 1}
+        _intake._open_vault()
     if _shot_path != "":
         _capture_after(0.8)
 
@@ -162,6 +169,7 @@ func _on_intake_started(r: String, c: String) -> void:
 
 func _build_scene() -> void:
     GameState.load_game()
+    carried = int(GameState.vault_bonus("startgold"))   # Headstart ranks pay out at spawn
     _build_background()
 
     fm = FLOOR_SCRIPT.new()
@@ -188,6 +196,7 @@ func _build_scene() -> void:
     run_owned = GameState.owned.duplicate()
     player.set_gear(Items.gear_from(run_gear))
     player.died.connect(_on_player_died)
+    player.health = player.max_health          # vault/gear HP lands before the first frame
     player.health_changed.connect(_on_health_changed)
 
     hud = HUD_SCRIPT.new()
@@ -902,12 +911,12 @@ func _selftest() -> void:
     GameState.reset()
     var b6: Array = Quests.board(1, 6, 0)
     _check("board offers %d contracts at F1" % b6.size(), b6.size() == 6)
-    var keys_ok := true
+    var vault_spec_ok := true
     for q in b6:
         for k in ["id", "kind", "title", "desc", "need", "xp", "gold", "depth"]:
             if not q.has(k):
-                keys_ok = false
-    _check("every contract carries id/kind/title/desc/need/xp/gold/depth", keys_ok)
+                vault_spec_ok = false
+    _check("every contract carries id/kind/title/desc/need/xp/gold/depth", vault_spec_ok)
     var killc: Dictionary = {}
     for q in b6:
         if String(q["kind"]) == "kill":
@@ -1125,6 +1134,84 @@ func _selftest() -> void:
     bsum.queue_free()
     pv.queue_free()
     fm.floor_num = 1
+    GameState.reset()
+    GameState.credits = 400
+    var vs = preload("res://scripts/VaultScreen.gd").new()
+    add_child(vs)
+    vs._refresh()
+    _check("vault screen renders a row per upgrade (%d rows)" % vs._rows.size(),
+        vs._rows.size() == VaultData.count())
+    _check("vault screen shows the banked balance", vs._head_r.text.contains("400g"))
+    vs._buy(0)
+    _check("buying from the screen spends banked credits (%dg left, vitality %d)" % [
+        GameState.credits, GameState.vault_rank("vitality")],
+        GameState.credits == 280 and GameState.vault_rank("vitality") == 1)
+    _check("the screen reports the purchase", vs._msg.contains("rank 1/8"))
+    vs.queue_free()
+
+    fm.floor_num = 1
+
+    # --- The Vault: permanent upgrades bought with banked credits ---
+    GameState.reset()
+    _check("vault catalogue has six upgrades (%d)" % VaultData.count(), VaultData.count() == 6)
+    var vault_data_ok := true
+    for ve in VaultData.LIST:
+        for vf in ["id", "name", "desc", "max", "cost", "step", "key", "per"]:
+            if not ve.has(vf):
+                vault_data_ok = false
+    _check("every vault entry is fully specced", vault_data_ok)
+    _check("vault rank costs climb per rank (120 then 210)", 
+        VaultData.cost_for("vitality", 0) == 120 and VaultData.cost_for("vitality", 1) == 210)
+    _check("maxed vault slot has no price (-1 at rank 8)", VaultData.cost_for("vitality", 8) == -1)
+    _check("vault bonus scales with rank (+16 hp at rank 2)", 
+        is_equal_approx(VaultData.bonus_for("vitality", 2), 16.0))
+    _check("unknown vault id is inert", VaultData.find("nope").is_empty()
+        and is_equal_approx(VaultData.bonus_for("nope", 5), 0.0))
+
+    GameState.credits = 1000
+    var v_paid0 := GameState.vault_buy("vitality")
+    _check("buying vitality spends banked credits (paid %d, %dg left)" % [v_paid0, GameState.credits],
+        v_paid0 == 120 and GameState.credits == 880)
+    _check("vault rank persists on the state (%d)" % GameState.vault_rank("vitality"),
+        GameState.vault_rank("vitality") == 1)
+    var v_broke: int = -1
+    GameState.credits = 5
+    v_broke = GameState.vault_buy("edge")
+    _check("a broke vault purchase is refused (%d)" % v_broke, v_broke == -1 and GameState.vault_rank("edge") == 0)
+    GameState.credits = 10000
+    for i in 10:
+        GameState.vault_buy("vitality")
+    _check("vault clamps at max rank (%d/%d)" % [GameState.vault_rank("vitality"), VaultData.max_of("vitality")],
+        GameState.vault_rank("vitality") == 8 and GameState.vault_buy("vitality") == -1)
+    _check("vault totals sum owned ranks (+64 hp)", 
+        int(GameState.vault_bonus("hp")) == 64)
+
+    # Vault power must actually reach the player, and must not double-count.
+    var vp = PLAYER_SCRIPT.new()
+    add_child(vp)
+    Defs.build_player(vp, "human", "warden")
+    var v_bare_hp: int = vp.max_health
+    var v_bare_dmg: float = vp.dmg_mult
+    vp.snapshot_base()
+    var v_hp: int = vp.max_health
+    _check("vault hp reaches the player (%d -> %d)" % [v_bare_hp, v_hp], v_hp == v_bare_hp + 64)
+    vp._apply_ranks()
+    _check("re-applying ranks never compounds vault hp (still %d)" % vp.max_health,
+        vp.max_health == v_bare_hp + 64)
+    GameState.vault["edge"] = 4
+    vp._apply_ranks()
+    _check("edge ranks multiply damage from base (%.2f -> %.2f)" % [v_bare_dmg, vp.dmg_mult],
+        is_equal_approx(vp.dmg_mult, v_bare_dmg * 1.2))
+    vp.queue_free()
+
+    # Save/load keeps vault ranks.
+    GameState.save_game()
+    GameState.vault = {}
+    GameState.load_game()
+    _check("vault ranks survive a save/load round trip (vitality %d, edge %d)" % [
+        GameState.vault_rank("vitality"), GameState.vault_rank("edge")],
+        GameState.vault_rank("vitality") == 8 and GameState.vault_rank("edge") == 4)
+
     GameState.reset()
     GameState.save_game()
     print("=== selftest done ===")

@@ -21,7 +21,7 @@ wave spawn: +3 (expect 3)
 kill counter: 0->1 (expect +1)
 boss gate before: false (expect false)
 boss gate after:  true (expect true)
-loot scales with depth: F1=3 F6=6 deeper=true (expect true)
+loot scales with depth: F1=3 F6=18 deeper=true (expect true)
 enemy drops loot: +1 (expect 1)
 pickup -> carried: 7 (expect 7)
 extract banks: did=true credits 1234->1274 carried=0 (expect true +40 0)
@@ -105,5 +105,24 @@ catfolk III revives: 1 -> 2 (expect +1 at rank 3)
   ok   frenzy winds up faster than slam (0.50s vs 0.80s)
   ok   frenzy chains a second slam (chain 0, state 2)
   ok   summon keeper calls its adds (1 ping)
+  ok   vault screen renders a row per upgrade (6 rows)
+  ok   vault screen shows the banked balance
+  ok   buying from the screen spends banked credits (280g left, vitality 1)
+  ok   the screen reports the purchase
+  ok   vault catalogue has six upgrades (6)
+  ok   every vault entry is fully specced
+  ok   vault rank costs climb per rank (120 then 210)
+  ok   maxed vault slot has no price (-1 at rank 8)
+  ok   vault bonus scales with rank (+16 hp at rank 2)
+  ok   unknown vault id is inert
+  ok   buying vitality spends banked credits (paid 120, 880g left)
+  ok   vault rank persists on the state (1)
+  ok   a broke vault purchase is refused (-1)
+  ok   vault clamps at max rank (8/8)
+  ok   vault totals sum owned ranks (+64 hp)
+  ok   vault hp reaches the player (120 -> 184)
+  ok   re-applying ranks never compounds vault hp (still 184)
+  ok   edge ranks multiply damage from base (1.00 -> 1.20)
+  ok   vault ranks survive a save/load round trip (vitality 8, edge 4)
 === selftest done ===
 ALL CHECKS PASSED

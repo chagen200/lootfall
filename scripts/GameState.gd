@@ -1,6 +1,7 @@
 extends Node
 ## Meta-progression + persistent save. Autoload singleton.
 
+const Vault := preload("res://scripts/Vault.gd")
 const SAVE_PATH := "user://save.json"
 
 var credits: int = 0
@@ -16,6 +17,7 @@ var bounties: Array = []        # accepted contracts
 var bounty_prog: Dictionary = {}  # contract id -> progress
 var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
+var vault: Dictionary = {}     # vault upgrade id -> permanent rank
 
 const Items := preload("res://scripts/Items.gd")
 const MAX_BOUNTIES := 3
@@ -134,6 +136,31 @@ func buy_and_equip(id: String, floor_no: int) -> int:
 	equip_item(id)
 	return cost
 
+# --- Vault: permanent upgrades bought with banked credits ---
+func vault_rank(id: String) -> int:
+	return int(vault.get(id, 0))
+
+func vault_bonus(key: String) -> float:
+	return Vault.stat_total(vault, key)
+
+func vault_cost(id: String) -> int:
+	return Vault.cost_for(id, vault_rank(id))
+
+func vault_maxed(id: String) -> bool:
+	return vault_rank(id) >= Vault.max_of(id)
+
+## Buy one rank. Returns the cost paid, or -1 when maxed/broke/unknown.
+func vault_buy(id: String) -> int:
+	if Vault.find(id).is_empty() or vault_maxed(id):
+		return -1
+	var cost := vault_cost(id)
+	if cost < 0 or credits < cost:
+		return -1
+	credits -= cost
+	vault[id] = vault_rank(id) + 1
+	save_game()
+	return cost
+
 func gear() -> Dictionary:
 	return Items.gear_from(equipped)
 
@@ -152,6 +179,7 @@ func save_game() -> void:
 		"bounties": bounties,
 		"bounty_prog": bounty_prog,
 		"bounties_done": bounties_done,
+		"vault": vault,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -178,9 +206,11 @@ func load_game() -> bool:
 	bounties = d.get("bounties", [])
 	bounty_prog = d.get("bounty_prog", {})
 	bounties_done = int(d.get("bounties_done", 0))
+	vault = d.get("vault", {})
 	return true
 
 func reset() -> void:
+	vault = {}
 	credits = 0
 	achievement_points = 0
 	unlocked_races = ["Human"]
