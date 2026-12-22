@@ -418,7 +418,7 @@ triangle, and both of its halves fire **without a keypress**:
    (`Game._on_enemy_died` -> `_drop_loot`). Rank perk line adds +12% gold / +8%
    extra-drop / +6 HP each rank, with `extra_drop` clamped at 0.95 so it can never
    read as "always."
-3. **Vicious Bite (Q).** A `bite` cast kind, new to `Cast.gd`: an 82u forward arc
+3. **Vicious Bite (F).** A `bite` cast kind, new to `Cast.gd`: an 82u forward arc
    of 100 degrees that resolves instantly, hits everything in the wedge, and
    **heals you for 50% of everything it tears** (`leech`). 30 damage on a 2.2s
    cooldown, rank-scaled by the normal spell curve. It also lunges the caster 20u
