@@ -111,11 +111,15 @@ func _build_chips(parent: Panel, y: float) -> void:
 		chip.add_theme_stylebox_override("panel", cs)
 		strip.add_child(chip)
 		var lbl := _label(Vector2(0, 4), Vector2(CHIP_W, 18), 12, Color(0.62, 0.68, 0.72))
-		lbl.text = String(Rules.EVENTS[ev_name]["label"])
+		lbl.text = _event_label(ev_name)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(lbl)
 		chip.gui_input.connect(_chip_click.bind(i))
 		_chips.append({"panel": chip, "lbl": lbl, "name": ev_name})
+
+## Display name for an event id: gold_rush -> GOLD RUSH. The id IS the label.
+func _event_label(id: String) -> String:
+	return id.to_upper().replace("_", " ")
 
 func _section(parent: Panel, y: float, text: String) -> float:
 	var s := _label(Vector2(24, y), Vector2(832, 18), 13, Color(0.45, 0.55, 0.58))
@@ -319,9 +323,9 @@ func _refresh() -> void:
 	var sel_row: Dictionary = _rows[_sel]
 	match String(sel_row["kind"]):
 		"event":
+			var cur := String(_chips[_ev_cursor]["name"])
 			_blurb.text = "%s - %s   [A/D browse · ENTER applies]" % [
-				String(Rules.EVENTS[String(_chips[_ev_cursor]["name"])]["label"]),
-				String(Rules.EVENT_BLURBS[String(_chips[_ev_cursor]["name"])])]
+				_event_label(cur), String(Rules.EVENT_BLURBS[cur])]
 		"knob":
 			_blurb.text = "%s - [A/D nudges by %.2f · ENTER resets to x1.00]" % [String(sel_row["name"].text), STEP]
 		"drop":

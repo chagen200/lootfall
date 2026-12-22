@@ -50,6 +50,8 @@ CARDS = [
      "Four seats, host or join, pick your body and your trade before the lift goes down."),
     ("19_party", "Co-op, four seats", "systems",
      "Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor."),
+    ("29_switchboard", "The switchboard", "systems",
+     "The host's rule desk, mid-floor [G]. Drop mode, seven event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; everything else opens the full sixty-four."),
     ("18_ticker", "The ticker", "systems",
      "45 achievements paying AP, with live progress bars. Depth pays out."),
     ("02_vampire", "Vampire", "races",
@@ -219,6 +221,7 @@ def main() -> int:
       <span class="stat"><b>10</b> floors, no filler</span>
       <span class="stat"><b>4</b> player co-op</span>
       <span class="stat green"><b>12</b> enemy species</span>
+      <span class="stat green"><b>7</b> live event presets</span>
       <span class="stat green"><b>{selftest_count()}</b> headless assertions</span>
       <span class="stat green"><b>$0</b> art spend</span>
     </div>

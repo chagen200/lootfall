@@ -50,6 +50,7 @@ SHOT_ARGS = {
     "26_bestiary_full": "--pick=human,warden --floor=4 --demo=bestiary",
     "27_skins": "--pick=human,warden --floor=4 --demo=skins",
     "28_contract": "--pick=human,wretch --floor=4 --demo=contract",
+    "29_switchboard": "--pick=human,wretch --floor=2 --demo=switchboard",
 }
 
 
