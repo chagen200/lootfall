@@ -1,5 +1,7 @@
 extends Node
 const Boot := preload("res://scripts/Boot.gd")
+const Teams := preload("res://scripts/Teams.gd")
+const AOI_SCRIPT := preload("res://scripts/AOI.gd")
 ## THE PARTY - the co-op spine.
 ##
 ## One autoload, one ENet peer. The host relays every crawler's state, clients
@@ -18,10 +20,22 @@ signal purse_changed(total: int)
 signal bank_received(amount: int)
 signal enemies_changed(table: Dictionary)
 signal boss_down(fnum: int, xp: int, gold: int)
+signal teams_changed()
+## The host vetted a swing at this crawler and says it lands. Game applies it.
+signal pvp_hit_received(dmg: int, from_team: int, from_id: int, fx: float, fy: float)
+## A rival we dropped: the host says what spills out of their pack.
+signal spoils_received(gold: int, xp: int, victim: String)
 
 const PORT := 7777
 const TICK := 0.05
-const MAX_PEERS := 4
+const MAX_PEERS := CRAWL_CAP - 1     # a full crawl: 64 crawlers, host included
+const CRAWL_CAP := 64
+const FIRE_TEAM := 4                 # friends per drop; a crawl is 16 of these
+const PVP_MAX_HIT := 80              # nothing a host relay will pass on above this
+const DROP_MODES := ["mixed", "teams", "solo"]
+const DROP_GRACE := 3.0              # seconds a fresh drop cannot be hit
+const VIEW_RADIUS := 900.0          # how far a crawler can see another crawler
+const ENEMY_VIEW := 760.0           # and how far the horde is worth telling them about
 const ENEMY_TICK := 0.1
 
 var mode := "solo"
@@ -36,6 +50,12 @@ var enemies: Dictionary = {}        # host truth: net_id -> flat dict
 var enemy_nodes: Dictionary = {}    # host only: net_id -> the Enemy itself
 var _eid := 0
 var _eacc := 0.0
+var drop_mode := "mixed"            # "teams" | "solo" | "mixed" - see DROP_MODES
+var teams: Dictionary = {}          # peer_id -> team id (host truth, mirrored by clients)
+var _pvp_relayed := 0               # swings the host has passed on, for the scoreboard
+var _aoi = AOI_SCRIPT.new()         # host: where the crawlers are, 256u cells
+var _eaoi = AOI_SCRIPT.new()        # host: and where the horde is
+var _vis: Array = []                # reused query buffer, so 20 Hz allocates nothing
 
 func _ready() -> void:
 	if Boot.skipped("Net"): return
@@ -134,13 +154,13 @@ func my_id() -> int:
 ## The wire shape of one crawler. Game fills this in every frame; the tests
 ## round-trip it to prove nothing drawable is lost in serialisation.
 func state_of(pos: Vector2, facing: Vector2, look: Dictionary, hp: int, max_hp: int,
-		race_id: String, class_id: String, name: String, floor: int = 1) -> Dictionary:
+		race_id: String, class_id: String, name: String, floor: int = 1, team: int = 0) -> Dictionary:
 	return {
 		"x": snappedf(pos.x, 0.5), "y": snappedf(pos.y, 0.5),
 		"fx": snappedf(facing.x, 0.01), "fy": snappedf(facing.y, 0.01),
 		"look": look.duplicate(),
 		"hp": hp, "mhp": max_hp,
-		"race": race_id, "cls": class_id, "name": name, "floor": floor,
+		"race": race_id, "cls": class_id, "name": name, "floor": floor, "team": team,
 	}
 
 func _process(delta: float) -> void:
@@ -162,9 +182,31 @@ func _process(delta: float) -> void:
 	elif mode == "host":
 		peers[1] = local_state
 		if peers.size() > 1:
-			rpc("push_snapshot", peers)
+			_publish_snapshots()
 		else:
 			snapshot.emit(peers)
+
+## Host -> each client, 20 Hz: only the crawlers that client can see. This is the
+## whole point of the interest grid - a floor of sixty-four stops being sixty-four
+## broadcasts of the entire floor every tick and becomes sixty-four small ones.
+## A client is always told where it is itself, whatever the radius.
+func _publish_snapshots() -> void:
+	_aoi.clear()
+	for sid in peers.keys():
+		var s: Dictionary = peers[sid]
+		_aoi.insert(int(sid), Vector2(float(s.get("x", 0.0)), float(s.get("y", 0.0))))
+	for pid in peers.keys():
+		if int(pid) == 1:
+			continue                       # the host draws from the full table itself
+		var st: Dictionary = peers[pid]
+		var me: Vector2 = Vector2(float(st.get("x", 0.0)), float(st.get("y", 0.0)))
+		var out := {int(pid): st}
+		for other in _aoi.query_into(me, VIEW_RADIUS, _vis):
+			var oid := int(other)
+			if oid != int(pid):
+				out[oid] = peers[oid]
+		push_snapshot.rpc_id(pid, out)
+	snapshot.emit(peers)
 
 # ---- RPC surface -----------------------------------------------------------
 
@@ -173,7 +215,10 @@ func push_state(state: Dictionary) -> void:
 	if mode != "host":
 		return
 	var id := multiplayer.get_remote_sender_id()
+	var fresh := not peers.has(id)
 	peers[id] = state
+	if fresh:
+		push_teams()          # roster grew: seat the newcomer before anyone can swing
 	snapshot.emit(peers)
 
 @rpc("authority", "call_remote", "unreliable")
@@ -185,15 +230,32 @@ func push_snapshot(all_peers: Dictionary) -> void:
 ## Host -> clients, 10 Hz: where every enemy stands and how alive it is.
 func _publish_enemies() -> void:
 	var table := {}
-	for id in enemy_nodes.keys():
-		var e = enemy_nodes[id]
+	for eid in enemy_nodes.keys():
+		var e = enemy_nodes[eid]
 		if not is_instance_valid(e) or e.ghost:
-			enemy_nodes.erase(id)
+			enemy_nodes.erase(eid)
 			continue
-		table[id] = e.wire()
+		table[eid] = e.wire()
 	enemies = table
-	if peers.size() > 1:
-		rpc("push_enemies", enemies)
+	if peers.size() <= 1:
+		return
+	if peers.size() <= 8:
+		rpc("push_enemies", enemies)      # a small party: one broadcast is cheaper
+		return
+	# A crowd: each client hears only about the horde near it, not the whole floor.
+	_eaoi.clear()
+	for eid0 in table.keys():
+		var w: Dictionary = table[eid0]
+		_eaoi.insert(int(eid0), Vector2(float(w.get("x", 0.0)), float(w.get("y", 0.0))))
+	for pid in peers.keys():
+		if int(pid) == 1:
+			continue
+		var st: Dictionary = peers[pid]
+		var me: Vector2 = Vector2(float(st.get("x", 0.0)), float(st.get("y", 0.0)))
+		var near := {}
+		for eid1 in _eaoi.query_into(me, ENEMY_VIEW, _vis):
+			near[int(eid1)] = table[eid1]
+		push_enemies.rpc_id(int(pid), near)
 
 @rpc("authority", "call_remote", "unreliable")
 func push_enemies(table: Dictionary) -> void:
@@ -223,6 +285,136 @@ func hit_enemy(net_id: int, dmg: int, fx: float, fy: float) -> void:
 		e.take_damage(dmg, Vector2(fx, fy))
 		print("PARTY HOST applied %d dmg to enemy %d -> hp %d" % [dmg, net_id, e.health])
 
+# ---- PvPvE: crawler versus crawler ------------------------------------------
+##
+## Nobody damages anybody else's hero directly. A swing is a *request*: it goes to
+## the host, the host checks the team table (a fireteam can never be split into a
+## grudge, a solo drop is fair game) and only then hands the hit to the victim,
+## whose own client applies and reports the wound. Team ids live in the host's
+## table, so a client cannot declare itself friendly with the crawler it is
+## hunting.
+
+## A crawler swings at another crawler. On the host we settle it on the spot; a
+## client can only *ask* - the host is the sole authority on who may hurt whom.
+func pvp_hit(target_id: int, dmg: int, fx: float, fy: float) -> void:
+	if target_id <= 0 or target_id == my_id():
+		return
+	if mode == "host":
+		_settle_pvp(1, target_id, dmg, fx, fy)
+	elif mode == "client" and connected:
+		_ask_pvp_hit.rpc_id(1, target_id, dmg, fx, fy)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_pvp_hit(target_id: int, dmg: int, fx: float, fy: float) -> void:
+	if mode != "host":
+		return
+	_settle_pvp(multiplayer.get_remote_sender_id(), target_id, dmg, fx, fy)
+
+## Host-only: vet a swing and, if it is a hunt and not a grudge, hand the wound to
+## the victim's own client (or take it ourselves when the victim is the host).
+func _settle_pvp(sender: int, target_id: int, dmg: int, fx: float, fy: float) -> void:
+	if not vet_pvp(sender, target_id, dmg):
+		print("PVP REJECTED sender=%d target=%d damage=%d" % [sender, target_id, dmg])
+		return
+	_pvp_relayed += 1
+	var from_team := team_of(sender)
+	if target_id == my_id():
+		pvp_hit_received.emit(dmg, from_team, sender, fx, fy)
+	else:
+		recv_pvp_hit.rpc_id(target_id, dmg, from_team, sender, fx, fy)
+
+## Pure rule check for a relayed swing - testable without two processes.
+func vet_pvp(sender: int, target_id: int, dmg: int) -> bool:
+	if mode != "host":
+		return false
+	if sender == target_id:
+		return false                       # hitting yourself is not a hunt
+	if dmg <= 0 or dmg > PVP_MAX_HIT:
+		return false                       # a hero cannot swing for more than any blade
+	if not peers.has(sender) and sender != 1:
+		return false                       # not on this floor
+	if not peers.has(target_id) and target_id != 1:
+		return false
+	return Teams.can_hurt(team_of(sender), team_of(target_id))
+
+@rpc("authority", "call_remote", "reliable")
+func recv_pvp_hit(dmg: int, from_team: int, from_id: int, fx: float, fy: float) -> void:
+	pvp_hit_received.emit(dmg, from_team, from_id, fx, fy)
+
+## The crawler that was just dropped was ours to know about: their own client reports
+## the death (health is client-owned), the host checks the killer was really on the
+## floor and really was a rival, and only then pays out.
+@rpc("any_peer", "call_remote", "reliable")
+func pvp_died(killer: int, victim: int, carried: int, xp: int, victim_name: String) -> void:
+	if mode != "host":
+		return
+	if multiplayer.get_remote_sender_id() != victim:
+		return                             # only the dead may report their own death
+	if not vet_pvp(killer, victim, 1):
+		return
+	var gold := Teams.spoils(carried)
+	var bonus := Teams.bounty_xp(xp)
+	if gold <= 0 and bonus <= 0:
+		return
+	if killer == my_id():
+		spoils_received.emit(gold, bonus, victim_name)
+	else:
+		recv_spoils.rpc_id(killer, gold, bonus, victim_name)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_spoils(gold: int, xp: int, victim: String) -> void:
+	spoils_received.emit(gold, xp, victim)
+
+## Host -> everyone: here is the team table for this drop.
+func push_teams() -> void:
+	if mode != "host":
+		return
+	teams = rebuild_teams()
+	if peers.size() > 1:
+		rpc("recv_teams", teams)
+	teams_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func recv_teams(table: Dictionary) -> void:
+	teams = table
+	teams_changed.emit()
+
+## The drop roster for the floor as it stands. Deterministic: sorted ids, so every
+## peer computes the same table and a fireteam keeps its block when someone joins.
+func rebuild_teams() -> Dictionary:
+	return Teams.assign_mode(member_ids(), drop_mode, FIRE_TEAM)
+
+## Host -> everyone: the floor's drop mode changed; re-seat every crawler.
+func set_drop_mode(m: String) -> void:
+	if mode != "host":
+		return
+	if not (m in DROP_MODES):
+		return
+	drop_mode = m
+	push_teams()
+
+func drop_label() -> String:
+	match drop_mode:
+		"solo":
+			return "SOLO DROP - every crawler is a rival"
+		"teams":
+			return "FIRE TEAMS OF FOUR"
+		_:
+			return "MIXED - squads of four, lone crawlers fill the rest"
+
+func cycle_drop_mode() -> String:
+	var i := DROP_MODES.find(drop_mode)
+	set_drop_mode(DROP_MODES[(i + 1) % DROP_MODES.size()])
+	return drop_mode
+
+func team_of(id: int) -> int:
+	if teams.has(id):
+		return int(teams[id])
+	return Teams.UNASSIGNED
+
+func my_team() -> int:
+	return team_of(my_id())
+
 @rpc("authority", "call_remote", "reliable")
 func welcome(seed_value: int, fnum: int) -> void:
 	floor_seed = seed_value
@@ -242,6 +434,8 @@ func _on_peer_connected(id: int) -> void:
 		return
 	# hand the newcomer the floor everyone is standing on
 	rpc_id(id, "welcome", floor_seed, floor_num)
+	# and the drop's team table, rebuilt now that the roster grew
+	push_teams()
 	for pid in peers.keys():
 		if int(pid) != id:
 			rpc_id(id, "announce", int(pid), peers[pid])
@@ -249,6 +443,8 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_left(id: int) -> void:
 	peers.erase(id)
 	peer_left.emit(id)
+	if mode == "host":
+		push_teams()
 
 func _on_connected() -> void:
 	mode = "client"

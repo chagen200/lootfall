@@ -16,6 +16,8 @@ const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
+const AOI_SCRIPT := preload("res://scripts/AOI.gd")
+const Teams := preload("res://scripts/Teams.gd")
 const Quests := preload("res://scripts/Quests.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
@@ -210,6 +212,8 @@ func _ready() -> void:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
         _show_intake()
+        if _shot_path != "":
+            _capture_after(0.9)      # QA: `--shot=x.png` with no --pick grabs the front end
 
 ## Seed a plausible mid-career save so the ticker screenshot shows the whole
 ## spread - unlocked, half-done and untouched, one per column.
@@ -259,6 +263,27 @@ func _demo_scene() -> void:
     if _demo != "":
         ## screenshot demos: strip the floor banner, it cuts across the frame
         hud.show_message("", 0.01)
+    if _demo == "teams":
+        ## A staged 8-squad mixed floor, so the rival chip can be shot without four
+        ## real peers. Peers are host-table shaped; only the ids matter to the chip.
+        Net.peers = {1: {"name": "you"}, 2: {"name": "rat"}, 3: {"name": "mole"}, 4: {"name": "wisp"}}
+        Net.drop_mode = "mixed"
+        Net.teams = Net.rebuild_teams()
+        player.team_id = Net.my_team()
+        player.pvp_kills = 2
+        _refresh_team_chip()
+        # one squadmate and one rival, staged so the tag colours can be shot
+        for spec in [[901, 1, "rat", 70.0], [902, 9, "wisp", -76.0]]:
+            var h = REMOTE_SCRIPT.new()
+            h.name = "DemoRemote%d" % int(spec[0])
+            h.net_id = int(spec[0])
+            add_child(h)
+            var at: Vector2 = player.global_position + Vector2(float(spec[3]), -8.0)
+            h.position = at
+            h.target = at
+            h.apply({"x": at.x, "y": at.y, "fx": 1.0, "fy": 0.0, "hp": 78, "mhp": 100,
+                "team": int(spec[1]), "name": String(spec[2]), "look": {"race": "human", "kit": "scav"}})
+            h.friendly = not Teams.can_hurt(Net.my_team(), int(spec[1]))
     if _demo == "charge":
         var pb: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -568,6 +593,8 @@ func _build_scene() -> void:
     run_owned = GameState.owned.duplicate()
     player.set_gear(Items.gear_from(run_gear))
     player.died.connect(_on_player_died)
+    player.join_drop(Net.my_team(), Net.DROP_GRACE)
+    _refresh_team_chip()
     player.health = player.max_health          # vault/gear HP lands before the first frame
     player.health_changed.connect(_on_health_changed)
     if _devour_kind != "":
@@ -605,6 +632,9 @@ func _build_scene() -> void:
         Net.welcomed.connect(_on_net_welcomed)
         Net.peer_left.connect(_on_net_peer_left)
         Net.boss_down.connect(_on_party_boss_down)
+        Net.pvp_hit_received.connect(_on_pvp_hit)
+        Net.spoils_received.connect(_on_spoils)
+        Net.teams_changed.connect(_on_teams_changed)
     if _party_demo:
         _spawn_party_demo()
     else:
@@ -1631,6 +1661,8 @@ func _on_player_died() -> void:
         Achievements.note("party_deaths")
     if lost > 0:
         Achievements.note("gold_lost", lost)
+    if Net.mode != "solo" and is_instance_valid(player) and player._last_hitter > 0:
+        Net.pvp_died(player._last_hitter, Net.my_id(), carried + lost, player.xp, _hero_name())
     GameState.save_game()
     if is_instance_valid(hud):
         hud.carried = carried
@@ -1771,7 +1803,8 @@ func _spawn_party_demo() -> void:
 
 func _local_net_state() -> Dictionary:
     return Net.state_of(player.global_position, player.facing, player.look,
-        player.health, player.max_health, race_id, class_id, _hero_name(), int(fm.floor_num) if is_instance_valid(fm) else 1)
+        player.health, player.max_health, race_id, class_id, _hero_name(), int(fm.floor_num) if is_instance_valid(fm) else 1,
+        player.team_id)
 
 func _hero_name() -> String:
     return "crawler %d" % Net.my_id()
@@ -1799,21 +1832,29 @@ func _sync_remote_enemies(table: Dictionary) -> void:
 func _start_net() -> void:
     if not Net.enemies_changed.is_connected(_sync_remote_enemies):
         Net.enemies_changed.connect(_sync_remote_enemies)
-    if _party_test == "host":
+    if _party_test in ["host", "pvp-host", "pvp-block"]:
+        if _party_test == "pvp-host":
+            Net.drop_mode = "solo"          # a solo drop: every crawler lands alone, so all are rivals
+        elif _party_test == "pvp-block":
+            Net.drop_mode = "teams"         # one fireteam holding both peers: a grudge must be refused
         Net.floor_num = int(fm.floor_num)
         Net.peer_joined.connect(func(id): print("PARTY JOINED id=%d" % id))
         if Net.host():
             print("PARTY HOST listening 7777")
         else:
             print("PARTY HOST FAILED ", Net.last_error)
-        _party_report(14.0)
+        if _party_test != "host":
+            _pvp_test_arm()
+        _party_report(15.0 if _party_test != "host" else 14.0)
         return
-    if _party_test == "client":
+    if _party_test == "client" or _party_test == "pvp-client":
         if Net.join("127.0.0.1"):
             print("PARTY CLIENT dialing 127.0.0.1")
         else:
             print("PARTY CLIENT FAILED ", Net.last_error)
-        _party_report(18.0)
+        if _party_test == "pvp-client":
+            _pvp_test_arm()
+        _party_report(11.0 if _party_test == "pvp-client" else 18.0)
         return
     if _net_host:
         Net.floor_num = int(fm.floor_num)
@@ -1829,10 +1870,54 @@ func _start_net() -> void:
         elif is_instance_valid(hud):
             hud.show_message("JOIN FAILED - " + Net.last_error, 6.0)
 
+func _pvp_test_arm() -> void:
+    ## Two processes, one swing: proves the host vets and lands a rival's hit for real.
+    if _party_test in ["pvp-host", "pvp-block"]:
+        Net.pvp_hit_received.connect(func(dmg: int, ft: int, fid: int, _fx: float, _fy: float):
+            print("PVP HOST HIT dmg=%d from=%d team=%d hp=%d" % [dmg, fid, ft, player.health]))
+        # the other direction: the host strikes the client, so both relays get proven
+        for k in 3:
+            var back := Timer.new()
+            back.wait_time = 7.0 + 1.5 * float(k)
+            back.one_shot = true
+            add_child(back)
+            back.timeout.connect(func():
+                for pid in Net.member_ids():
+                    if int(pid) != 1:
+                        Net.pvp_hit(int(pid), 7, 0.0, 0.0)
+                        print("PVP HOST swung at client #%d" % int(pid))
+                        break)
+            back.start()
+        # monsters chew an idle crawler; keep the test body alive so PvP is what lands
+        var mend := Timer.new()
+        mend.wait_time = 0.5
+        mend.autostart = true
+        add_child(mend)
+        mend.timeout.connect(func():
+            if is_instance_valid(player):
+                player.health = player.max_health)
+    else:
+        Net.welcomed.connect(func(sd: int, fn: int):
+            print("PVP CLIENT welcomed seed=%d floor=%d my_id=%d" % [sd, fn, Net.my_id()]))
+        Net.pvp_hit_received.connect(func(dmg: int, ft: int, fid: int, _fx: float, _fy: float):
+            print("PVP CLIENT HIT TAKEN dmg=%d from=%d team=%d hp=%d" % [dmg, fid, ft, player.health]))
+        for i in 4:
+            var tm := Timer.new()
+            tm.wait_time = 5.0 + 0.8 * float(i)     # past the 3s drop grace
+            tm.one_shot = true
+            add_child(tm)
+            tm.timeout.connect(func():
+                if not is_instance_valid(player) or player.health <= 0:
+                    return
+                Net.pvp_hit(1, 9, 0.0, 0.0)
+                print("PVP CLIENT swung at host #%d (mode=%s conn=%s id=%d)" % [i, Net.mode, Net.connected, Net.my_id()]))
+            tm.start()
+
 func _party_report(sec: float) -> void:
     var say := func(tag: String):
-        print("PARTY %s %s id=%d peers=%d floor=%d remotes=%d enemies=%d ghosts=%d err=%s" % [
+        print("PARTY %s %s id=%d peers=%d hp=%d floor=%d remotes=%d enemies=%d ghosts=%d err=%s" % [
             _party_test.to_upper(), tag, Net.my_id(), Net.peer_count(),
+            player.health if is_instance_valid(player) else -1,
             int(fm.floor_num), _remotes.size(), Net.enemies.size(), _ghosts.size(), Net.last_error])
         if _party_test == "client" and _ghosts.size() > 0:
             var gid: int = _ghosts.keys()[0]
@@ -1876,15 +1961,70 @@ func _on_net_snapshot(peers: Dictionary) -> void:
         if not is_instance_valid(r):
             r = REMOTE_SCRIPT.new()
             r.name = "Remote%d" % id
+            r.net_id = id
             add_child(r)
             _remotes[id] = r
         r.apply(st)
+        r.friendly = not Teams.can_hurt(Net.my_team(), r.team)
     for id in _remotes.keys():
         if not peers.has(id) or int(peers[id].get("floor", 1)) != my_floor:
             var dead_r = _remotes[id]
             if is_instance_valid(dead_r):
                 dead_r.queue_free()
             _remotes.erase(id)
+
+## The host vetted a rival's swing. We are this crawler: apply it ourselves, which
+## keeps every hero's health owned by the machine playing it.
+func _on_pvp_hit(dmg: int, from_team: int, from_id: int, fx: float, fy: float) -> void:
+    if not is_instance_valid(player) or player.health <= 0:
+        return
+    if not player.take_pvp_damage(dmg, from_team, from_id, Vector2(fx, fy)):
+        return
+    if is_instance_valid(hud):
+        hud.show_message("HIT BY A RIVAL CRAWLER -%d" % dmg, 1.4)
+    _refresh_team_chip()
+
+## The rival readout: our place in the drop and our PvP tally. Teams get a hue of
+## their own so a fireteam reads as one colour across the chip and the floor tags.
+func _refresh_team_chip() -> void:
+    if not is_instance_valid(hud) or not is_instance_valid(player):
+        return
+    if Net.member_ids().size() <= 1:
+        hud.show_team("")            # a solo run has no rivals to name
+        return
+    var t: int = int(player.team_id)
+    if t > 0:
+        hud.show_team("TEAM %d  ·  %d PVP" % [t, player.pvp_kills], _team_tint(t))
+    else:
+        hud.show_team("LONE WOLF  ·  %d PVP" % player.pvp_kills, Color(0.86, 0.66, 0.36))
+
+func _team_tint(t: int) -> Color:
+    return Color.from_hsv(fmod(float(t) * 0.37, 1.0), 0.42, 0.95)
+
+## A rival we put down spilled their pack. Gold in hand is at risk in a crawl; the
+## bank is not, and that is the line that keeps PvP from becoming a casino.
+func _on_spoils(gold: int, xp: int, victim: String) -> void:
+    carried += gold
+    if is_instance_valid(player):
+        player.xp += xp
+        player.pvp_kills += 1
+    Achievements.note("pvp_kills")
+    _refresh_team_chip()
+    if is_instance_valid(hud):
+        hud.carried = carried
+        hud.show_message("RIVAL DOWN - %s spilled %dg (+%d xp)" % [victim, gold, xp], 2.5)
+
+## The drop's team table changed (someone joined or left). Re-seat ourselves and
+## repaint any hero tags on the floor.
+func _on_teams_changed() -> void:
+    if not is_instance_valid(player):
+        return
+    player.team_id = Net.my_team()
+    _refresh_team_chip()
+    for id in _remotes.keys():
+        var r = _remotes[id]
+        if is_instance_valid(r):
+            r.team = Net.team_of(int(id))
 
 func _on_net_peer_left(id: int) -> void:
     if _remotes.has(id):
@@ -1928,6 +2068,8 @@ func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
     _rebuild_exits()
     if is_instance_valid(player):
         player.global_position = Vector2.ZERO
+        player.join_drop(Net.my_team(), Net.DROP_GRACE)
+        _refresh_team_chip()
     if is_instance_valid(hud):
         hud.kills = 0
         hud.floor_mgr = fm
@@ -3245,6 +3387,54 @@ func _selftest() -> void:
     _check("prestige survives a save/load", bool(GameState.prestige_unlocked))
     GameState.prestige_unlocked = false
     GameState.save_game()
+
+    # ---- the 64-crawler drop: teams, the interest grid, and the PvP gate ----
+    var ids: Array = []
+    for i in 64:
+        ids.append(i + 1)
+    var drop := Teams.assign(ids, 4)
+    _check("a 64-crawler drop seats every crawler", drop.size() == 64)
+    var tset := {}
+    for k in drop.keys():
+        tset[drop[k]] = true
+    _check("...in fireteams of four (%d teams)" % tset.size(), tset.size() == 16)
+    _check("a teammate is never a target", not Teams.can_hurt(drop[1], drop[2]))
+    _check("a rival fireteam is fair game", Teams.can_hurt(drop[1], drop[5]))
+    var solo := Teams.assign(ids, 1)
+    _check("a solo drop makes every crawler a rival",
+        solo.size() == 64 and Teams.can_hurt(solo[1], solo[2]))
+    _check("a solo can drop into a team floor", Teams.can_hurt(drop[1], solo[7]))
+    _check("an unplaced crawler hurts nobody", not Teams.can_hurt(0, drop[2]))
+    var mixed := Teams.assign_mode(ids, "mixed")
+    var mt := {}
+    for k in mixed.keys():
+        mt[int(mixed[k])] = true
+    _check("a mixed drop seats squads then loners (%d teams, %d squads)" % [mt.size(), Teams.SQUAD_SEATS],
+        mt.size() == Teams.SQUAD_SEATS + (64 - Teams.SQUAD_SEATS * 4))
+    _check("mixed keeps a squad friendly", not Teams.can_hurt(mixed[1], mixed[2]))
+    _check("mixed puts strangers alone", Teams.can_hurt(mixed[33], mixed[34]))
+    _check("mixed loners are rivals of squads", Teams.can_hurt(mixed[40], mixed[1]))
+    _check("a 64 floor honours the fireteam cap", Teams.largest_team(mixed) == 4)
+    var keep_mode: String = Net.drop_mode
+    Net.drop_mode = "teams"
+    _check("the drop label sells fire teams", Net.drop_label() == "FIRE TEAMS OF FOUR")
+    Net.drop_mode = "solo"
+    _check("the drop label sells a free-for-all", Net.drop_label().begins_with("SOLO DROP"))
+    Net.drop_mode = "mixed"
+    _check("the drop label sells the mixed floor", Net.drop_label().begins_with("MIXED"))
+    _check("every drop mode has a label", Net.DROP_MODES.size() == 3)
+    Net.drop_mode = keep_mode
+
+    var grid = AOI_SCRIPT.new()
+    grid.insert(1, Vector2.ZERO)
+    grid.insert(2, Vector2(300, 0))
+    grid.insert(3, Vector2(4000, 4000))
+    var near: Array = grid.query(Vector2.ZERO, 900.0)
+    _check("the grid sees the neighbour", near.has(2) and near.has(1))
+    _check("the grid culls across the floor", not near.has(3))
+    grid.insert(2, Vector2(3900, 3900))
+    _check("a crawler that walks away leaves the view", not grid.query(Vector2.ZERO, 900.0).has(2))
+    _check("...and is found again where it went", grid.query(Vector2(4000, 4000), 900.0).has(2))
 
     GameState.reset()
     GameState.save_game()

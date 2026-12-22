@@ -32,6 +32,7 @@ var _vault
 var _look_scr
 var _bounty: Node = null
 var _meta: Label
+var _drop_btn: Button
 var _coop: Label
 var _host_btn: Button
 var _ip_edit: LineEdit
@@ -340,6 +341,14 @@ func _coop_strip(root: Control) -> void:
     _join_btn.pressed.connect(_toggle_join)
     root.add_child(_join_btn)
 
+    _drop_btn = Button.new()
+    _drop_btn.position = Vector2(COL_R + 100, 540)
+    _drop_btn.size = Vector2(380, 40)
+    _drop_btn.focus_mode = Control.FOCUS_NONE
+    _drop_btn.add_theme_font_size_override("font_size", 17)
+    _drop_btn.pressed.connect(_cycle_drop)
+    root.add_child(_drop_btn)
+
     _coop = Label.new()
     _coop.position = Vector2(700, 94)
     _coop.size = Vector2(470, 46)
@@ -347,6 +356,16 @@ func _coop_strip(root: Control) -> void:
     _coop.add_theme_font_size_override("font_size", 14)
     _coop.add_theme_color_override("font_color", Color(0.5, 0.62, 0.6))
     root.add_child(_coop)
+    _refresh_coop()
+
+## The host picks how a full floor is seated: squads of four, everybody solo, or the
+## mixed drop (friends keep their squad, strangers land alone). Clients get whatever
+## the host set, so the button only ever shows the local intent.
+func _cycle_drop() -> void:
+    var i := Net.DROP_MODES.find(Net.drop_mode)
+    Net.drop_mode = String(Net.DROP_MODES[(i + 1) % Net.DROP_MODES.size()])
+    if Net.mode == "host":
+        Net.push_teams()
     _refresh_coop()
 
 func _toggle_host() -> void:
@@ -373,15 +392,17 @@ func _refresh_coop() -> void:
     var g = get_parent()
     if not is_instance_valid(_coop):
         return
+    if is_instance_valid(_drop_btn):
+        _drop_btn.text = "DROP:  " + String(Net.drop_mode).to_upper()
     var btn_col := Color(1.0, 0.86, 0.4)
     _host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
     if bool(g._net_host):
         var ip: String = Net.local_ip()
-        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\nparty of 4 max; you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip"]
+        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\n%s (%d seats); you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip", Net.drop_label(), Net.MAX_PEERS]
     elif String(g._net_join) != "":
         _coop.text = "JOINING %s:%d on lootfall" % [String(g._net_join), Net.PORT]
     else:
-        _coop.text = "solo run. press HOST to run the floor for up to 3 friends"
+        _coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.MAX_PEERS
 
 func _start() -> void:
     started.emit(_races[_r], _classes[_c])

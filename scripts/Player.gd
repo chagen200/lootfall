@@ -8,6 +8,7 @@ const Defs := preload("res://scripts/Defs.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const CastScript := preload("res://scripts/Cast.gd")
 const Looks := preload("res://scripts/Looks.gd")
+const Teams := preload("res://scripts/Teams.gd")
 
 signal died
 signal health_changed(current: int, maximum: int)
@@ -68,6 +69,10 @@ var _dash_cd := 0.0
 var _dash_time := 0.0
 var _dash_dir := Vector2.ZERO
 var _iframes := 0.0
+var _pvp_grace := 0.0        # a fresh drop cannot be jumped the instant it lands
+var _last_hitter := 0        # peer id of the rival who last landed a swing, 0 if none
+var team_id := 0             # 0 = unplaced: nobody can hit this crawler and it hits nobody
+var pvp_kills := 0
 var _atk_latch := false
 var _dash_latch := false
 var _flash := 0.0
@@ -96,6 +101,7 @@ func _physics_process(delta: float) -> void:
     _dash_cd = max(0.0, _dash_cd - delta)
     _iframes = max(0.0, _iframes - delta)
     invuln = _iframes > 0.0
+    _pvp_grace = max(0.0, _pvp_grace - delta)
     _flash = max(0.0, _flash - delta)
     _shake = max(0.0, _shake - delta)
     spell_cd = max(0.0, spell_cd - delta)
@@ -191,6 +197,16 @@ func attack() -> int:
                 Net.report_hit(e.net_id, dmg, global_position)
             else:
                 e.take_damage(dmg, global_position)
+            hits += 1
+    # rival crawlers: same arc, but the swing is only a request - the host vets the
+    # team table, and a fireteam can never be split by a stray swing
+    for h in get_tree().get_nodes_in_group("party_hero"):
+        if not ("hp" in h) or int(h.hp) <= 0:
+            continue
+        if not Teams.can_hurt(team_id, int(h.team)):
+            continue
+        if attack_hits(h.global_position, 14.0):
+            Net.pvp_hit(int(h.net_id), dmg, global_position.x, global_position.y)
             hits += 1
     return hits
 
@@ -379,6 +395,40 @@ func heal(n: int) -> void:
         return
     health = min(max_health, health + n)
     health_changed.emit(health, max_health)
+
+## A rival crawler's swing, already vetted by the host. Kept apart from take_damage
+## so a monster cannot be given PvP standing and a rival cannot be given a monster's
+## damage multiplier by accident.
+func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: Vector2 = Vector2.ZERO) -> bool:
+    if health <= 0 or invuln or sheltered:
+        return false
+    if _pvp_grace > 0.0:
+        return false                  # drop protection: a fresh crawler gets a breath
+    if from_team >= 0 and not Teams.can_hurt(team_id, from_team):
+        return false                  # the local guard, in case a table went stale
+    amount = maxi(1, int(round(float(amount) * dmg_taken_mult)))
+    if GameState != null:
+        amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
+    health = max(0, health - amount)
+    _last_hitter = from_id
+    _iframes = 0.4
+    invuln = true
+    _flash = 0.12
+    _shake = 1.0
+    hurt.emit()
+    if Sfx != null:
+        Sfx.play("hurt", 0.0)
+    if Juice != null and is_inside_tree():
+        Juice.damage_hit(get_parent(), global_position + Vector2(0, -18), amount, false, true)
+    health_changed.emit(health, max_health)
+    if health == 0:
+        died.emit()
+    return true
+
+## Land on a new floor: fresh drop protection and the team the host put us on.
+func join_drop(team: int, grace: float = 3.0) -> void:
+    team_id = team
+    _pvp_grace = maxf(_pvp_grace, grace)
 
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     if invuln or sheltered:

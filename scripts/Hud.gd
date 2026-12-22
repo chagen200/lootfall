@@ -25,6 +25,7 @@ var _q: Label
 var _e: Label
 var _keys: Label
 var _party: Label
+var _team: Label
 var _msg_t := 0.0
 var radar: Control = null
 var _gate: Label = null
@@ -117,6 +118,15 @@ func _ready() -> void:
     _shadow(_party)
     add_child(_party)
 
+    _team = Label.new()
+    _team.position = Vector2(1096, 506)     # just above the radar, clear of the play area
+    _team.size = Vector2(168, 22)
+    _team.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _team.add_theme_font_size_override("font_size", 15)
+    _team.text = ""
+    _shadow(_team)
+    add_child(_team)
+
     _keys = Label.new()
     _keys.position = Vector2(16, 690)      # pinned to the floor of the screen in _process
     _keys.add_theme_font_size_override("font_size", 13)
@@ -150,6 +160,14 @@ func _ready() -> void:
         radar.name = "Radar"
         radar.position = Vector2(1280 - 184, 720 - 184)
         add_child(radar)
+
+## Who we landed with, and how many crawlers we have put down. Blank until we drop:
+## a single-player run has no rivals to name.
+func show_team(text: String, tint: Color = Color(0.62, 0.78, 0.9)) -> void:
+    if _team == null:
+        return
+    _team.text = text
+    _team.add_theme_color_override("font_color", tint)
 
 ## The crossroads: once the floor is open, both doors and both stakes, always visible.
 func show_gate(bank: int, next_floor: int, mult: float) -> void:
