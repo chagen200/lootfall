@@ -163,7 +163,11 @@ func attack() -> int:
     var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
     for e in get_tree().get_nodes_in_group("enemies"):
         if attack_hits(e.global_position, e.hit_radius):
-            e.take_damage(dmg, global_position)
+            if e.ghost:
+                # the host owns enemy hp; a client only asks it to apply damage
+                Net.report_hit(e.net_id, dmg, global_position)
+            else:
+                e.take_damage(dmg, global_position)
             hits += 1
     return hits
 

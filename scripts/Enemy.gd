@@ -68,11 +68,63 @@ var _kb := Vector2.ZERO
 var _touch := 0.0
 var _flash := 0.0
 var _target = null
+var net_id := 0        ## stable id the host hands out; clients address damage to it
+var ghost := false     ## a client's mirror of the host's enemy: drawn, never simulated
+var _placed := false   ## has this mirror been put on the map at least once
 
 func _ready() -> void:
     add_to_group("enemies")
+    if ghost:
+        set_physics_process(false)
+        return
+    if Net.is_host():
+        net_id = Net.next_enemy_id()
+        Net.register_enemy(self)
+
+func _exit_tree() -> void:
+    if net_id != 0 and Net.is_host():
+        Net.unregister_enemy(net_id)
+
+## The wire shape of one enemy: everything needed to draw it and see it bleed.
+func wire() -> Dictionary:
+    return {
+        "x": snappedf(global_position.x, 0.5), "y": snappedf(global_position.y, 0.5),
+        "hp": health, "mhp": max_health,
+        "boss": is_boss, "elite": elite, "mod": elite_mod,
+        "tint": [boss_color.r, boss_color.g, boss_color.b],
+        "slam": slam_state, "slamr": slam_radius,
+        "name": boss_name, "r": hit_radius,
+    }
+
+## A client applies the host's truth to its mirror. Smoothed, never snapped far.
+func apply_wire(d: Dictionary) -> void:
+    var p := Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+    if not _placed or global_position.distance_to(p) > 240.0:
+        global_position = p   # first sighting (or a teleport) snaps; the rest smooths
+        _placed = true
+    else:
+        global_position = global_position.lerp(p, 0.5)
+    var hp := int(d.get("hp", 1))
+    if hp < health:
+        _flash = 0.12
+        modulate = Color(2.4, 0.6, 0.6)
+    max_health = int(d.get("mhp", 1))
+    health = hp
+    is_boss = bool(d.get("boss", false))
+    elite = bool(d.get("elite", false))
+    elite_mod = String(d.get("mod", ""))
+    slam_state = int(d.get("slam", 0))
+    slam_radius = float(d.get("slamr", 150.0))
+    boss_name = String(d.get("name", boss_name))
+    hit_radius = float(d.get("r", hit_radius))
+    var tint: Array = d.get("tint", [])
+    if tint.size() == 3:
+        boss_color = Color(float(tint[0]), float(tint[1]), float(tint[2]))
+    queue_redraw()
 
 func _physics_process(delta: float) -> void:
+    if ghost:
+        return
     _kb = _kb.move_toward(Vector2.ZERO, 900.0 * delta)
     _touch = max(0.0, _touch - delta)
     _flash = max(0.0, _flash - delta)

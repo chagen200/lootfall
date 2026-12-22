@@ -13,10 +13,13 @@ signal peer_joined(id: int)
 signal peer_left(id: int)
 signal welcomed(seed_value: int, floor_num: int)
 signal snapshot(peers: Dictionary)
+signal enemies_changed(table: Dictionary)
+signal boss_down(fnum: int, xp: int, gold: int)
 
 const PORT := 7777
 const TICK := 0.05
 const MAX_PEERS := 4
+const ENEMY_TICK := 0.1
 
 var mode := "solo"
 var peers: Dictionary = {}          # peer_id -> state dict (host's table)
@@ -26,6 +29,10 @@ var local_state: Dictionary = {}
 var last_error := ""
 var connected := false
 var _acc := 0.0
+var enemies: Dictionary = {}        # host truth: net_id -> flat dict
+var enemy_nodes: Dictionary = {}    # host only: net_id -> the Enemy itself
+var _eid := 0
+var _eacc := 0.0
 
 func _ready() -> void:
 	process_priority = -10
@@ -73,6 +80,34 @@ func leave() -> void:
 func is_online() -> bool:
 	return mode != "solo"
 
+func is_host() -> bool:
+	return mode == "host"
+
+func is_client() -> bool:
+	return mode == "client" and connected
+
+## Every enemy the host ever creates gets a stable id; clients address damage to it.
+func next_enemy_id() -> int:
+	_eid += 1
+	return _eid
+
+func register_enemy(node) -> void:
+	if node.net_id != 0:
+		enemy_nodes[node.net_id] = node
+
+func unregister_enemy(net_id: int) -> void:
+	enemy_nodes.erase(net_id)
+
+func enemy_of(net_id: int):
+	var e = enemy_nodes.get(net_id)
+	return e if is_instance_valid(e) else null
+
+## A client asks the host to apply damage. The host is the only authority on hp.
+func report_hit(net_id: int, dmg: int, from: Vector2) -> void:
+	if not is_client():
+		return
+	rpc_id(1, "hit_enemy", net_id, dmg, from.x, from.y)
+
 func peer_count() -> int:
 	return peers.size()
 
@@ -94,6 +129,11 @@ func state_of(pos: Vector2, facing: Vector2, look: Dictionary, hp: int, max_hp: 
 func _process(delta: float) -> void:
 	if mode == "solo":
 		return
+	_eacc += delta
+	if _eacc >= ENEMY_TICK:
+		_eacc = 0.0
+		if mode == "host":
+			_publish_enemies()
 	_acc += delta
 	if _acc < TICK:
 		return
@@ -124,6 +164,47 @@ func push_snapshot(all_peers: Dictionary) -> void:
 	if mode == "client":
 		peers = all_peers
 		snapshot.emit(peers)
+
+## Host -> clients, 10 Hz: where every enemy stands and how alive it is.
+func _publish_enemies() -> void:
+	var table := {}
+	for id in enemy_nodes.keys():
+		var e = enemy_nodes[id]
+		if not is_instance_valid(e) or e.ghost:
+			enemy_nodes.erase(id)
+			continue
+		table[id] = e.wire()
+	enemies = table
+	if peers.size() > 1:
+		rpc("push_enemies", enemies)
+
+@rpc("authority", "call_remote", "unreliable")
+func push_enemies(table: Dictionary) -> void:
+	if mode != "client":
+		return
+	enemies = table
+	enemies_changed.emit(enemies)
+
+## Host tells the party a Gatekeeper died. Everyone gets the kill: XP and a cut.
+func announce_boss_down(fnum: int, xp: int, gold: int) -> void:
+	if mode != "host":
+		return
+	rpc("recv_boss_down", fnum, xp, gold)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_boss_down(fnum: int, xp: int, gold: int) -> void:
+	if mode != "client":
+		return
+	boss_down.emit(fnum, xp, gold)
+
+@rpc("any_peer", "call_remote", "reliable")
+func hit_enemy(net_id: int, dmg: int, fx: float, fy: float) -> void:
+	if mode != "host":
+		return
+	var e = enemy_of(net_id)
+	if e:
+		e.take_damage(dmg, Vector2(fx, fy))
+		print("PARTY HOST applied %d dmg to enemy %d -> hp %d" % [dmg, net_id, e.health])
 
 @rpc("authority", "call_remote", "reliable")
 func welcome(seed_value: int, fnum: int) -> void:

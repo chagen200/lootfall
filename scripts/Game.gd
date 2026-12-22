@@ -26,6 +26,7 @@ const REMOTE_SCRIPT := preload("res://scripts/RemoteHero.gd")
 const WAVE_INTERVAL := 15.0
 const WAVE_SIZE := 3
 const MAX_ALIVE := 14
+const BOSS_XP := 120
 const FLOOR_MAX := 10
 const FLOOR_SECONDS := 60.0 * 20.0
 
@@ -313,6 +314,7 @@ func _build_scene() -> void:
         Net.snapshot.connect(_on_net_snapshot)
         Net.welcomed.connect(_on_net_welcomed)
         Net.peer_left.connect(_on_net_peer_left)
+        Net.boss_down.connect(_on_party_boss_down)
     if _party_demo:
         _spawn_party_demo()
     else:
@@ -386,6 +388,8 @@ func _process(delta: float) -> void:
 
 func _spawn_wave(n: int) -> Array:
     var out: Array = []
+    if Net.is_client():
+        return out  # the host spawns the floor; clients mirror it
     var origin := Vector2.ZERO
     if is_instance_valid(player):
         origin = player.global_position
@@ -434,6 +438,8 @@ func _probe_summon(_at: Vector2) -> void:
 
 ## Floor keeper from the Bosses table: name, tint, hp/speed scaling, pattern.
 func _spawn_boss():
+    if Net.is_client():
+        return null  # host-authoritative boss
     var b := ENEMY_SCRIPT.new()
     var spec: Dictionary = _boss_book.for_floor(int(fm.floor_num) if is_instance_valid(fm) else 1)
     b.is_boss = true
@@ -659,6 +665,12 @@ func _on_boss_died(b: Node) -> void:
         hud.show_message("EXIT OPEN - press E to descend", 5.0)
     if is_instance_valid(fm):
         fm.boss_defeated = true
+    if Net.is_host() and is_instance_valid(fm):
+        var party_xp := BOSS_XP
+        var party_gold := int(round(float(_loot_value(true)) * 0.35))
+        Net.announce_boss_down(int(fm.floor_num), party_xp, party_gold)
+        if is_instance_valid(hud) and Net.peer_count() > 1:
+            hud.show_message("PARTY CREDIT: +%d xp, +%dg each (%d crawlers)" % [party_xp, party_gold, Net.peer_count()], 4.0)
     Achievements.unlock("boss_hunter")
     Achievements.note("bosses")
     _run_bosses += 1
@@ -777,7 +789,29 @@ func _local_net_state() -> Dictionary:
 func _hero_name() -> String:
     return "crawler %d" % Net.my_id()
 
+var _ghosts: Dictionary = {}  # client: net_id -> mirrored Enemy (host truth)
+
+## Client side of enemy replication: create/update/drop mirrors to match the host.
+func _sync_remote_enemies(table: Dictionary) -> void:
+    for id in table.keys():
+        var g = _ghosts.get(id)
+        if not is_instance_valid(g):
+            g = ENEMY_SCRIPT.new()
+            g.ghost = true
+            g.net_id = int(id)
+            add_child(g)
+            _ghosts[id] = g
+        g.apply_wire(table[id])
+    for id in _ghosts.keys():
+        if not table.has(id):
+            var dead = _ghosts[id]
+            _ghosts.erase(id)
+            if is_instance_valid(dead):
+                dead.queue_free()
+
 func _start_net() -> void:
+    if not Net.enemies_changed.is_connected(_sync_remote_enemies):
+        Net.enemies_changed.connect(_sync_remote_enemies)
     if _party_test == "host":
         Net.floor_num = int(fm.floor_num)
         Net.peer_joined.connect(func(id): print("PARTY JOINED id=%d" % id))
@@ -810,9 +844,18 @@ func _start_net() -> void:
 
 func _party_report(sec: float) -> void:
     var say := func(tag: String):
-        print("PARTY %s %s id=%d peers=%d floor=%d remotes=%d err=%s" % [
+        print("PARTY %s %s id=%d peers=%d floor=%d remotes=%d enemies=%d ghosts=%d err=%s" % [
             _party_test.to_upper(), tag, Net.my_id(), Net.peer_count(),
-            int(fm.floor_num), _remotes.size(), Net.last_error])
+            int(fm.floor_num), _remotes.size(), Net.enemies.size(), _ghosts.size(), Net.last_error])
+        if _party_test == "client" and _ghosts.size() > 0:
+            var gid: int = _ghosts.keys()[0]
+            var gh = _ghosts[gid]
+            var hp_before: int = gh.health
+            Net.report_hit(gid, 5, player.global_position if is_instance_valid(player) else Vector2.ZERO)
+            print("PARTY CLIENT hit enemy %d (%d hp) - host is authority" % [gid, hp_before])
+        if _party_test == "host" and tag == "SNAPSHOT":
+            Net.announce_boss_down(int(fm.floor_num), BOSS_XP, 40)
+            print("PARTY HOST announced a Gatekeeper kill to the party")
     var tm := Timer.new()
     tm.wait_time = sec
     tm.one_shot = true
@@ -862,6 +905,25 @@ func _on_net_peer_left(id: int) -> void:
         if is_instance_valid(r):
             r.queue_free()
         _remotes.erase(id)
+
+## A party member's Gatekeeper kill counts for everyone here: floor opens, XP + cut paid.
+func _on_party_boss_down(fnum: int, xp: int, gold: int) -> void:
+    if Net.mode != "client":
+        return
+    if is_instance_valid(fm):
+        if int(fm.floor_num) == fnum:
+            fm.boss_defeated = true
+        else:
+            return
+    GameState.xp_bank += xp
+    carried += gold
+    GameState.save_game()
+    print("PARTY CLIENT boss credit +%dxp +%dg (track %d, carried %d)" % [xp, gold, GameState.xp_bank, carried])
+    if is_instance_valid(hud):
+        hud.boss = null
+        hud.carried = carried
+        hud.show_message("PARTY KILL - the Gatekeeper is down. +%d xp, +%dg, EXIT OPEN (E)" % [xp, gold], 5.0)
+    Achievements.unlock("boss_hunter")
 
 func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
     if Net.mode != "client" or not is_instance_valid(fm):
@@ -1747,6 +1809,58 @@ func _selftest() -> void:
     _on_net_snapshot({9: st3})
     _check("a crawler on another floor is not drawn here (%d remotes)" % _remotes.size(), _remotes.size() == 0)
 
+    # --- enemy replication: host truth, client mirrors ---
+    var src := ENEMY_SCRIPT.new()
+    add_child(src)
+    src.global_position = Vector2(64.25, -12.5)
+    src.max_health = 40
+    src.health = 40
+    src.elite = true
+    src.elite_mod = "swift"
+    var wire: Dictionary = src.wire()
+    _check("an enemy serialises to wire (x %.1f y %.1f hp %d/%d elite %s)" % [wire["x"], wire["y"], wire["hp"], wire["mhp"], wire["mod"]],
+        is_equal_approx(wire["x"], 64.5) and is_equal_approx(wire["y"], -12.5)
+        and wire["hp"] == 40 and wire["mhp"] == 40 and wire["elite"] and wire["mod"] == "swift")
+    wire["hp"] = 22
+    _sync_remote_enemies({4242: wire})
+    var gh = _ghosts.get(4242)
+    _check("the host's enemy appears as a mirror (%s, hp %d/%d, ghost %s)" % [
+            gh.name if is_instance_valid(gh) else "?", gh.health if is_instance_valid(gh) else -1,
+            gh.max_health if is_instance_valid(gh) else -1, gh.ghost if is_instance_valid(gh) else false],
+        is_instance_valid(gh) and gh.ghost and gh.health == 22 and gh.max_health == 40
+        and is_equal_approx(gh.global_position.x, 64.5) and not gh.is_physics_processing())
+    wire["x"] = 80.0
+    _sync_remote_enemies({4242: wire})
+    _check("the mirror follows the host, not a second copy (%d mirrors, x %.1f)" % [_ghosts.size(), gh.global_position.x],
+        _ghosts.size() == 1 and gh.global_position.x > 70.0)
+    var ghp: int = gh.health
+    var gplayer := PLAYER_SCRIPT.new()
+    add_child(gplayer)
+    gplayer.global_position = gh.global_position
+    var dealt: bool = gh._try_touch()
+    _check("a mirror cannot hurt anyone - the host owns damage (%s, hp still %d)" % [dealt, gh.health],
+        not dealt and gh.health == ghp)
+    _sync_remote_enemies({})
+    _check("an enemy the host drops is pruned (%d mirrors)" % _ghosts.size(),
+        _ghosts.size() == 0 and gh.is_queued_for_deletion())
+    gplayer.queue_free()
+    src.queue_free()
+
+    # --- party boss credit: a teammate's kill opens MY exit and pays me too ---
+    Net.mode = "client"
+    fm.generate_floor(3)
+    fm.boss_defeated = false
+    var xp0: int = GameState.xp_bank
+    var gold0: int = carried
+    _on_party_boss_down(3, 120, 40)
+    _check("a teammate's Gatekeeper kill opens my exit (+%dxp, +%dg)" % [GameState.xp_bank - xp0, carried - gold0],
+        fm.boss_defeated and GameState.xp_bank == xp0 + 120 and carried == gold0 + 40)
+    fm.boss_defeated = false
+    _on_party_boss_down(9, 120, 40)
+    _check("a kill on another floor does not open this one (%s)" % fm.boss_defeated,
+        not fm.boss_defeated and GameState.xp_bank == xp0 + 120)
+    Net.mode = "solo"
+    carried = gold0
     GameState.reset()
 
     GameState.reset()
