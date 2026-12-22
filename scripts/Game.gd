@@ -11,6 +11,7 @@ const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
 const HUD_SCRIPT := preload("res://scripts/Hud.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
+const PICKUP_SCRIPT := preload("res://scripts/Pickup.gd")
 const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
@@ -39,6 +40,8 @@ var hud
 var kills := 0
 var kills_for_boss := 10
 var carried := 0
+var parcels := 0            # sealed parcels carried for a courier contract
+var _objectives_floor := -1 # floor whose objectives are already scattered
 var run_gear := {}          # slot -> id, scoped to THIS run (dies with the run)
 var run_owned: Array = []   # ids paid for during THIS run (extraction makes them permanent)
 var race_id := "human"
@@ -256,6 +259,34 @@ func _demo_scene() -> void:
         cb.slam_state = 3
         cb.slam_timer = 0.26
         return
+    if _demo == "contract":
+        ## non-kill work staged in one frame: two parcels to haul, three caches to forage.
+        ## Kept outside the 150 px magnet radius so nothing is sucked in before the grab.
+        var kp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            kp = n
+            break
+        if kp == null:
+            return
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if is_instance_valid(e):
+                e.queue_free()
+        var slots := [
+            [Vector2(-215, -40), "parcel", "PARCEL"],
+            [Vector2(210, 30), "parcel", "PARCEL"],
+            [Vector2(-120, 150), "cache", "RELIC CACHE"],
+            [Vector2(30, 170), "cache", "RELIC CACHE"],
+            [Vector2(150, 155), "cache", "RELIC CACHE"],
+        ]
+        for slot in slots:
+            var g = PICKUP_SCRIPT.new()
+            g.kind = String(slot[1])
+            g.label = String(slot[2])
+            add_child(g)
+            g.global_position = kp.global_position + (slot[0] as Vector2)
+        if is_instance_valid(hud):
+            hud.contracts = "CONTRACTS  Sealed Parcel 0/1   Shard Forage 1/6"
+        return
     if _demo == "bestiary":
         ## full roster line-up: six silhouettes on one card, so any drift in the
         ## art shows up next to its neighbours instead of in isolation
@@ -448,6 +479,7 @@ var _autopsy_death := false
 func _build_scene() -> void:
     Achievements.note("runs")
     _run_kills = 0
+    parcels = 0
     _run_bosses = 0
     GameState.load_game()
     if _own_house:                    # QA: survive load_game() overwriting the claim
@@ -544,6 +576,7 @@ func _build_scene() -> void:
         _open_muster()
 
     _spawn_wave(4)
+    _spawn_contract_pickups()
     if _at_house and is_instance_valid(_house) and is_instance_valid(player):
         player.global_position = _house.position + Vector2(0, 42)
         # let the floor banner land first, then the house reads you as inside
@@ -1103,6 +1136,8 @@ func _process(delta: float) -> void:
         _lvl_seen = GameState.level()
     ## Deep floors hide their exits, so give the last quarter of the clock as a mercy:
     ## once the deck dims, every way down marks itself.
+    if is_instance_valid(fm) and int(fm.floor_num) != _objectives_floor:
+        _spawn_contract_pickups()   # new floor: lay out what the board is paying for
     if not _late_reveal and is_instance_valid(clock) and is_instance_valid(fm)             and int(fm.floor_num) >= 4 and clock.time_left < FLOOR_SECONDS * 0.25:
         _late_reveal = true
         for e in exits:
@@ -1543,6 +1578,7 @@ func _on_player_died() -> void:
         return
     _dead = true
     _play("death", 2.0)
+    parcels = 0                       # the dead deliver nothing
     var lost: int = PURSE.death_cost(carried, party_size())
     carried -= lost
     _purse_show()                      # keep an online party looking at the same pot
@@ -1564,9 +1600,9 @@ func _on_player_died() -> void:
     _open_autopsy("death", lost, 0)
 
 func _unhandled_input(event: InputEvent) -> void:
-    if not (event is InputEventKey) or not event.pressed or event.echo:
+    var k: int = Pad.world_k_of(event)
+    if k == 0:
         return
-    var k: int = (event as InputEventKey).physical_keycode
     if k == KEY_R and _dead:
         get_tree().reload_current_scene()
     elif k == KEY_E and not _dead:
@@ -1619,6 +1655,8 @@ func _try_descend() -> void:
             hud.carried = carried
         _play("coin")
     _collect_all_loot()
+    _hand_over_parcels()
+    _clear_objectives()
     var next: int = int(fm.floor_num) + 1
     if next > floor_cap():
         ## Floor 10 is the bottom of the public dive. Prestige opens the rest.
@@ -1905,6 +1943,7 @@ func _try_extract() -> bool:
         return false
     _play("extract", 0.0)
     _collect_all_loot()
+    _hand_over_parcels()   # a parcel you are still holding gets dropped off on the way out
     var banked := carried
     Achievements.note("extracts")
     Achievements.note("best_purse", carried, true)
@@ -1916,11 +1955,16 @@ func _try_extract() -> bool:
     var my_share: int = int(split[0]) if split.size() > 0 else 0
     GameState.credits += my_share
     banked = my_share
+    ## A quiet run pays: bank coin on a dive you never drew blood on.
+    if _run_kills == 0:
+        Achievements.note("clean_runs")
+        _bounty_book(Quests.KIND_CLEAN, banked, true)
     if Net.is_online():
         Net.push_bank(split)
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, int(fm.floor_num))
     carried = 0
+    parcels = 0                       # parcels do not ride the lift
     _purse_show()                     # pot is empty for everyone once you bank out
     GameState.commit_run(run_gear, run_owned)   # run gear becomes banked gear
     run_gear = {}
@@ -1933,6 +1977,83 @@ func _try_extract() -> bool:
         hud.show_message("EXTRACTED - banked %d gold (total %d)" % [banked, GameState.credits], 9999.0)
     _open_autopsy("extract", 0, banked)
     return true
+
+# ------------------------------------------------------- contracts: non-combat work
+
+## Contracts of `kind` currently on the board.
+func _active_bounties(kind: String) -> Array:
+    var out: Array = []
+    for q in GameState.bounties:
+        if String(q.get("kind", "")) == kind:
+            out.append(q)
+    return out
+
+## Scatter the pickups a fresh floor needs: parcels when a courier contract is
+## live, relic caches when someone is paying for forage. Nothing else.
+func _spawn_contract_pickups() -> void:
+    if not is_instance_valid(fm) or Net.is_client():
+        return  # host owns the floor
+    _objectives_floor = int(fm.floor_num)
+    var deliver := _active_bounties(Quests.KIND_DELIVER)
+    if not deliver.is_empty():
+        var want := 1
+        for q in deliver:
+            want = maxi(want, int(q.get("need", 1)) - parcels)
+        want = mini(want, 2)                # never more than two lying around
+        for i in want:
+            var p = PICKUP_SCRIPT.new()
+            p.kind = "parcel"
+            p.label = "PARCEL"
+            add_child(p)
+            p.global_position = _objective_spot(i, 130.0, 240.0)
+            p.taken.connect(_on_pickup_taken)
+    var gather := _active_bounties(Quests.KIND_GATHER)
+    if not gather.is_empty():
+        var n: int = 3 + int(int(fm.floor_num) / 2)
+        for i in n:
+            var c = PICKUP_SCRIPT.new()
+            c.kind = "cache"
+            c.label = "RELIC CACHE"
+            add_child(c)
+            c.global_position = _objective_spot(i + 3, 240.0, 470.0)
+            c.taken.connect(_on_pickup_taken)
+
+## A ring of spots around the spawn pad; the slot index spreads them out.
+func _objective_spot(slot: int, rmin: float, rmax: float) -> Vector2:
+    var ang: float = TAU * float(slot % 8) / 8.0 + randf_range(-0.28, 0.28)
+    return Vector2(cos(ang), sin(ang)) * randf_range(rmin, rmax)
+
+func _on_pickup_taken(kind: String, label: String) -> void:
+    if kind == "parcel":
+        parcels += 1
+        _play("pickup", -2.0)
+        if is_instance_valid(hud):
+            hud.show_message("PARCEL SECURED (%d) - carry it to a stair pad" % parcels, 2.2)
+            hud.contracts = _contract_line()
+        return
+    _play("pickup", -3.0)
+    Achievements.note("caches")
+    _bounty_book(Quests.KIND_GATHER, 1)
+    if is_instance_valid(hud):
+        hud.show_message("%s LOGGED" % label, 1.2)
+
+## Parcels do not survive a floor change: hand them over before the stair rebuilds.
+func _hand_over_parcels() -> void:
+    if parcels <= 0:
+        return
+    var hauled: int = parcels
+    parcels = 0
+    Achievements.note("parcels", hauled)
+    _bounty_book(Quests.KIND_DELIVER, hauled)
+    if is_instance_valid(hud):
+        hud.show_message("COURIER DROP - %d parcel%s delivered" % [hauled, "" if hauled == 1 else "s"], 2.5)
+        hud.contracts = _contract_line()
+
+## Wipe a floor's objectives once you leave it, so they cannot be farmed twice.
+func _clear_objectives() -> void:
+    for p in get_tree().get_nodes_in_group("objective"):
+        if is_instance_valid(p):
+            p.queue_free()
 
 ## Book contract progress. Turn-ins pay into the bank right here, so a run
 ## that ends immediately after still keeps the reward.
@@ -1950,11 +2071,13 @@ func _bounty_book(kind: String, amount: int, absolute: bool = false) -> void:
 
 ## One-line tracker for the HUD: title and progress on everything outstanding.
 func _contract_line() -> String:
-    if GameState.bounties.is_empty():
-        return ""
     var parts: Array = []
     for q in GameState.bounties:
         parts.append("%s %d/%d" % [String(q.get("title", "")), GameState.bounty_progress(q), int(q.get("need", 1))])
+    if parcels > 0:
+        parts.append("PARCELS CARRIED %d" % parcels)
+    if parts.is_empty():
+        return ""
     return "CONTRACTS  " + "   ".join(parts)
 
 # ---------------------------------------------------------------- self-test
@@ -2284,6 +2407,56 @@ func _selftest() -> void:
     GameState.accept_bounty(ab)
     GameState.abandon_bounty(String(ab["id"]))
     _check("abandoning frees the pocket (%d left)" % GameState.bounties.size(), GameState.bounties.is_empty())
+    # --- contracts that are not about killing: haul, forage, walk away clean ---
+    GameState.reset()
+    var nb: Array = Quests.board(1, 6, 7)
+    var board_kinds: Array = []
+    for q in nb:
+        board_kinds.append(String(q["kind"]))
+    _check("the board hires you for more than murder (%s)" % str(board_kinds),
+        board_kinds.has(Quests.KIND_DELIVER) or board_kinds.has(Quests.KIND_GATHER))
+    var dl1: Dictionary = Quests.make(Quests.KIND_DELIVER, 1, 3)
+    var dl7: Dictionary = Quests.make(Quests.KIND_DELIVER, 7, 3)
+    var ga1: Dictionary = Quests.make(Quests.KIND_GATHER, 1, 3)
+    var cl1: Dictionary = Quests.make(Quests.KIND_CLEAN, 1, 3)
+    _check("courier work pays without a body ('%s' +%dxp)" % [String(dl1["desc"]), int(dl1["xp"])],
+        int(dl1["xp"]) > 0 and int(dl1["need"]) >= 1 and String(dl1["desc"]).contains("parcel"))
+    _check("forage orders scale with depth (%d wants %d, %d wants %d)" % [1, int(ga1["need"]), 7, int(Quests.make(Quests.KIND_GATHER, 7, 3)["need"])],
+        int(ga1["need"]) >= 4 and int(Quests.make(Quests.KIND_GATHER, 7, 3)["need"]) > int(ga1["need"]))
+    _check("a quiet run pays for restraint ('%s')" % String(cl1["desc"]),
+        int(cl1["need"]) > 0 and int(cl1["gold"]) > 0 and String(cl1["desc"]).contains("not one kill"))
+    # parcels only book when you actually hand them over
+    GameState.accept_bounty(dl7)
+    parcels = 0
+    _hand_over_parcels()
+    _check("empty-handed, the courier books nothing (%d/%d)" % [GameState.bounty_progress(dl7), int(dl7["need"])],
+        GameState.bounty_progress(dl7) == 0)
+    parcels = 2
+    _hand_over_parcels()
+    _check("handing parcels over books the courier (%d/%d, carrying %d)" % [GameState.bounty_progress(dl7), int(dl7["need"]), parcels],
+        parcels == 0 and GameState.bounty_progress(dl7) == 2 and GameState.bounties.size() == 1)
+    # a foraged cache books one tick of the forage order
+    GameState.accept_bounty(ga1)
+    _on_pickup_taken("cache", "RELIC CACHE")
+    _check("a foraged cache books the forage order (%d/%d)" % [GameState.bounty_progress(ga1), int(ga1["need"])],
+        GameState.bounty_progress(ga1) == 1)
+    # the floor only lays out what the board is paying for
+    _clear_objectives()
+    var laid_none := 0
+    for o in get_tree().get_nodes_in_group("objective"):
+        if not o.is_queued_for_deletion():
+            laid_none += 1
+    _check("gather-only board lays no parcels (%d left over)" % laid_none, laid_none == 0)
+    GameState.accept_bounty(dl1)
+    _spawn_contract_pickups()
+    var laid := 0
+    for o in get_tree().get_nodes_in_group("objective"):
+        if not o.is_queued_for_deletion():
+            laid += 1
+    _check("a courier contract puts parcels on the floor (%d)" % laid, laid >= 1)
+    _clear_objectives()
+    GameState.reset()
+
     # --- active kit: class spell on Q, race active on E, both rank-scaled ---
     _check("spell book covers %d classes + %d race actives" % [Spells.class_ids().size(), Spells.race_ids().size()],
         Spells.class_ids().size() == 5 and Spells.race_ids().size() == 6)
@@ -2600,7 +2773,8 @@ func _selftest() -> void:
 
     var known := ["kills", "elites", "bosses", "spells", "race_acts", "gold_banked", "loot",
         "credits_spent", "shops", "extracts", "gold_lost", "depth", "floors", "deaths",
-        "look_changes", "vault_buys", "bounties", "runs", "best_purse"]
+        "look_changes", "vault_buys", "bounties", "runs", "best_purse",
+        "parcels", "caches", "clean_runs"]
     var orphan_conds: Array = []
     for aid in Achievements.all_ids():
         var ad: Dictionary = Achievements.def_of(aid)

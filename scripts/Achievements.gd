@@ -28,6 +28,10 @@ const DEFS := {
 	"you_have_died": {"name": "You Have Died", "desc": "Die for the first time. It will not be the last.", "ap": 5, "cat": "death"},
 	"death2": {"name": "You Have Died II: This Time It's Personal", "desc": "Die 10 times.", "ap": 15, "cat": "death", "cond": {"deaths": 10}},
 	"death50": {"name": "The Dungeon Knows Your Name", "desc": "Die 50 times.", "ap": 30, "cat": "death", "cond": {"deaths": 50}},
+	## Work that is not murder: hauling, foraging, and leaving with clean hands.
+	"courier": {"name": "Special Delivery", "desc": "Haul 5 sealed parcels to a stair pad.", "ap": 15, "cat": "weird", "cond": {"parcels": 5}},
+	"ragpicker": {"name": "Ragpicker", "desc": "Forage 50 relic caches out of the halls.", "ap": 20, "cat": "greed", "cond": {"caches": 50}},
+	"no_blood": {"name": "No Blood, No Problem", "desc": "Extract from a dive without landing a single kill.", "ap": 25, "cat": "weird", "cond": {"clean_runs": 1}},
 	"fast_one": {"name": "Speed Isn't Everything (It Is)", "desc": "Clear a floor with the clock above 50%.", "ap": 20, "cat": "depth"},
 	"pacifist": {"name": "Talk Is Cheap", "desc": "Clear a floor without landing a hit.", "ap": 25, "cat": "weird"},
 	"two_for_one": {"name": "Two For One", "desc": "Kill two floor keepers in a single run.", "ap": 30, "cat": "combat"},

@@ -20,6 +20,7 @@ var _totals: Label
 
 func _ready() -> void:
 	layer = 26
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
@@ -163,8 +164,9 @@ func _refresh() -> void:
 		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match int(event.keycode):
+	var k := Pad.k_of(event)
+	if k != 0:
+		match k:
 			KEY_W, KEY_UP:
 				_sel = wrapi(_sel - 1, 0, VaultData.count())
 				_msg = ""

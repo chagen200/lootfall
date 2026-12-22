@@ -20,6 +20,7 @@ var _head: Label
 
 func _ready() -> void:
 	layer = 27
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_look = LooksData.sanitize(GameState.look)
 	_build()
@@ -204,8 +205,9 @@ func _cycle(dir: int) -> void:
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match int(event.keycode):
+	var k := Pad.k_of(event)
+	if k != 0:
+		match k:
 			KEY_W, KEY_UP:
 				_sel = wrapi(_sel - 1, 0, LooksData.SLOTS.size())
 				_refresh()

@@ -14,10 +14,16 @@ Achievements="*res://scripts/Achievements.gd"
 Net="*res://scripts/Net.gd"
 Sfx="*res://scripts/Sfx.gd"
 Juice="*res://scripts/Juice.gd"
+Pad="*res://scripts/Pad.gd"
+PadNav="*res://scripts/PadNav.gd"
+Touch="*res://scripts/TouchControls.gd"
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=4
 
 [input]
 
@@ -149,4 +155,5 @@ nav_back={
 }
 
 [rendering]
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"

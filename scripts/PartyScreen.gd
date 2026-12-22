@@ -20,6 +20,7 @@ const ROWS := 4
 
 func _ready() -> void:
 	layer = 27
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
@@ -203,9 +204,9 @@ func _close() -> void:
 	queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo:
+	var k := Pad.k_of(event)
+	if k == 0:
 		return
-	var k: int = (event as InputEventKey).physical_keycode
 	if k == KEY_P or k == KEY_ESCAPE:
 		_close()
 		get_viewport().set_input_as_handled()

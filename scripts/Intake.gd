@@ -39,6 +39,7 @@ var _join_btn: Button
 
 func _ready() -> void:
     layer = 10
+    add_to_group("menu_open")
     _races = Defs.race_ids()
     _classes = Defs.class_ids()
 
@@ -214,11 +215,11 @@ func _style(b: Button, name: String, tag: String, sel: bool) -> void:
         b.add_theme_color_override("font_hover_color", Color(0.82, 0.82, 0.88))
 
 func _unhandled_input(event: InputEvent) -> void:
-    if not (event is InputEventKey) or not event.pressed or event.echo:
+    var k := Pad.k_of(event)
+    if k == 0:
         return
     if is_instance_valid(_bounty) or is_instance_valid(_vault):
         return
-    var k: int = event.physical_keycode
     if k == KEY_W or k == KEY_UP:
         if _col == 0:
             _r = (_r - 1 + _races.size()) % _races.size()

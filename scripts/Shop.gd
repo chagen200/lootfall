@@ -28,6 +28,7 @@ var _hint: Label
 
 func _ready() -> void:
 	layer = 25
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_offers = Items.offers(floor_no, 6)
 	_build()
@@ -114,8 +115,9 @@ func _cost(id: String) -> int:
 	return 0 if _owns(id) else Items.price_at(id, floor_no)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match int(event.keycode):
+	var k := Pad.k_of(event)
+	if k != 0:
+		match k:
 			KEY_W, KEY_UP:
 				if _offers.size() > 0:
 					_sel = wrapi(_sel - 1, 0, _offers.size())

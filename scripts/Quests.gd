@@ -12,8 +12,14 @@ const KIND_LOOT := "loot"
 const KIND_GOLD := "gold"
 const KIND_ELITE := "elite"
 const KIND_DEPTH := "depth"
+## Non-combat work. A run should not always have to be about killing things:
+## these pay for hauling, foraging and restraint instead.
+const KIND_DELIVER := "deliver"
+const KIND_GATHER := "gather"
+const KIND_CLEAN := "clean"
 
-const KINDS := [KIND_KILL, KIND_KILL, KIND_LOOT, KIND_GOLD, KIND_ELITE, KIND_DEPTH]
+const KINDS := [KIND_KILL, KIND_KILL, KIND_LOOT, KIND_GOLD, KIND_ELITE, KIND_DEPTH,
+	KIND_DELIVER, KIND_GATHER, KIND_CLEAN]
 
 const TITLES := {
 	KIND_KILL: ["CULL ORDER", "BODY COUNT", "PEST CONTROL", "MEAT GRINDER"],
@@ -21,6 +27,9 @@ const TITLES := {
 	KIND_GOLD: ["HEAVY PURSE", "FAT WALLET", "BANK ROLL"],
 	KIND_ELITE: ["HEAD HUNT", "CONTRACT: BOSS", "TROPHY HUNT"],
 	KIND_DEPTH: ["PRESS ON", "DEEPER", "NO TURNING BACK"],
+	KIND_DELIVER: ["COURIER RUN", "DEAD DROP", "SEALED ORDER", "PACKAGE DEAL"],
+	KIND_GATHER: ["FORAGE ORDER", "RELICS WANTED", "CACHE HUNT", "PROSPECT"],
+	KIND_CLEAN: ["QUIET RUN", "NO BLOOD SPILLED", "GHOST WORK", "SILENT PAYDAY"],
 }
 
 ## One contract of `kind` tuned for `depth` (1-based).
@@ -48,6 +57,15 @@ static func make(kind: String, depth: int, salt: int = 0) -> Dictionary:
 		KIND_DEPTH:
 			need = d + 1
 			desc = "Reach floor %d." % need
+		KIND_DELIVER:
+			need = 1 + int((d - 1) / 3)
+			desc = "Carry %d sealed parcel%s to a stair pad." % [need, "" if need == 1 else "s"]
+		KIND_GATHER:
+			need = 4 + d + rng.randi_range(0, 2)
+			desc = "Forage %d relic cache%s out of the halls." % [need, "" if need == 1 else "s"]
+		KIND_CLEAN:
+			need = 40 * d + rng.randi_range(0, 3) * 10 * d
+			desc = "Extract with %dg banked and not one kill." % need
 	var xp := 0
 	var gold := 0
 	match kind:
@@ -66,6 +84,15 @@ static func make(kind: String, depth: int, salt: int = 0) -> Dictionary:
 		KIND_DEPTH:
 			xp = 30 * d
 			gold = 20 * d
+		KIND_DELIVER:
+			xp = 32 * d + 10 * need
+			gold = 18 * d
+		KIND_GATHER:
+			xp = 5 * need + 3 * d
+			gold = 9 * d
+		KIND_CLEAN:
+			xp = 8 * d + int(need * 0.3)
+			gold = int(need * 0.6)
 	return {
 		"id": "%s-%d-%d" % [kind, d, salt],
 		"kind": kind,

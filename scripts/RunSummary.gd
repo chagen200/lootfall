@@ -27,6 +27,7 @@ var _foot: Label
 
 func _ready() -> void:
 	layer = 28
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build()
@@ -140,9 +141,11 @@ func is_open() -> bool:
 	return _open
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _open or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not _open:
 		return
-	var k: int = (event as InputEventKey).physical_keycode
+	var k := Pad.k_of(event)
+	if k == 0:
+		return
 	if k == KEY_R:
 		get_viewport().set_input_as_handled()
 		retry_pressed.emit()

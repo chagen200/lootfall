@@ -23,6 +23,7 @@ var _detail: Label
 
 func _ready() -> void:
 	layer = 26
+	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_offers = Quests.board(depth, 6, salt)
 	_build()
@@ -178,8 +179,9 @@ func _abandon_sel() -> void:
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match int(event.keycode):
+	var k := Pad.k_of(event)
+	if k != 0:
+		match k:
 			KEY_W, KEY_UP:
 				_sel = wrapi(_sel - 1, 0, maxi(_offers.size(), 1))
 				_msg = ""
