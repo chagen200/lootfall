@@ -8,6 +8,7 @@ const VOICES := 14
 
 var muted := false
 var _bank: Dictionary = {}
+var _dropped: Array[String] = []
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 
@@ -134,6 +135,42 @@ func _build() -> void:
 	_bank["death"] = _wav(_gain(_echo(_mix([_tone(220.0, 40.0, 0.85, 0.01, 1.2, "saw", 0.05), _noise(0.5, 0.01, 1.6, 0.9)]), 0.11, 0.3), 0.42))
 	_bank["tick"] = _wav(_gain(_tone(1400.0, 1400.0, 0.018, 0.001, 2.5, "tri"), 0.22))
 	_bank["confirm"] = _wav(_gain(_mix([_tone(660.0, 660.0, 0.04, 0.002, 2.0, "tri"), _tone(990.0, 990.0, 0.06, 0.002, 2.2, "tri")]), 0.3))
+	_apply_drops()   # real samples beat synthesis wherever someone dropped files
+
+# ------------------------------------------------------- real audio drops
+## A file named after a bank key wins over the synth: drop
+## assets/audio/sfx/<name>.wav (or .ogg) and it plays instead, zero code changes.
+const SFX_DIR := "res://assets/audio/sfx/"
+const MUSIC_DIR := "res://assets/audio/music/"
+
+func _apply_drops() -> void:
+	for key in _bank.keys():
+		for ext in [".wav", ".ogg"]:
+			var path: String = SFX_DIR + String(key) + ext
+			if not ResourceLoader.exists(path):
+				continue
+			var s = load(path)
+			if s is AudioStream:
+				_bank[key] = s
+				_dropped.append(String(key))
+			break
+
+func _music_drop(tag: String) -> AudioStream:
+	for ext in [".ogg", ".wav"]:
+		var path: String = MUSIC_DIR + tag + ext
+		if not ResourceLoader.exists(path):
+			continue
+		var track = load(path)
+		if track is AudioStreamOggVorbis:
+			track.loop = true
+			return track
+		if track is AudioStreamWAV:
+			track.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			return track
+		if track is AudioStream:
+			return track
+	return null
+
 
 # ---------------------------------------------------------------- playing
 func has_sound(name: String) -> bool:
@@ -177,9 +214,14 @@ func _seamless(raw: PackedFloat32Array, fade: int) -> PackedFloat32Array:
 		out[i] = raw[i] * t + raw[n + i] * (1.0 - t)
 	return out
 
-func _bed(floor_idx: int) -> AudioStreamWAV:
+func _bed(floor_idx: int) -> AudioStream:
 	if _amb_cache.has(floor_idx):
 		return _amb_cache[floor_idx]
+	# A real track named floor_XX wins over the synth bed (looped on load).
+	var drop := _music_drop("floor_%02d" % floor_idx)
+	if drop != null:
+		_amb_cache[floor_idx] = drop
+		return drop
 	var dur := 8.0
 	var fade := int(0.6 * RATE)
 	var n := int(dur * RATE) + fade
@@ -227,8 +269,10 @@ func ambience(floor_idx: int) -> void:
 		_amb_player.bus = "Master"
 		_amb_player.volume_db = -18.0
 		add_child(_amb_player)
-	var w := _bed(maxi(floor_idx, 1))
+	var w: AudioStream = _bed(maxi(floor_idx, 1))
 	if _amb_player.stream == w and _amb_player.playing:
 		return
+	# Mastered music tracks sit hotter than the synth bed; keep the mix sane.
+	_amb_player.volume_db = -12.0 if w is AudioStreamOggVorbis or _dropped.size() > 0 and not (w is AudioStreamWAV) else -18.0
 	_amb_player.stream = w
 	_amb_player.play()

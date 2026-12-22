@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""THE DESCENT - showcase gallery generator.
+
+Scans gallery/shots/*.png and writes a self-contained gallery/index.html.
+Captions live here so a shot can never ship without words.
+
+Usage:  py -3 scripts/dev/descent_gallery.py
+"""
+from __future__ import annotations
+
+import html
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SHOTS = ROOT / "gallery" / "shots"
+OUT = ROOT / "gallery" / "index.html"
+
+# file stem -> (title, tag, blurb). Order here is display order.
+CARDS = [
+    ("01_human", "Floor 1, minute one", "systems",
+     "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
+    ("21_elites", "Elites inbound", "combat",
+     "Six elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real."),
+    ("22_boss", "Floor 4: the Iron Widow", "combat",
+     "IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly."),
+    ("12_combat", "Numbers do the talking", "combat",
+     "Damage numbers, hit flash, kill pop. Combat reads at a glance so the decision is position, not parsing a tooltip."),
+    ("11_bestiary", "One threat model, three silhouettes", "combat",
+     "Wretch (circle), skitter (chevron, fast), brute (square, slow). Shape carries the read, and the chevron turns with the chase."),
+    ("13_crossroads", "The crossroads", "economy",
+     "Exit open: E banks the carried gold, Q descends at loot x2.00. The whole risk/reward loop, compressed into one bar."),
+    ("14_shop", "The black market, first floor", "economy",
+     "Six rolled items, explicit numbers, CARRIED: 0g. Everything on the shelf is a reason to go one floor deeper."),
+    ("23_shop_rich", "The black market, flush", "economy",
+     "Same shelf at depth with gold in pocket. Spend it here and extraction risk resets the math."),
+    ("16_vault", "The vault", "economy",
+     "Permanent ranks bought with banked credit: vitality, edge, greed. The only progress a death cannot take."),
+    ("15_bounties", "The bounty board", "economy",
+     "Repeatable contracts - kill counts, purse sweeps, a floor boss - that pay XP and gold into the track you were already walking."),
+    ("20_death", "Run over: the receipt", "economy",
+     "Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble."),
+    ("17_muster", "The muster", "systems",
+     "Four seats, host or join, pick your body and your trade before the lift goes down."),
+    ("19_party", "Co-op, four seats", "systems",
+     "Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor."),
+    ("18_ticker", "The ticker", "systems",
+     "45 achievements paying AP, with live progress bars. Depth pays out."),
+    ("02_vampire", "Vampire", "races",
+     "Blood Pact - every kill feeds you. Fragile flesh, endless hunger."),
+    ("03_automaton", "Automaton", "races",
+     "Riveted Plate - 15% less damage taken, but the servos are slow."),
+    ("04_fungal", "Fungal", "races",
+     "Spore Burst - everything you kill pops, scorching whatever stands nearby."),
+    ("05_goblin", "Goblin", "races",
+     "Scavenger - everything in your pockets is worth half again as much."),
+    ("06_catfolk", "Catfolk", "races",
+     "Nine Lives - one free death per run, back on your feet at 45% HP. Quick paws."),
+    ("07_warden", "Warden", "classes",
+     "Sword and shield-wall. Heavy steel, heavy swing."),
+    ("08_gunner", "Gunner", "classes",
+     "Rounds downrange. Keep them at arm's length and they never touch you."),
+    ("09_hexer", "Hexer", "classes",
+     "Magic answers louder than steel. You are not built to take hits."),
+    ("10_ravager", "Ravager", "classes",
+     "All offense, no apologies. Fast, vicious, and made of paper."),
+]
+
+TAGS = [("all", "Everything"), ("combat", "Combat"), ("economy", "Risk and reward"), ("systems", "Systems"), ("races", "Races"), ("classes", "Classes")]
+
+
+def selftest_count() -> str:
+    """Read the assertion count off the last committed selftest, best effort."""
+    try:
+        out = subprocess.run(
+            ["git", "log", "--oneline", "-15"], cwd=ROOT, capture_output=True, text=True, timeout=10
+        ).stdout
+        m = re.search(r"\((\d+) assertions\)", out)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return "190+"
+
+
+def card_html(stem: str, title: str, tag: str, blurb: str, idx: int, wide: bool) -> str:
+    src = f"shots/{stem}.png"
+    return f"""      <article class="card{ ' wide' if wide else '' }" data-tag="{tag}">
+        <a class="shot" href="{src}" data-full="{src}" data-title="{html.escape(title)}" data-blurb="{html.escape(blurb)}">
+          <img src="{src}" alt="{html.escape(title)}" loading="lazy">
+          <span class="idx">{idx:02d}</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag {tag}">{html.escape(dict(TAGS).get(tag, tag))}</span>
+          <h2>{html.escape(title)}</h2>
+          <p>{html.escape(blurb)}</p>
+        </div>
+      </article>"""
+
+
+CSS = """
+:root{--bg:#07070a;--ink:#f3efe9;--dim:#948d99;--line:#1d1b24;--red:#e2483d;--amber:#f0a13c;--teal:#4fd8c4;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+body{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:44px 44px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(226,72,61,.18),transparent 55%),radial-gradient(ellipse at 50% 120%,rgba(79,216,196,.07),transparent 60%)}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 28px 90px;position:relative}
+header{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:34px}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.34em;color:var(--red);text-transform:uppercase}
+h1{font:900 clamp(44px,9vw,104px)/.86 var(--mono);letter-spacing:-.03em;margin:16px 0 10px;text-shadow:0 0 44px rgba(226,72,61,.35)}
+h1 span{color:var(--red)}
+.tagline{color:var(--dim);max-width:62ch;font-size:17px;line-height:1.55;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.stat{border:1px solid var(--line);border-radius:3px;padding:9px 13px;font:600 12px/1 var(--mono);color:var(--dim);letter-spacing:.06em;background:#0b0b10}
+.stat b{color:var(--ink);font-weight:800}
+.stat.green b{color:var(--teal)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
+.chip{font:600 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:99px;padding:10px 16px;cursor:pointer;transition:.18s}
+.chip:hover{color:var(--ink);border-color:#3a3547}
+.chip.on{color:#0a0a0d;background:var(--amber);border-color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+.card{border:1px solid var(--line);background:#0a0a0f;border-radius:5px;overflow:hidden;transition:.2s;scroll-margin-top:24px}
+.card:hover{border-color:#3b3548;transform:translateY(-2px)}
+.card.wide{grid-column:1/-1}
+.card.wide .shot img{aspect-ratio:16/9}
+.shot{position:relative;display:block;background:#050508}
+.shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:saturate(1.02)}
+.idx{position:absolute;top:12px;left:12px;font:700 12px/1 var(--mono);color:var(--ink);background:rgba(7,7,10,.82);border:1px solid var(--line);padding:7px 9px;border-radius:3px}
+.zoom{position:absolute;right:12px;bottom:12px;font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:rgba(7,7,10,.82);border:1px solid var(--line);padding:8px 11px;border-radius:3px;opacity:0;transition:.18s}
+.card:hover .zoom{opacity:1}
+.meta{padding:18px 20px 22px}
+.meta h2{margin:10px 0 8px;font-size:21px;letter-spacing:-.01em}
+.meta p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.6}
+.tag{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;padding:6px 8px;border-radius:2px;border:1px solid}
+.tag.combat{color:#ff8a7f;border-color:rgba(226,72,61,.45)}
+.tag.economy{color:#ffc46b;border-color:rgba(240,161,60,.45)}
+.tag.systems{color:#7ee6d6;border-color:rgba(79,216,196,.45)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:22px;color:var(--dim);font:500 12.5px/1.7 var(--mono)}
+footer b{color:var(--ink)}
+#lightbox{position:fixed;inset:0;background:rgba(4,4,7,.96);display:none;place-items:center;z-index:40;padding:24px}
+#lightbox.on{display:grid}
+#lightbox img{max-width:96vw;max-height:82vh;border:1px solid #2a2634;box-shadow:0 30px 90px rgba(0,0,0,.8)}
+#lightbox .cap{max-width:900px;margin:16px auto 0;text-align:center;color:var(--dim);font-size:14px}
+#lightbox .cap b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+#lightbox .x{position:fixed;top:18px;right:22px;font:700 13px/1 var(--mono);color:var(--ink);background:#12121a;border:1px solid #2a2634;padding:10px 13px;border-radius:3px;cursor:pointer}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:34px 18px 70px}}
+"""
+
+JS = """
+const chips=[...document.querySelectorAll('.chip')],cards=[...document.querySelectorAll('.card')];
+chips.forEach(c=>c.addEventListener('click',()=>{chips.forEach(x=>x.classList.toggle('on',x===c));
+const t=c.dataset.tag;cards.forEach(k=>k.style.display=(t==='all'||k.dataset.tag===t)?'':'none')}));
+const lb=document.getElementById('lightbox'),im=lb.querySelector('img'),cap=lb.querySelector('.cap');
+document.querySelectorAll('.shot').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
+im.src=a.dataset.full;im.alt=a.dataset.title;cap.innerHTML='<b>'+a.dataset.title+'</b>'+a.dataset.blurb;
+lb.classList.add('on')}));
+function close(){lb.classList.remove('on');im.src=''}
+lb.addEventListener('click',e=>{if(e.target===lb||e.target.classList.contains('x'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+"""
+
+
+def main() -> int:
+    missing = [s for s, *_ in CARDS if not (SHOTS / f"{s}.png").exists()]
+    if missing:
+        print("missing shots:", ", ".join(missing), file=sys.stderr)
+        return 1
+    cards = "\n".join(
+        card_html(stem, title, tag, blurb, i + 1, wide=(i == 0))
+        for i, (stem, title, tag, blurb) in enumerate(CARDS)
+    )
+    chips = "\n".join(
+        f'      <button class="chip{" on" if t == "all" else ""}" data-tag="{t}">{html.escape(label)}</button>'
+        for t, label in TAGS
+    )
+    page = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE DESCENT - in development</title>
+<style>{CSS}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">capture wall &middot; in development</div>
+    <h1>THE <span>DESCENT</span></h1>
+    <p class="tagline">A cooperative arcade dungeon crawl. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent.</p>
+    <div class="stats">
+      <span class="stat"><b>6</b> races</span>
+      <span class="stat"><b>5</b> classes</span>
+      <span class="stat"><b>10</b> floors, no filler</span>
+      <span class="stat"><b>4</b> player co-op</span>
+      <span class="stat green"><b>{selftest_count()}</b> headless assertions</span>
+      <span class="stat"><b>0</b> shipped asset files</span>
+    </div>
+  </header>
+  <nav class="filters">
+{chips}
+  </nav>
+  <section class="grid">
+{cards}
+  </section>
+  <footer>
+    Every frame captured in-engine at 1280&times;720 &mdash; no mockups, no compositing.<br>
+    Godot 4.8 &middot; audio synthesised at runtime &middot; original IP, built from scratch.
+  </footer>
+</div>
+<div id="lightbox"><span class="x">CLOSE &times;</span><img src="" alt=""><div class="cap"></div></div>
+<script>{JS}</script>
+</body>
+</html>
+"""
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(page, encoding="utf-8")
+    print(f"wrote {OUT} ({len(page):,} bytes, {len(CARDS)} cards)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

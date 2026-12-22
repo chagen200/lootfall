@@ -25,6 +25,7 @@ var max_health := 100
 var health := 100
 var weapon_family := "sword"
 var facing := Vector2.RIGHT
+var anim_phase := 0.0   # sprite-sheet walk clock (unused by the vector doll)
 var look: Dictionary = {}   # cosmetic slots, see Looks.gd
 var invuln := false
 var use_mouse_aim := true
@@ -104,6 +105,7 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S): dir.y += 1
     if dir != Vector2.ZERO and not use_mouse_aim:
         facing = dir.normalized()
+    anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
 
     var atk := Input.is_physical_key_pressed(KEY_J) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
     if atk and not _atk_latch:
@@ -365,5 +367,5 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
         died.emit()
 
 func _draw() -> void:
-    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing)
+    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase)
 

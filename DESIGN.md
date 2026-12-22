@@ -241,3 +241,51 @@ gold with a pulsing ring is the floor's Gatekeeper, amber crumbs are unclaimed l
 The rim is the descent gate: dim teal while the floor is sealed, breathing green once
 the Gatekeeper is down and `Q` will take you deeper. That turns "is it time to leave"
 into a glance instead of a menu.
+
+## Real assets (drop-in, no code changes)
+
+The game still runs with an empty `assets/` tree — everything below is an **override**.
+Drop a file in, restart, done. This is the pipeline Chase's libraries plug into.
+
+### Audio
+
+Sound effects: `assets/audio/sfx/<key>.wav` or `.ogg`, filename == the bank key.
+Any of these keys can be replaced (the rest stay synthesised):
+
+`coin` `confirm` `crit` `death` `extract` `hit` `hurt` `kill` `level` `pickup`
+`slam` `swing` `tick` `windup`
+
+Music: `assets/audio/music/floor_01.ogg` … `floor_10.ogg` (`.wav` works too).
+A dropped track replaces the synth bed for that floor and loops automatically.
+Real music plays at −12 dB, the synth bed at −18 dB, so masters don't bury the SFX.
+
+### Sprites
+
+Hero art is **layered greyscale masks**, one PNG per cosmetic slot, because the
+colour a player picks in the Look screen has to survive into the art:
+
+```
+assets/sprites/hero/<race>/body.png     silhouette, mid grey
+assets/sprites/hero/<race>/cloak.png
+assets/sprites/hero/<race>/accent.png   eyes / trim
+assets/sprites/hero/<race>/glow.png     weapon glow
+assets/sprites/hero/<race>/sheet.json   {"cell":32,"cols":4,"rows":4}   (optional)
+```
+
+Each layer is the **same grid**: rows are `down, left, right, up`, columns are walk
+frames, cells square. Default 32 px cell, 4×4. The engine tints every layer with the
+slot colour, so one bought sprite set gives every player their own palette. Missing
+race or missing file = the vector doll draws instead, so a half-finished set never
+breaks the game.
+
+`assets/sprites/hero/_template/` holds a working 4-layer placeholder set to copy.
+Any other sheet can live at `assets/sprites/<key>.png` and be read through
+`SpriteSheets.sheet(key)` for monsters, props and FX.
+
+**Buy 4-direction top-down sheets, not isometric** — the camera is arcade top-down.
+
+After adding art, run the import pass once so Godot generates `.import` files:
+
+```
+./tools/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
+```
