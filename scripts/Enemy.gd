@@ -18,6 +18,7 @@ var stun_time := 0.0
 
 # ---- elites: tougher, tinted variants that pay out ----
 var elite := false
+var kind := "wretch"
 var elite_mod := ""
 var heal_on_touch := 0
 
@@ -282,6 +283,52 @@ func _draw() -> void:
         draw_circle(Vector2.ZERO, 16.0, tint.darkened(0.55))
         draw_circle(Vector2.ZERO, 12.0, tint)
         draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 28, Color(1, 1, 1, 0.45), 2.0)
+    elif kind == "skitter":
+        var d := chase_dir()
+        var fwd := d if d.length() > 0.01 else Vector2.DOWN
+        var side := Vector2(-fwd.y, fwd.x)
+        draw_colored_polygon(PackedVector2Array([
+            fwd * 15.0, -fwd * 8.0 + side * 9.0, -fwd * 5.0, -fwd * 8.0 - side * 9.0
+        ]), Color(0.86, 0.42, 0.30))
+        draw_polyline(PackedVector2Array([
+            fwd * 15.0, -fwd * 8.0 + side * 9.0, -fwd * 5.0, -fwd * 8.0 - side * 9.0, fwd * 15.0
+        ]), Color(0.28, 0.10, 0.09), 2.0)
+    elif kind == "brute":
+        draw_rect(Rect2(Vector2(-17, -15), Vector2(34, 30)), Color(0.30, 0.18, 0.20))
+        draw_rect(Rect2(Vector2(-14, -12), Vector2(28, 24)), Color(0.62, 0.28, 0.30))
+        draw_rect(Rect2(Vector2(-20, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
+        draw_rect(Rect2(Vector2(13, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
     else:
         draw_circle(Vector2.ZERO, 12.0, Color(0.72, 0.24, 0.28))
+        draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 18, Color(0.30, 0.10, 0.11), 2.0)
     draw_circle(chase_dir() * 5.0, 3.0, Color(1, 0.9, 0.4))
+
+## Archetypes: same threat model (easy), three readable silhouettes.
+func set_kind(k: String) -> void:
+    kind = k
+    match kind:
+        "skitter":
+            max_health = 16
+            health = 16
+            speed = 132.0
+            touch_damage = 5
+            touch_range = 20.0
+            hit_radius = 11.0
+            knockback = 340.0
+        "brute":
+            max_health = 62
+            health = 62
+            speed = 58.0
+            touch_damage = 14
+            touch_range = 28.0
+            hit_radius = 18.0
+            knockback = 120.0
+        _:
+            max_health = 30
+            health = 30
+            speed = 86.0
+            touch_damage = 8
+            touch_range = 24.0
+            hit_radius = 14.0
+            knockback = 260.0
+    queue_redraw()

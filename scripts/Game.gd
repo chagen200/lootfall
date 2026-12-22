@@ -81,6 +81,8 @@ func _ready() -> void:
             _want_kick = true
         elif s == "--gate":
             _want_gate = true
+        elif s == "--bestiary":
+            _want_bestiary = true
         elif s.begins_with("--shot="):
             _shot_path = s.substr(7)
         elif s == "--shop":
@@ -333,6 +335,15 @@ func _build_scene() -> void:
     _spawn_wave(4)
 
 func _capture_after(sec: float) -> void:
+    if _want_bestiary:
+        var pn: Node2D = get_node_or_null("Player")
+        var base: Vector2 = pn.global_position if pn != null else Vector2.ZERO
+        var kinds := ["wretch", "skitter", "brute"]
+        for i in kinds.size():
+            var be := ENEMY_SCRIPT.new()
+            add_child(be)
+            be.set_kind(String(kinds[i]))
+            be.global_position = base + Vector2(-120.0 + 120.0 * float(i), -90.0)
     if _want_gate and is_instance_valid(fm):
         fm.boss_defeated = true
         if carried <= 0:
@@ -448,6 +459,7 @@ func _spawn_wave(n: int) -> Array:
     for i in range(n):
         var e := ENEMY_SCRIPT.new()
         add_child(e)
+        e.set_kind(_roll_kind())
         var ang := randf() * TAU
         e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0)
         if randf() < elite_chance():
@@ -455,6 +467,25 @@ func _spawn_wave(n: int) -> Array:
         e.died.connect(_on_enemy_died.bind(e))
         out.append(e)
     return out
+
+## Silhouette mix: floor 1 teaches on wretches; skitters arrive as dodging practice,
+## brutes as the first "don't facetank" lesson from floor 2.
+func _roll_kind() -> String:
+    var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
+    var r := randf()
+    if f <= 1:
+        return "skitter" if r < 0.25 else "wretch"
+    if f == 2:
+        if r < 0.25:
+            return "skitter"
+        if r < 0.45:
+            return "brute"
+        return "wretch"
+    if r < 0.3:
+        return "skitter"
+    if r < 0.6:
+        return "brute"
+    return "wretch"
 
 ## Elites show up more often the deeper the run: 10% on floor 1, +5% per floor, capped at 45%.
 func elite_chance() -> float:
@@ -589,6 +620,7 @@ var _muster = null
 var _lvl_seen := 0
 var _want_kick := false
 var _want_gate := false
+var _want_bestiary := false
 var _sfx_dump := ""
 var _sound_applied := false
 var _want_muster := false
@@ -2054,6 +2086,23 @@ func _selftest() -> void:
         rd.gate_open = false
         _check("the gate ring seals with the exit", rd.gate_open == false)
         rd.queue_free()
+
+    # --- The bestiary: three silhouettes, one easy threat model ---
+    var wretch = ENEMY_SCRIPT.new()
+    add_child(wretch)
+    wretch.set_kind("wretch")
+    _check("the wretch is the baseline (30 hp)", wretch.max_health == 30 and wretch.kind == "wretch")
+    wretch.set_kind("skitter")
+    _check("the skitter is small and quick (16 hp, 132 spd)", wretch.max_health == 16 and wretch.speed > 120.0)
+    wretch.set_kind("brute")
+    _check("the brute is slow and heavy (62 hp, 58 spd)", wretch.max_health == 62 and wretch.speed < 70.0)
+    _check("no archetype out-damages a floor boss touch", wretch.touch_damage < 26)
+    wretch.queue_free()
+    var kinds_seen := {}
+    for i in 200:
+        kinds_seen[_roll_kind()] = true
+    _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
+    _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in ["wretch", "skitter", "brute"]))
 
     # --- The crossroads: both doors, both stakes ---
     var htest = HUD_SCRIPT.new()
