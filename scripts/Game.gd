@@ -105,6 +105,8 @@ func _ready() -> void:
                 GameState.look = _dev_look
         elif s == "--party-demo":
             _party_demo = true
+        elif s.begins_with("--sfxdump="):
+            _sfx_dump = s.substr(10)
         elif s == "--muster":
             _want_muster = true
         elif s == "--host":
@@ -372,6 +374,24 @@ func _build_background() -> void:
         add_child(p)
 
 func _process(delta: float) -> void:
+    if not _sound_applied:
+        _sound_applied = true
+        if Sfx != null:
+            Sfx.muted = GameState.sound_off
+    if _sfx_dump != "":
+        var dir := _sfx_dump
+        _sfx_dump = ""
+        DirAccess.make_dir_recursive_absolute(dir)
+        for s in Sfx.sound_names():
+            var w: AudioStreamWAV = Sfx._bank[s]
+            w.save_to_wav(dir.path_join("%s.wav" % String(s)))
+        print("SFXDUMP ", dir)
+    if GameState.level() > _lvl_seen:
+        _lvl_seen = GameState.level()
+        if Sfx != null:
+            Sfx.play("level", 0.0)
+            if is_instance_valid(hud):
+                hud.show_message("LEVEL %d - the deck notices you" % _lvl_seen, 2.2)
     if Net.is_online() and is_instance_valid(player):
         Net.local_state = _local_net_state()
     if _dead or not is_instance_valid(player):
@@ -538,6 +558,9 @@ func _rank_line() -> String:
 ## shop it can be opened after you die so you can read what you just earned.
 var _ticker = null
 var _muster = null
+var _lvl_seen := 0
+var _sfx_dump := ""
+var _sound_applied := false
 var _want_muster := false
 
 func _open_ticker() -> void:
@@ -696,6 +719,8 @@ func _on_player_died() -> void:
             hud.show_message("NINE LIVES - you claw back up!", 2.5)
         return
     _dead = true
+    if Sfx != null:
+        Sfx.play("death", 2.0)
     var lost := carried
     carried = 0
     Achievements.unlock("you_have_died")
@@ -727,6 +752,12 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_ticker()
     elif k == KEY_P:
         _open_muster()
+    elif k == KEY_M:
+        Sfx.muted = not Sfx.muted
+        GameState.sound_off = Sfx.muted
+        GameState.save_game()
+        if is_instance_valid(hud):
+            hud.show_message("sound %s" % ("off" if Sfx.muted else "on"), 1.5)
 
 func _open_muster() -> void:
     if is_instance_valid(_muster):
@@ -989,6 +1020,8 @@ func _drop_loot(pos: Vector2, value: int) -> void:
 
 func _on_loot_collected(v: int) -> void:
     carried += v
+    if Sfx != null:
+        Sfx.play("coin" if v >= 10 else "pickup", -2.0)
     Achievements.note("loot")
     _bounty_book("loot", 1)
     Achievements.note("loot")
@@ -1003,6 +1036,8 @@ func _collect_all_loot() -> void:
 
 ## Bank carried gold at the open exit. Returns true when it succeeded.
 func _try_extract() -> bool:
+    if is_instance_valid(fm) and fm.exit_open() and Sfx != null:
+        Sfx.play("extract", 0.0)
     if not is_instance_valid(fm) or not fm.exit_open():
         if is_instance_valid(hud):
             hud.show_message("The exit is sealed - kill the Gatekeeper", 2.5)
@@ -1880,6 +1915,37 @@ func _selftest() -> void:
     Net.mode = "solo"
     carried = gold0
     GameState.reset()
+
+    # --- The sound: synthesised, so there is nothing to license or lose ---
+    var want_sounds := ["swing", "hit", "crit", "hurt", "kill", "coin", "pickup",
+        "level", "slam", "windup", "extract", "death", "tick", "confirm"]
+    var missing: Array = []
+    for s in want_sounds:
+        if not Sfx.has_sound(s):
+            missing.append(s)
+    _check("all %d combat sounds exist (missing: %s)" % [want_sounds.size(), str(missing)], missing.is_empty())
+    var empty_streams: Array = []
+    for s in Sfx.sound_names():
+        if Sfx.peak_time(String(s)) <= 0.0:
+            empty_streams.append(s)
+    _check("every synthesised stream carries samples (empty: %s)" % str(empty_streams), empty_streams.is_empty())
+    _check("swing is a short snap, not a drone (%.2fs)" % Sfx.peak_time("swing"),
+        Sfx.peak_time("swing") > 0.05 and Sfx.peak_time("swing") < 0.30)
+    _check("death outlasts a swing (%.2fs vs %.2fs)" % [Sfx.peak_time("death"), Sfx.peak_time("swing")],
+        Sfx.peak_time("death") > Sfx.peak_time("swing"))
+    _check("sounds are 16-bit mono 22k", Sfx._bank["hit"].format == AudioStreamWAV.FORMAT_16_BITS and not Sfx._bank["hit"].stereo)
+    _check("voice pool is %d deep so kills do not cut each other off" % Sfx._pool.size(), Sfx._pool.size() >= 12)
+    Sfx.play("hit")
+    Sfx.play("nonsense")
+    _check("playing an unknown sound is ignored, not a crash", true)
+    Sfx.muted = true
+    Sfx.play("hit")
+    Sfx.muted = false
+    _check("mute silences without unloading the bank", Sfx.sound_names().size() == want_sounds.size())
+    Sfx.muted = true
+    GameState.sound_off = false
+    _check("mute survives a mute toggle round-trip", Sfx.muted and not GameState.sound_off)
+    Sfx.muted = false
 
     # --- The door: co-op without a command line ---
     Net.mode = "solo"

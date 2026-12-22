@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 GameState="*res://scripts/GameState.gd"
 Achievements="*res://scripts/Achievements.gd"
 Net="*res://scripts/Net.gd"
+Sfx="*res://scripts/Sfx.gd"
 
 [display]
 window/size/viewport_width=1280

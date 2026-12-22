@@ -161,6 +161,8 @@ func attack() -> int:
     _attack_cd = float(s["cooldown"]) * cooldown_mult
     var hits := 0
     var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
+    if Sfx != null:
+        Sfx.play("swing", -2.0)
     for e in get_tree().get_nodes_in_group("enemies"):
         if attack_hits(e.global_position, e.hit_radius):
             if e.ghost:
@@ -353,6 +355,8 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
     _flash = 0.12
     _shake = 1.0
     hurt.emit()
+    if Sfx != null:
+        Sfx.play("hurt", 0.0)
     health_changed.emit(health, max_health)
     if health == 0:
         died.emit()

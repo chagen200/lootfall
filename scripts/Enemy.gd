@@ -151,6 +151,8 @@ func _physics_process(delta: float) -> void:
 ## Boss slam: damage every player inside the ring. Returns true if it landed.
 func _slam() -> bool:
     var hit := false
+    if Sfx != null:
+        Sfx.play("slam", 2.0)
     for p in get_tree().get_nodes_in_group("player"):
         if not is_instance_valid(p):
             continue
@@ -175,6 +177,8 @@ func _boss_think(delta: float) -> void:
             if dist <= _trigger_range():
                 slam_state = 1
                 slam_timer = _windup()
+                if Sfx != null:
+                    Sfx.play("windup", -4.0)
         1:
             if slam_timer <= 0.0:
                 slam_state = _resolve()
@@ -249,8 +253,12 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         var kb_scale := 0.4 if is_boss else 1.0
         _kb = (global_position - from).normalized() * knockback * kb_scale
     if health == 0:
+        if Sfx != null:
+            Sfx.play("kill", 0.0)
         died.emit()
         queue_free()
+    elif Sfx != null:
+        Sfx.play("hit", -3.0)
 
 func _draw() -> void:
     if is_boss:

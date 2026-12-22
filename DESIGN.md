@@ -177,3 +177,33 @@ then descend.
 
 The IP picker lives in `Net.local_ip()` so the intake strip and The Muster hand out the
 same address; loopback and link-local are never offered.
+
+## The Sound
+
+The game ships no audio files. `scripts/Sfx.gd` synthesises the whole bank from
+oscillators and filtered noise at boot (22 kHz, 16-bit, mono), so there is nothing to
+license, nothing to download, and nothing to lose track of.
+
+| cue | shape |
+|---|---|
+| swing | noise sweep with a short saw drop — air, not impact |
+| hit | 150→60 Hz square plus noise — a body thud |
+| crit | brighter, higher, with a shimmer ping on top |
+| hurt | vibrato saw with a noise edge |
+| kill | descending triangle with a stone-room echo tail |
+| coin / pickup | two- and three-note triangle blips |
+| level | rising four-note triangle arpeggio |
+| windup | rising saw — the telegraph you can hear |
+| slam | 90→34 Hz sine plus low noise, echoed |
+| extract | slow-attack four-note chord shimmer |
+| death | long fall to 40 Hz with a heavy echo |
+
+Rules that keep it from sounding like a toy:
+
+- **A voice pool of 14** so a pack dying at once never cuts itself off.
+- **Pitch wobble of ±6%** on every play, so repeated swings are not one flat tone.
+- **Random seed fixed at boot** — the bank is identical every run, but each swing differs.
+- **Band-smoothed noise** instead of raw white noise; raw 22 kHz hiss reads as a shriek.
+- **`M` mutes** and the preference is saved in `GameState.sound_off`.
+
+No music yet: a dungeon should breathe before it sings.
