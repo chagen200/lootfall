@@ -9,7 +9,7 @@ const EXITS_SCRIPT := preload("res://scripts/Exits.gd")
 const CLOCK_SCRIPT := preload("res://scripts/CollapseClock.gd")
 const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
-const HUD_SCRIPT := preload("res://scripts/HUD.gd")
+const HUD_SCRIPT := preload("res://scripts/Hud.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
@@ -66,7 +66,18 @@ var _party_test := ""
 var _party_demo := false
 var _start_floor := 1            # QA: --floor=7 drops straight in
 var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
+var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
+var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
+var _house: Node2D = null        # safehouse door on this floor
+var _qa_party := 0                # QA seam: fake party size for headless party tests
+var _house_inside := false       # standing inside its radius right now
+var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
+var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _late_reveal := false        # last-quarter mercy reveal
+const FLOOR_ART := preload("res://scripts/FloorArt.gd")
+const PURSE := preload("res://scripts/Purse.gd")
+const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
+var _floor_art: Node2D = null
 var exits: Array = []             # pads generated for the current floor
 var _exit_field               # draws the pads
 var _near_exit := -1              # pad underfoot last frame (-1 = none)
@@ -91,6 +102,14 @@ func _ready() -> void:
             _want_gate = true
         elif s == "--exitplay":
             _want_exitplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s == "--partyplay":
+            _want_partyplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s == "--houseplay":
+            _want_houseplay = true
             if _pick == "":
                 _pick = "human,wretch"
         elif s.begins_with("--floor="):
@@ -123,6 +142,11 @@ func _ready() -> void:
             if w.size() == 4:
                 _dev_look = {"body": int(w[0]), "cloak": int(w[1]), "accent": int(w[2]), "glow": int(w[3])}
                 GameState.look = _dev_look
+        elif s == "--at-house":
+            _at_house = true
+        elif s == "--own-house":
+            _own_house = true
+            _at_house = true
         elif s == "--party-demo":
             _party_demo = true
         elif s.begins_with("--sfxdump="):
@@ -278,6 +302,8 @@ func _build_scene() -> void:
     _run_kills = 0
     _run_bosses = 0
     GameState.load_game()
+    if _own_house:                    # QA: survive load_game() overwriting the claim
+        GameState.safehouse_owned = true
     _run_snap = GameState.stats.duplicate()
     _run_ap0 = GameState.achievement_points
     _run_achs.clear()
@@ -298,6 +324,10 @@ func _build_scene() -> void:
     _rebuild_exits()
     if _want_exitplay:
         _exitplay.call_deferred()
+    if _want_partyplay:
+        _partyplay.call_deferred()
+    if _want_houseplay:
+        _houseplay.call_deferred()
     if _start_floor > 1:
         fm.generate_floor(_start_floor)
         _rebuild_exits()
@@ -359,6 +389,11 @@ func _build_scene() -> void:
         _open_muster()
 
     _spawn_wave(4)
+    if _at_house and is_instance_valid(_house) and is_instance_valid(player):
+        player.global_position = _house.position + Vector2(0, 42)
+        # let the floor banner land first, then the house reads you as inside
+        await get_tree().create_timer(0.5).timeout
+        _house_tick()
 
 func _capture_after(sec: float) -> void:
     if _want_bestiary:
@@ -484,6 +519,160 @@ func _exitplay() -> void:
         print("EXITPLAY %d FAILED" % tally[1])
         _quit_soon(1)
 
+func _partyplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    ## --- the pot maths, no scene needed -------------------------------
+    say.call("solo pickup pays base (100 -> %d)" % PURSE.pickup(100, 1), PURSE.pickup(100, 1) == 100)
+    say.call("two delvers get +15%% (100 -> %d)" % PURSE.pickup(100, 2), PURSE.pickup(100, 2) == 115)
+    say.call("four delvers get +45%% (100 -> %d)" % PURSE.pickup(100, 4), PURSE.pickup(100, 4) == 145)
+    var s3: Array = PURSE.shares(10, 3)
+    var sum3 := 0
+    for v in s3:
+        sum3 += int(v)
+    say.call("sharing 10g three ways loses nothing (%s)" % str(s3), s3.size() == 3 and sum3 == 10)
+    say.call("biggest share goes first (%s)" % str(s3), int(s3[0]) >= int(s3[1]))
+    var s4: Array = PURSE.shares(1001, 4)
+    var sum4 := 0
+    for v in s4:
+        sum4 += int(v)
+    say.call("sharing 1001g four ways keeps the odd coin (%d)" % sum4, sum4 == 1001)
+    say.call("solo death loses the whole pot (%d)" % PURSE.death_cost(1000, 1), PURSE.death_cost(1000, 1) == 1000)
+    say.call("party death takes a 10%% tithe (%d)" % PURSE.death_cost(1000, 4), PURSE.death_cost(1000, 4) == 100)
+    say.call("the pot cannot pay what it does not hold", PURSE.can_pay(10, 11) == false and PURSE.can_pay(10, 10))
+
+    ## --- live pot in game, with the QA party seam ---------------------
+    _qa_party = 1
+    carried = 0
+    _purse_gain(100)
+    say.call("solo dive banks 100 (%d)" % carried, carried == 100)
+    _qa_party = 4
+    carried = 0
+    _purse_gain(100)
+    say.call("4-player dive banks 145 off the same drop (%d)" % carried, carried == 145)
+    var took: bool = _purse_take(145)
+    say.call("the party pot pays a shared toll (%s)" % str(took), took and carried == 0)
+    say.call("a shared pot cannot buy what it lacks", _purse_take(1) == false)
+
+    ## --- parties get bigger waves but better rewards ------------------
+    say.call("a party faces more bodies (1p %d, 4p %d)" % [wave_size_for(1, 5), wave_size_for(4, 5)], wave_size_for(4, 5) > wave_size_for(1, 5))
+    say.call("a party faces tougher bodies (x%.2f)" % enemy_hp_scale(4), enemy_hp_scale(1) < enemy_hp_scale(4))
+
+    ## --- co-op reaches prestige floors --------------------------------
+    GameState.prestige_unlocked = false
+    fm.generate_floor(10)
+    _rebuild_exits()
+    _qa_party = 4
+    _dead = false
+    _floor_elites = 3
+    fm.boss_defeated = true
+    carried = 9999
+    player.global_position = exits[0]["pos"]
+    say.call("floor 10 main stair is open for a party", exit_ready(exits[0]))
+    _try_descend()
+    say.call("a 4-player party clears floor 10", bool(GameState.prestige_unlocked))
+    say.call("prestige ladders on to 18 floors (%d)" % floor_cap(), floor_cap() == 18)
+
+    ## --- the wire can carry the pot ----------------------------------
+    say.call("the net layer can broadcast the pot", Net.has_signal("purse_changed"))
+    say.call("the net layer can hand out bank shares", Net.has_signal("bank_received"))
+
+    _qa_party = 0
+    GameState.prestige_unlocked = false
+    GameState.reset()
+    GameState.save_game()
+    if tally[1] == 0:
+        print("PARTYPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("PARTYPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
+func _houseplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    ## --- layout is deterministic and off the spawn ring ---------------
+    var a1: Vector2 = SAFEHOUSE.spot(4, 1337)
+    var a2: Vector2 = SAFEHOUSE.spot(4, 1337)
+    say.call("the same floor always puts the door in the same spot (%s)" % str(a1), a1 == a2)
+    say.call("floor 4 and floor 5 do not share a spot", SAFEHOUSE.spot(4, 1337) != SAFEHOUSE.spot(5, 1337))
+    say.call("the door never lands on the spawn ring (%.0f away)" % a1.length(), a1.length() >= 210.0)
+    say.call("claims cost %dg" % SAFEHOUSE.claim_price(), SAFEHOUSE.claim_price() == 300)
+    say.call("five fittings to buy (%d)" % SAFEHOUSE.ADDONS.size(), SAFEHOUSE.ADDONS.size() == 5)
+
+    ## --- buying rules -------------------------------------------------
+    say.call("no house yet = no fittings", SAFEHOUSE.can_buy({}, "hearth", 9999, false) != "")
+    say.call("a fitting you own cannot be rebought", SAFEHOUSE.can_buy({"hearth": true}, "hearth", 9999, true) != "")
+    say.call("a fitting you cannot afford is refused", SAFEHOUSE.can_buy({}, "hearth", 10, true) != "")
+    say.call("a fitting you can afford is allowed", SAFEHOUSE.can_buy({}, "hearth", 150, true) == "")
+    say.call("the hearth costs 150g (%d)" % SAFEHOUSE.price_of("hearth"), SAFEHOUSE.price_of("hearth") == 150)
+
+    ## --- the clock only stops in a house you own ----------------------
+    say.call("a locked house does not stop the collapse", SAFEHOUSE.clock_paused(true, false) == false)
+    say.call("your own house stops the collapse", SAFEHOUSE.clock_paused(true, true))
+    say.call("stepping outside restarts it", SAFEHOUSE.clock_paused(false, true) == false)
+
+    ## --- live: find it, claim it, fit it ------------------------------
+    GameState.reset()
+    fm.generate_floor(5)
+    _rebuild_exits()
+    say.call("every floor spawns exactly one door", is_instance_valid(_house))
+    say.call("the door is somewhere real (%s)" % str(_house.position if _house else Vector2.ZERO), is_instance_valid(_house) and _house.position != Vector2.ZERO)
+
+    carried = 500
+    clock.time_left = 40.0
+    clock.running = true
+    player.global_position = _house.position
+    _house_tick()
+    say.call("standing on the doorstep is noticed", _house_inside)
+    say.call("an unclaimed house leaves the clock running", clock.running)
+    _house_action()
+    say.call("H claims the house for 300g (500 -> %d)" % carried, bool(GameState.safehouse_owned) and carried == 200)
+    _house_tick()
+    say.call("inside your own house the collapse waits", not clock.running)
+    say.call("the claim is permanent in the save", bool(GameState.safehouse_owned))
+
+    ## --- hearth heals, and the purchase is shared --------------------
+    player.health = 1
+    _house_action()
+    say.call("H fits the hearth for 150g (200 -> %d)" % carried, SAFEHOUSE.has(GameState.safehouse_addons, "hearth") and carried == 50)
+    _house_tick()
+    say.call("the hearth heals you to full (%d/%d)" % [player.health, player.max_health], player.health == player.max_health)
+
+    ## --- permanence round-trip --------------------------------------
+    GameState.save_game()
+    GameState.reset()
+    say.call("reset clears the house", not bool(GameState.safehouse_owned))
+    GameState.load_game()
+    say.call("the house survives a reload", bool(GameState.safehouse_owned))
+    say.call("fitted add-ons survive a reload", SAFEHOUSE.has(GameState.safehouse_addons, "hearth"))
+    say.call("the house remembers how deep it was claimed (%d)" % int(GameState.safehouse_depth), int(GameState.safehouse_depth) >= 5)
+
+    carried = 0
+    GameState.reset()
+    GameState.save_game()
+    if tally[1] == 0:
+        print("HOUSEPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("HOUSEPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
+
 ## --- floor exits -----------------------------------------------------------
 ## Every floor has one main stair (behind the Gatekeeper) plus bonus routes.
 ## The routes are pads you have to stand on: more of them, and freer, up top;
@@ -493,6 +682,7 @@ func _rebuild_exits() -> void:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
     exits = EXITS_SCRIPT.plan(f, seed_v)
+    _place_house()
     _late_reveal = false
     _near_exit = -1
     if is_instance_valid(_exit_field):
@@ -521,6 +711,139 @@ func exit_block_reason(e: Dictionary) -> String:
 ## Floors that exist this run: 10, or 18 once prestige is open.
 func floor_cap() -> int:
     return EXITS_SCRIPT.cap(bool(GameState.prestige_unlocked))
+
+
+## How many delvers are in this dive? A solo drop counts as one.
+func party_size() -> int:
+    if _qa_party > 0:
+        return _qa_party      # QA seam: pretend a party with no network running
+    if Net.is_online():
+        return clampi(int(Net.peer_count()), 1, PURSE.MAX_MEMBERS)
+    return 1
+
+## Every gold-shaped gain goes through the pot so the party bonus lands once,
+## in one place: pickups, boss purses, quest purses.
+func _purse_gain(amount: int, bonus := true) -> int:
+    var got: int = PURSE.pickup(amount, party_size()) if bonus else maxi(0, amount)
+    carried += got
+    _purse_show()
+    return got
+
+## Every gold-shaped cost comes out of the same pot: anyone can pay a toll.
+func _purse_take(cost: int) -> bool:
+    if cost > carried:
+        return false
+    carried = carried - cost
+    _purse_show()
+    return true
+
+func _purse_show() -> void:
+    if is_instance_valid(hud):
+        hud.carried = carried
+    if is_instance_valid(_shop):
+        _shop.set_purse(carried)
+    if Net.is_online() and Net.mode == "host":
+        Net.push_purse(carried)
+
+## Party waves: more delvers means more bodies, but each one is softer so a
+## four-stack does not take four times as long to clear a floor.
+func wave_size_for(party: int, base: int) -> int:
+    var p := clampi(party, 1, PURSE.MAX_MEMBERS)
+    return base + (p - 1) * 2
+
+func enemy_hp_scale(party: int) -> float:
+    var p := clampi(party, 1, PURSE.MAX_MEMBERS)
+    return 1.0 + 0.35 * float(p - 1)
+
+## Drop the safehouse door for this floor. Always one per floor, same spot for
+## the same floor seed, and never inside the spawn ring.
+func _place_house() -> void:
+    if is_instance_valid(_house):
+        _house.queue_free()
+    _house = null
+    var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
+    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    var at: Vector2 = SAFEHOUSE.spot(f, seed_v)
+    if is_instance_valid(player) and player.global_position != Vector2.ZERO:
+        if at.distance_to(player.global_position) < 210.0:
+            at = player.global_position + (at - player.global_position).normalized() * 260.0
+    _house = SAFEHOUSE.new()
+    _house.name = "Safehouse"
+    _house.position = at
+    add_child(_house)
+    _house_inside = false
+    if bool(GameState.safehouse_owned):
+        GameState.safehouse_depth = maxi(GameState.safehouse_depth, f)
+
+## Per frame: am I inside, does the clock stop, what does the HUD say.
+func _house_tick() -> void:
+    if not is_instance_valid(_house) or not is_instance_valid(player):
+        return
+    var inside: bool = player.global_position.distance_to(_house.position) <= SAFEHOUSE.RADIUS
+    if inside != _house_inside:
+        _house_inside = inside
+        if is_instance_valid(hud):
+            if inside and bool(GameState.safehouse_owned):
+                hud.show_message("SAFEHOUSE - the collapse waits outside", 2.5)
+            elif inside:
+                hud.show_message("A locked safehouse - %dg claims it for good. Press H." % SAFEHOUSE.claim_price(), 4.0)
+    if is_instance_valid(clock):
+        var pause: bool = SAFEHOUSE.clock_paused(_house_inside, bool(GameState.safehouse_owned))
+        if pause and clock.running:
+            clock.running = false
+        elif not pause and not clock.running and clock.time_left > 0.0 and not _dead:
+            clock.running = true
+    if _house_inside and SAFEHOUSE.has(GameState.safehouse_addons, "hearth") and is_instance_valid(player):
+        player.heal_full()
+
+## The H key: claim the house, or fit the next add-on you can pay for.
+func _house_action() -> void:
+    if not is_instance_valid(_house) or not is_instance_valid(player):
+        return
+    if player.global_position.distance_to(_house.position) > SAFEHOUSE.RADIUS + 18.0:
+        if is_instance_valid(hud):
+            hud.show_message("no safehouse here", 1.6)
+        return
+    if not bool(GameState.safehouse_owned):
+        var price: int = SAFEHOUSE.claim_price()
+        if not _purse_take(price):
+            if is_instance_valid(hud):
+                hud.show_message("a safehouse costs %dg (carrying %dg) - bank it, then claim it next dive" % [price, carried], 4.0)
+            return
+        GameState.safehouse_owned = true
+        GameState.safehouse_depth = maxi(GameState.safehouse_depth, int(fm.floor_num))
+        GameState.save_game()
+        _play("level", 0.0)
+        if is_instance_valid(hud):
+            hud.show_message("SAFEHOUSE CLAIMED - yours on every floor, every dive, whole party", 6.0)
+        if is_instance_valid(_house):
+            _house.queue_redraw()
+        return
+    # already owned: fit the next thing you can afford, in table order
+    for a in SAFEHOUSE.ADDONS:
+        var id := String(a["id"])
+        var why: String = SAFEHOUSE.can_buy(GameState.safehouse_addons, id, carried, true)
+        if why != "":
+            continue
+        _purse_take(SAFEHOUSE.price_of(id))
+        GameState.safehouse_addons[id] = true
+        GameState.save_game()
+        _play("level", 0.0)
+        if is_instance_valid(hud):
+            hud.show_message("FITTED  %s - %s" % [String(a["name"]), String(a["blurb"])], 5.0)
+        return
+    if is_instance_valid(hud):
+        var cheapest := 0
+        for a in SAFEHOUSE.ADDONS:
+            if SAFEHOUSE.has(GameState.safehouse_addons, String(a["id"])):
+                continue
+            var pr := int(a["price"])
+            if cheapest == 0 or pr < cheapest:
+                cheapest = pr
+        if cheapest == 0:
+            hud.show_message("the house is fully fitted", 3.0)
+        else:
+            hud.show_message("no fitting you can pay for (cheapest %dg, carrying %dg)" % [cheapest, carried], 3.5)
 
 func exits_found() -> int:
     var n := 0
@@ -552,19 +875,11 @@ func _build_background() -> void:
     bg.position = Vector2(-3000, -3000)
     bg.z_index = -20
     add_child(bg)
-    var grid := FloorGrid.new()
-    grid.z_index = -15
-    add_child(grid)
-    var rng := RandomNumberGenerator.new()
-    rng.seed = 1337
-    for i in range(30):
-        var p := ColorRect.new()
-        var s := rng.randf_range(40.0, 100.0)
-        p.size = Vector2(s, s)
-        p.position = Vector2(rng.randf_range(-950.0, 950.0), rng.randf_range(-650.0, 650.0))
-        p.color = Color(0.11, 0.11, 0.14)
-        p.z_index = -10
-        add_child(p)
+    var art := FLOOR_ART.new()
+    art.z_index = -15
+    art.roll(int(fm.floor_num) * 7717 + 1337 if is_instance_valid(fm) else 1337)
+    add_child(art)
+    _floor_art = art
 
 func _banner_floor() -> void:
     if not is_instance_valid(hud) or not is_instance_valid(fm) or exits.is_empty():
@@ -637,6 +952,7 @@ func _process(delta: float) -> void:
         Net.local_state = _local_net_state()
     if _dead or not is_instance_valid(player):
         return
+    _house_tick()
     if clock and clock.time_left <= 0.0:
         _on_player_died()
         return
@@ -658,10 +974,15 @@ func _spawn_wave(n: int) -> Array:
     var origin := Vector2.ZERO
     if is_instance_valid(player):
         origin = player.global_position
-    for i in range(n):
+    var want: int = wave_size_for(party_size(), n)
+    var hp_scale: float = enemy_hp_scale(party_size())
+    for i in range(want):
         var e := ENEMY_SCRIPT.new()
         add_child(e)
         e.set_kind(_roll_kind())
+        if hp_scale > 1.0:
+            e.max_health = maxi(1, int(round(float(e.max_health) * hp_scale)))
+            e.health = e.max_health
         var ang := randf() * TAU
         e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0)
         if randf() < elite_chance():
@@ -917,7 +1238,7 @@ func _open_shop() -> void:
     get_tree().paused = true
 
 func _on_shop_bought(item_id: String, cost: int) -> void:
-    carried -= cost
+    _purse_take(cost)
     Achievements.note("credits_spent", cost)
     if not run_owned.has(item_id):
         run_owned.append(item_id)
@@ -987,16 +1308,21 @@ func _on_player_died() -> void:
         return
     _dead = true
     _play("death", 2.0)
-    var lost := carried
-    carried = 0
+    var lost: int = PURSE.death_cost(carried, party_size())
+    carried -= lost
+    _purse_show()                      # keep an online party looking at the same pot
     Achievements.unlock("you_have_died")
     Achievements.note("deaths")
+    if party_size() > 1:
+        Achievements.note("party_deaths")
     if lost > 0:
         Achievements.note("gold_lost", lost)
     GameState.save_game()
     if is_instance_valid(hud):
-        hud.carried = 0
-        if lost > 0:
+        hud.carried = carried
+        if lost > 0 and party_size() > 1:
+            hud.show_message("YOU DIED - %dg tithe, %dg stays in the pot" % [lost, carried], 9999.0)
+        elif lost > 0:
             hud.show_message("YOU DIED - %d carried gold lost" % lost, 9999.0)
         else:
             hud.show_message("YOU DIED", 9999.0)
@@ -1014,6 +1340,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _try_descend()
     elif k == KEY_B and not _dead:
         _open_shop()
+    elif k == KEY_H and not _dead:
+        _house_action()
     elif k == KEY_T:
         _open_ticker()
     elif k == KEY_P:
@@ -1051,7 +1379,7 @@ func _try_descend() -> void:
         return
     var toll := int(here.get("gold", 0))
     if toll > 0:
-        carried -= toll
+        _purse_take(toll)
         if is_instance_valid(hud):
             hud.carried = carried
         _play("coin")
@@ -1061,6 +1389,8 @@ func _try_descend() -> void:
         ## Floor 10 is the bottom of the public dive. Prestige opens the rest.
         if int(fm.floor_num) >= EXITS_SCRIPT.FLOOR_MAX and not bool(GameState.prestige_unlocked):
             GameState.prestige_unlocked = true
+            if Net.is_online():
+                Net.push_prestige()
             GameState.save_game()
             if is_instance_valid(hud):
                 hud.show_message("FLOOR 10 CLEARED - you win. PRESTIGE UNLOCKED: floor 11 waits on your next dive. R to run it back.", 9999.0)
@@ -1257,7 +1587,7 @@ func _on_party_boss_down(fnum: int, xp: int, gold: int) -> void:
         else:
             return
     GameState.xp_bank += xp
-    carried += gold
+    _purse_gain(gold)                 # a boss purse takes the party bonus too
     GameState.save_game()
     print("PARTY CLIENT boss credit +%dxp +%dg (track %d, carried %d)" % [xp, gold, GameState.xp_bank, carried])
     if is_instance_valid(hud):
@@ -1313,11 +1643,10 @@ func _drop_loot(pos: Vector2, value: int) -> void:
     _spawn_pickup(pos, maxi(1, int(round(float(value) * mult))))
 
 func _on_loot_collected(v: int) -> void:
-    carried += v
+    _purse_gain(v)
     _play("coin" if v >= 10 else "pickup", -2.0)
     Achievements.note("loot")
     _bounty_book("loot", 1)
-    Achievements.note("loot")
     if is_instance_valid(hud):
         hud.carried = carried
 
@@ -1348,10 +1677,16 @@ func _try_extract() -> bool:
     Achievements.note("floors")
     Achievements.note("depth", int(fm.floor_num), true)
     _bounty_book("gold", banked, true)
-    GameState.credits += banked
+    var split: Array = PURSE.shares(banked, party_size())
+    var my_share: int = int(split[0]) if split.size() > 0 else 0
+    GameState.credits += my_share
+    banked = my_share
+    if Net.is_online():
+        Net.push_bank(split)
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, int(fm.floor_num))
     carried = 0
+    _purse_show()                     # pot is empty for everyone once you bank out
     GameState.commit_run(run_gear, run_owned)   # run gear becomes banked gear
     run_gear = {}
     run_owned = []

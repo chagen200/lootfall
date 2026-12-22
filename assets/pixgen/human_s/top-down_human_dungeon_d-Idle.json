@@ -1,0 +1,45 @@
+{
+  "character": {
+    "id": "02252520-dbec-43e8-aa63-ff4213e01291",
+    "name": "Idle",
+    "prompt": "top-down human dungeon delver, ragged dark cloak over leather, short sword at hip, grim pixel art, dark fantasy, readable silhouette",
+    "size": {
+      "width": 32,
+      "height": 32
+    },
+    "directions": 8,
+    "view": "high top-down"
+  },
+  "spritesheet": {
+    "path": "top-down_human_dungeon_d-Idle.png",
+    "cell_size": {
+      "width": 32,
+      "height": 32
+    },
+    "sheet_size": {
+      "width": 256,
+      "height": 32
+    },
+    "columns": 8,
+    "pivot": "cell-center",
+    "rows": [
+      {
+        "row": 0,
+        "type": "rotations",
+        "frame_count": 8,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north",
+          "north-west",
+          "west",
+          "south-west"
+        ]
+      }
+    ]
+  },
+  "export_version": "1.0",
+  "export_date": "2026-12-22T08:30:31.351059+00:00"
+}

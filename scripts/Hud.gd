@@ -23,6 +23,7 @@ var _boss_name: Label
 var _msg: Label
 var _q: Label
 var _e: Label
+var _keys: Label
 var _party: Label
 var _msg_t := 0.0
 var radar: Control = null
@@ -97,6 +98,13 @@ func _ready() -> void:
     _party.add_theme_color_override("font_color", Color(0.55, 0.78, 0.76))
     _party.text = ""
     add_child(_party)
+
+    _keys = Label.new()
+    _keys.position = Vector2(16, 200)
+    _keys.add_theme_font_size_override("font_size", 13)
+    _keys.add_theme_color_override("font_color", Color(0.42, 0.50, 0.58))
+    _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract"
+    add_child(_keys)
 
     _msg = Label.new()
     _msg.position = Vector2(0, 186)

@@ -13,6 +13,8 @@ signal peer_joined(id: int)
 signal peer_left(id: int)
 signal welcomed(seed_value: int, floor_num: int)
 signal snapshot(peers: Dictionary)
+signal purse_changed(total: int)
+signal bank_received(amount: int)
 signal enemies_changed(table: Dictionary)
 signal boss_down(fnum: int, xp: int, gold: int)
 
@@ -261,3 +263,52 @@ func _on_server_gone() -> void:
 	mode = "solo"
 	connected = false
 	peers.clear()
+
+
+## Party helpers. The host owns the pot, the floor seed and the peer table;
+## clients only mirror what they are told.
+func member_ids() -> Array:
+	var ids: Array = peers.keys()
+	ids.sort()
+	if ids.is_empty():
+		ids = [1]
+	return ids
+
+## Where this peer sits in the banking order (host is first).
+func my_share_index() -> int:
+	var ids: Array = member_ids()
+	var i: int = ids.find(my_id())
+	return maxi(0, i)
+
+## Host -> everyone: the pot number changed.
+func push_purse(total: int) -> void:
+	if peers.size() > 1:
+		rpc("recv_purse", total)
+	else:
+		purse_changed.emit(total)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_purse(total: int) -> void:
+	purse_changed.emit(total)
+
+## Host -> everyone: the pot was banked, here is the split table.
+func push_bank(shares: Array) -> void:
+	if peers.size() > 1:
+		rpc("recv_bank", shares)
+	else:
+		bank_received.emit(int(shares[0]) if shares.size() > 0 else 0)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_bank(shares: Array) -> void:
+	var i: int = my_share_index()
+	bank_received.emit(int(shares[i]) if i < shares.size() else 0)
+
+## Host -> everyone: floor 10 fell, so prestige is open for the whole party.
+func push_prestige() -> void:
+	if peers.size() > 1:
+		rpc("recv_prestige")
+
+@rpc("authority", "call_remote", "reliable")
+func recv_prestige() -> void:
+	GameState.prestige_unlocked = true
+	GameState.save_game()

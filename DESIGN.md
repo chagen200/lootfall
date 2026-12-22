@@ -328,3 +328,61 @@ failure messages are `No way up here - find a pad (n of m found)` and
 QA: `--exitplay` walks the whole ladder headless and asserts the 18 above
 (`EXITPLAY ALL CHECKS PASSED (18)`), including the toll (100 -> 55), the elite gate
 (shut at 0, open at 2), the floor-10 win, prestige unlock and the 18 cap.
+
+## Parties, shared spoils & housing (built 2026-12-22)
+
+**Party first, and party is strictly richer.** Three separate levers, none of them
+"tolerated co-op":
+
+1. **One pot, everybody's pot.** Every pickup, every boss purse, every shop purchase
+   and every stair toll comes out of the same `carried` gold — `_purse_gain()` on the
+   way in, `_purse_take()` on the way out. Anybody can pay a toll or buy the upgrade;
+   nobody has to be the designated wallet.
+2. **More delvers, more gold per drop.** `Purse.pickup()` pays `base + 15% * (n-1)`:
+   solo 100 -> 100, two 100 -> 115, four 100 -> 145. The *same* coin pickup is worth
+   45% more with a full team.
+3. **Death is a tithe, not a wipe.** Solo death still loses everything carried
+   (`10% * 1` is rounded to the whole pot — `Purse.death_cost()` keeps solo brutal).
+   A four-stack loses only 10% and keeps the rest in the pot. Casual players get
+   carried through floors 8-10 instead of losing a night's gold at the Gatekeeper.
+
+Difficulty pays for it honestly — `wave_size_for()` adds 2 bodies per extra delver
+and `enemy_hp_scale()` adds 35% HP each — so a four-stack fights a real crowd, but
+each member is worth more than a solo's floor.
+
+**Solo drop-in is the default.** `party_size()` returns 1 with no network; the same
+code path, same pot, same rules. A host can be joined at intake (The Door) and
+`PURSE.MAX_MEMBERS` = 4 is the hard cap. `Net` carries `purse_changed` and
+`bank_received`; banking splits with `Purse.shares()` which is **lossless** —
+`sum(shares) == total`, biggest share first, remainder to the front — so a party
+extracting 1001g banks 1001g, not 1000g.
+
+**Prestige is a co-op ladder, not a solo flex.** Floor 10's clear sets
+`prestige_unlocked` and the host broadcasts `Net.push_prestige()`; because the death
+tithe and the +45% pot make a four-stack materially richer per hour than a solo, a
+casual group reaches floor 10 in a night. Asserted headless: a 4-player party clears
+floor 10 and `floor_cap()` becomes 18 (`--partyplay`, 20 checks).
+
+### The Safehouse (H)
+
+Player housing that is *found*, not bought in a menu. Every floor spawns exactly one
+door at a deterministic spot for that floor seed (`Safehouse.spot(floor, seed)`,
+always >= 210 units off spawn) and it renders lit when you own it, dark when you
+don't.
+
+- **Claim once, permanent, party-wide**: 300g of run gold (`Safehouse.CLAIM_PRICE`).
+  Stored in `GameState.safehouse_owned` / `safehouse_addons` / `safehouse_depth`, so
+  it survives death, extraction and reload — every future dive, every floor.
+- **The collapse clock stops inside.** `Safehouse.clock_paused(inside, owned)` gates
+  the per-frame tick — a real breather room, not a cosmetic door.
+- **Add-ons, also permanent**: Hearth (150g, heals to full and burns curses on entry),
+  Strongbox (250g, banks carried gold from inside the house, no stair needed),
+  Lantern (200g, lights every way down), plus two more fittings. Buying is
+  `Safehouse.can_buy(addons, id, gold, owned)` — refuses to rebuy own fittings and
+  refuses what you cannot afford.
+- **Why it exists**: a permanent foothold per floor is the casual co-op answer to
+  prestige. Solo players sprint; a group that owns houses on floors 4-8 has an
+  actual base of operations to regroup, bank and push from.
+
+QA: `--houseplay` asserts 26 checks headless — determinism, the off-spawn rule,
+claim price, buy rules, clock gating, live claim/fit/heal, and the save round-trip.

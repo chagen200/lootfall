@@ -369,3 +369,7 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
 func _draw() -> void:
     Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase)
 
+
+## Full heal: used by the safehouse hearth and party revives.
+func heal_full() -> void:
+    health = max_health
