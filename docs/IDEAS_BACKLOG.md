@@ -14,3 +14,10 @@
 ## Networking / modes (build-order gated, see DESIGN.md §11)
 - 4-player co-op over Tailscale (first networked milestone) → DM crawl → Team DM → matchmaking.
 - Host-authoritative ENet recommended (DESIGN.md item 4).
+
+## Parked 2026-12-21 (session 2)
+- **Customization depth:** cosmetic sliders per race (palettes, accessories, scars); face/body sculpting only if the slice proves fun.
+- **More races/classes** past the launch roster; race-specific questlines.
+- **Ability trees:** per-class skill trees layered on top of ranked abilities — cap complexity for non-RPG players.
+- **Loot rarity/mod system:** affixes, uniques, silly legendary abilities (LootForge-style).
+- **In-floor merchant variety:** gamble merchant, black market, repair stations.

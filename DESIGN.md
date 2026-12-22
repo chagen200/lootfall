@@ -18,6 +18,7 @@
 - **Meta-progression.** You start each descent a little tougher than the last, so Floor 10 becomes reachable through play, not luck.
 - **The exit is earned.** Reaching the stairs isn't enough — a floor's descent stays **locked until you defeat the floor boss (the gatekeeper)** OR satisfy a **special condition** that pops an alternate way down (secret exit, quest chain, no-hit boss, speedrun gate). No boss kill, no stairs — unless you find the back door.
 - **Extraction is a choice.** At a floor boundary you **bank your loot and bail** — spoils go to your permanent stash and strengthen future crawls, but you don't win — or you **descend**, risking it all toward Floor 10. *Keep-or-push is the tension spine.* Solo it's pure risk/reward; in multiplayer it's the drama of who extracts and who gambles.
+- **Keepability rule (Chase, 2026-12-21):** loot **and gold** you carry are permanent **only once you extract**. Bank them and they're yours forever; die or time-out while still carrying them and they're gone (meta-progression survives — the backpack doesn't). This is what makes "keep stuff between runs" a *choice*, not a freebie.
 - **Modes (Chase's pivot, 2026-12-21):** 4-player co-op crawl, large-lobby **Deathmatch** crawl, or **Team DM** crawl. **Floor 10 crowns exactly one winner or one winning team.** (See §11.)
 
 ## Intake — where race & class are chosen (Chase's call-out)
@@ -57,10 +58,15 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - A **power budget** grows ~8–10% per completed-floor milestone. Fresh player: realistic ceiling ~Floor 3–4. ~10–15 descents in: Floor 10 is in reach. Cap the ceiling so it stays a fight.
 - Guiding rule: difficulty rides **new content**, not just bigger numbers.
 
+**Economy & shops (Chase, 2026-12-21).** Gold is one currency with two storefronts:
+- **In-floor merchants** — spend mid-run on gear, heals, repairs, a carry upgrade. Roguelite staple; the tension is *spend it now to survive* vs *carry it out to keep it*.
+- **Lobby (between descents)** — permanent upgrades and unlocking new gear into the loot pool; Achievement Points buy races/classes/kits.
+- Same gold, two purposes: the in-floor shop buys *this run*, the lobby buys *every future run*.
+
 ## 6. Content pillars (the "tons of")
-- **Races:** start 4–6, unlock to ~12. Each = a passive + a starting ability.
+- **Races (Chase, 2026-12-21):** start **6**, unlock to ~12. Weird and personality-forward — **Undead, Vampire, Cat-folk** set the vibe, not elf/dwarf/orc. Each = a passive + a starting ability, and race traits **change how systems behave**, not just numbers (Undead ignore bleed/poison but burn vs holy; Vampire lifesteals on kills yet takes damage in sanctified light; Cat-folk gets a one-per-run revive — nine lives — but is fragile). **Customization "like no other":** cosmetic sliders (skin, palette, accessories) over mechanically-distinct races — the difference you *feel* is how it plays.
 - **Classes:** start 3–4, unlock to ~10. Distinct verbs, not stat skins.
-- **Spells / Abilities:** actives + passives; **ranked abilities that level through use** (Chase's stated HHFWM inspiration — abilities evolve by doing, not by spending).
+- **Spells / Abilities:** on **two axes — race signature + class signature** (Chase, 2026-12-21). Every ability is **ranked and levels through USE** (HHFWM inspiration): it evolves by doing, gains better passives/stats each rank (**1→5**), and the growth is legible — you *see* it get stronger. Data-driven (usage XP → tier upgrades), never a spreadsheet.
 - **Quests:** per-floor objectives that also feed the timer and achievements.
 - **Achievements:** outlandish, named, collectible. Some grant currency/meta, some are pure bragging. First ~40 written in plain English before a line of code.
 
@@ -93,6 +99,8 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 - [x] Difficulty gradient locked (easy trash; elites/bosses/players are the only threats) + **The Pact** (temp co-op for bosses = bonus XP/loot) (2026-12-21)
 - [ ] First-floor vertical slice playable
 - [x] Floor count pinned at **10**; 18 demoted to post-launch **prestige floors** (not a DCC copy) (2026-12-21)
+- [x] Races locked: weird roster (Undead/Vampire/Cat-folk…), race+class signature abilities that rank up by use, cosmetic-slider customization (2026-12-21)
+- [x] Economy: gold + two shops (in-floor merchants / lobby); keepable loot+gold gated by extraction (2026-12-21)
 - [ ] ~40 achievements written
 
 ## 11. Multiplayer & the extraction loop (Chase's pivot — 2026-12-21)
