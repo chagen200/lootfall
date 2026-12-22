@@ -11,6 +11,7 @@ const VaultData := preload("res://scripts/Vault.gd")
 signal started(race_id: String, class_id: String)
 
 const Defs := preload("res://scripts/Defs.gd")
+const Chrome := preload("res://scripts/Chrome.gd")
 
 const ROW_H := 46.0
 const ROW_GAP := 8.0
@@ -61,6 +62,8 @@ func _ready() -> void:
     title.add_theme_font_size_override("font_size", 52)
     title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
     root.add_child(title)
+    Chrome.rule(root, Vector2(COL_L + 2, 119), 430.0, Color(0.95, 0.83, 0.35, 0.5), 3.0)
+    Chrome.glyph(root, "blade", Vector2(505, 88), Color(0.95, 0.83, 0.35, 0.85), 1.5)
 
     var sub := Label.new()
     sub.position = Vector2(COL_L + 4, 126)
@@ -77,8 +80,8 @@ func _ready() -> void:
     _meta.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
     root.add_child(_meta)
 
-    _header(root, "RACE", COL_L)
-    _header(root, "CLASS", COL_R)
+    _header(root, "RACE", COL_L, "blade")
+    _header(root, "CLASS", COL_R, "diamond")
 
     for i in _races.size():
         _race_btns.append(_row(root, i, COL_L, true, i))
@@ -102,6 +105,7 @@ func _ready() -> void:
     quick.size = Vector2(280, 56)
     quick.add_theme_font_size_override("font_size", 24)
     quick.focus_mode = Control.FOCUS_NONE
+    Chrome.btn(quick, Color(0.13, 0.1, 0.04), Color(0.85, 0.68, 0.25))
     quick.pressed.connect(_quick_start)
     root.add_child(quick)
 
@@ -119,27 +123,31 @@ func _ready() -> void:
     go.size = Vector2(380, 54)
     go.add_theme_font_size_override("font_size", 22)
     go.focus_mode = Control.FOCUS_NONE
+    Chrome.btn(go, Color(0.05, 0.1, 0.08), Color(0.35, 0.75, 0.5))
     go.pressed.connect(_start)
     root.add_child(go)
 
     var hint := Label.new()
-    hint.position = Vector2(COL_L, 668)
-    hint.size = Vector2(640, 40)
+    hint.position = Vector2(COL_L, 682)
+    hint.size = Vector2(640, 24)
     hint.text = "W/S select   A/D column   ENTER descend   H host   B shop   Q bounties   V vault   C look"
-    hint.add_theme_font_size_override("font_size", 17)
+    hint.add_theme_font_size_override("font_size", 14)
     hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
     root.add_child(hint)
 
     _refresh()
 
-func _header(root: Control, text: String, x: float) -> void:
+func _header(root: Control, text: String, x: float, kind: String = "") -> void:
     var h := Label.new()
-    h.position = Vector2(x, 172)
+    h.position = Vector2(x + (30.0 if kind != "" else 0.0), 172)
     h.size = Vector2(COL_W, 28)
     h.text = text
     h.add_theme_font_size_override("font_size", 20)
     h.add_theme_color_override("font_color", Color(0.72, 0.68, 0.55))
     root.add_child(h)
+    if kind != "":
+        Chrome.glyph(root, kind, Vector2(x + 12, 186), Color(0.72, 0.68, 0.55), 1.0)
+    Chrome.rule(root, Vector2(x, 202), COL_W)
 
 func _row(root: Control, i: int, x: float, is_race: bool, idx: int) -> Button:
     var b := Button.new()
@@ -149,6 +157,7 @@ func _row(root: Control, i: int, x: float, is_race: bool, idx: int) -> Button:
     b.focus_mode = Control.FOCUS_NONE
     b.add_theme_font_size_override("font_size", 22)
     b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+    Chrome.btn(b)
     if is_race:
         b.pressed.connect(_pick_race.bind(idx))
         b.mouse_entered.connect(_hover_race.bind(idx))
@@ -208,6 +217,12 @@ func _vault_rank_total() -> int:
 
 func _style(b: Button, name: String, tag: String, sel: bool) -> void:
     b.text = ("\u25B6 " if sel else "   ") + name + "   [" + tag + "]"
+    b.add_theme_stylebox_override("normal", Chrome.panel(
+        Color(0.11, 0.095, 0.05) if sel else Color(0.07, 0.075, 0.09),
+        Color(0.85, 0.68, 0.25) if sel else Color(0.17, 0.2, 0.23)))
+    b.add_theme_stylebox_override("hover", Chrome.panel(
+        Color(0.12, 0.1, 0.05) if sel else Color(0.09, 0.1, 0.12),
+        Color(0.95, 0.78, 0.35) if sel else Color(0.3, 0.35, 0.38)))
     if sel:
         b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.4))
         b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.55))
@@ -321,6 +336,7 @@ func _coop_strip(root: Control) -> void:
     _host_btn.size = Vector2(170, 32)
     _host_btn.text = "HOST A PARTY"
     _host_btn.focus_mode = Control.FOCUS_NONE
+    Chrome.btn(_host_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
     _host_btn.add_theme_font_size_override("font_size", 16)
     _host_btn.pressed.connect(_toggle_host)
     root.add_child(_host_btn)
@@ -330,6 +346,7 @@ func _coop_strip(root: Control) -> void:
     _ip_edit.size = Vector2(180, 32)
     _ip_edit.placeholder_text = "host ip"
     _ip_edit.add_theme_font_size_override("font_size", 16)
+    Chrome.line(_ip_edit)
     root.add_child(_ip_edit)
 
     _join_btn = Button.new()
@@ -337,6 +354,7 @@ func _coop_strip(root: Control) -> void:
     _join_btn.size = Vector2(100, 32)
     _join_btn.text = "JOIN"
     _join_btn.focus_mode = Control.FOCUS_NONE
+    Chrome.btn(_join_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
     _join_btn.add_theme_font_size_override("font_size", 16)
     _join_btn.pressed.connect(_toggle_join)
     root.add_child(_join_btn)
@@ -346,14 +364,15 @@ func _coop_strip(root: Control) -> void:
     _drop_btn.size = Vector2(380, 40)
     _drop_btn.focus_mode = Control.FOCUS_NONE
     _drop_btn.add_theme_font_size_override("font_size", 17)
+    Chrome.btn(_drop_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
     _drop_btn.pressed.connect(_cycle_drop)
     root.add_child(_drop_btn)
 
     _coop = Label.new()
-    _coop.position = Vector2(700, 94)
-    _coop.size = Vector2(470, 46)
+    _coop.position = Vector2(110, 645)
+    _coop.size = Vector2(668, 40)
     _coop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _coop.add_theme_font_size_override("font_size", 14)
+    _coop.add_theme_font_size_override("font_size", 12)
     _coop.add_theme_color_override("font_color", Color(0.5, 0.62, 0.6))
     root.add_child(_coop)
     _refresh_coop()

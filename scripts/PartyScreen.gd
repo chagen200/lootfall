@@ -5,6 +5,7 @@ extends CanvasLayer
 ## the wire owns the truth, this only draws it.
 
 const Looks := preload("res://scripts/Looks.gd")
+const Chrome := preload("res://scripts/Chrome.gd")
 
 signal closed
 
@@ -50,6 +51,8 @@ func _build() -> void:
 	var title := _label(Vector2(24, 14), Vector2(400, 34), 28, Color(0.62, 0.95, 0.9))
 	title.text = "THE MUSTER"
 	panel.add_child(title)
+	Chrome.glyph(panel, "chevron", Vector2(238, 30), Color(0.62, 0.95, 0.9, 0.85), 1.1)
+	Chrome.rule(panel, Vector2(24, 47), 632.0, Color(0.26, 0.4, 0.42), 2.0)
 
 	_head = _label(Vector2(24, 50), Vector2(620, 24), 15, Color(0.66, 0.72, 0.75))
 	panel.add_child(_head)

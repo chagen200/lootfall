@@ -38,7 +38,7 @@ SHOT_ARGS = {
     "14_shop": "--pick=human,wretch --floor=1 --shop",
     "15_bounties": "--pick=human,wretch --bounties",
     "16_vault": "--pick=human,wretch --vault",
-    "17_muster": "--muster",
+    "17_muster": "--pick=human,wretch --muster",
     "18_ticker": "--pick=human,warden --ticker",
     "19_party": "--pick=human,wretch --floor=2 --party-demo",
     "20_death": "--pick=human,wretch --floor=4 --autopsy=death",

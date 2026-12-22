@@ -6,6 +6,7 @@ extends CanvasLayer
 ## scene decides whether that becomes run gear or banked gear.
 
 const Items := preload("res://scripts/Items.gd")
+const Chrome := preload("res://scripts/Chrome.gd")
 
 signal bought(item_id: String, cost: int)
 signal closed
@@ -23,6 +24,7 @@ var _msg_t := 0.0
 var _root: Control
 var _purse_lbl: Label
 var _rows: Array[Label] = []
+var _rowbgs: Array[ColorRect] = []
 var _detail: Label
 var _hint: Label
 
@@ -58,9 +60,11 @@ func _build() -> void:
 	_root.add_child(panel)
 
 	var title := "BLACK MARKET" if mode == "run" else "QUARTERMASTER"
-	var head := _mk(Vector2(26, 18), Vector2(700, 40), 30, Color(0.95, 0.85, 0.45))
+	var head := _mk(Vector2(56, 18), Vector2(660, 40), 30, Color(0.95, 0.85, 0.45))
 	head.text = "%s  -  Floor %d" % [title, floor_no]
 	panel.add_child(head)
+	Chrome.glyph(panel, "coin", Vector2(30, 38), Color(0.95, 0.85, 0.45, 0.9), 1.2)
+	Chrome.rule(panel, Vector2(26, 92), 1060.0, Color(0.35, 0.27, 0.12, 1.0), 2.0)
 
 	_purse_lbl = _mk(Vector2(720, 24), Vector2(366, 32), 22, Color(0.6, 0.85, 0.6))
 	_purse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -72,6 +76,12 @@ func _build() -> void:
 	panel.add_child(sub)
 
 	for i in 6:
+		var rb := ColorRect.new()
+		rb.position = Vector2(20, 104 + i * 62)
+		rb.size = Vector2(1072, 58)
+		rb.color = Color(0.075, 0.075, 0.095, 1.0)
+		panel.add_child(rb)
+		_rowbgs.append(rb)
 		var l := _mk(Vector2(26, 108 + i * 62), Vector2(1060, 56), 20, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
@@ -153,6 +163,14 @@ func _refresh() -> void:
 	_purse_lbl.text = "%s: %dg" % ["CARRIED" if mode == "run" else "BANKED", purse]
 	for i in _rows.size():
 		var l := _rows[i]
+		if i < _rowbgs.size():
+			var rb: ColorRect = _rowbgs[i]
+			if i >= _offers.size():
+				rb.color = Color(0, 0, 0, 0)
+			elif i == _sel:
+				rb.color = Color(0.14, 0.115, 0.05, 1.0)
+			else:
+				rb.color = Color(0.075, 0.075, 0.095, 1.0)
 		if i >= _offers.size():
 			l.text = ""
 			continue
