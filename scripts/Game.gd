@@ -49,6 +49,8 @@ var carried := 0
 var parcels := 0            # sealed parcels carried for a courier contract
 var _objectives_floor := -1 # floor whose objectives are already scattered
 var run_gear := {}          # slot -> id, scoped to THIS run (dies with the run)
+var run_pack := {}          # consumable id -> count, dies with the run
+var run_boxes := 0          # unopened Gatekeeper's boxes riding in the pack
 var run_owned: Array = []   # ids paid for during THIS run (extraction makes them permanent)
 var race_id := "human"
 var class_id := "wretch"
@@ -732,6 +734,8 @@ func _build_scene() -> void:
         player.health = player.max_health
     player.snapshot_base()                       # base BEFORE gear, so rank-ups never compound
     run_gear = GameState.equipped.duplicate()
+    run_pack = {}
+    run_boxes = 0
     run_owned = GameState.owned.duplicate()
     player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
     player.died.connect(_on_player_died)
@@ -774,6 +778,8 @@ func _build_scene() -> void:
         Net.welcomed.connect(_on_net_welcomed)
         Net.peer_left.connect(_on_net_peer_left)
         Net.boss_down.connect(_on_party_boss_down)
+    if Net.box_granted.is_connected(_on_box_granted) == false:
+        Net.box_granted.connect(_on_box_granted)
         Net.pvp_hit_received.connect(_on_pvp_hit)
         Net.spoils_received.connect(_on_spoils)
         Net.teams_changed.connect(_on_teams_changed)
@@ -1518,8 +1524,10 @@ func _house_station_used(station_id: String) -> void:
         "forge":
             _open_forge()
         "strongbox":
-            if is_instance_valid(hud):
-                hud.show_message("the strongbox holds %dg - nothing to spend here yet" % int(GameState.gold), 2.5)
+            if run_boxes > 0:
+                _open_box()
+            elif is_instance_valid(hud):
+                hud.show_message("the strongbox is empty - crack a Gatekeeper's box here (%dg banked)" % int(GameState.gold), 2.5)
         "hearth":
             player.rest_tick(SAFEHOUSE.REST_HP * 3.0)
             if is_instance_valid(hud):
@@ -1624,6 +1632,8 @@ func _process(delta: float) -> void:
         if is_instance_valid(hud):
             hud.show_message("the collapse is coming - anything still down here rides the bell", 4.0)
     reveal_mult = _reveal_scale()
+    if is_instance_valid(player) and player.reveal_time > 0.0:
+        reveal_mult *= 1.6          # a Reveal Scroll burns: the dark gives way further out
     if is_instance_valid(_tutorial) and is_instance_valid(player) and not _tutorial.move_done:
         if player.global_position.length() > 56.0:
             _tutorial.step("move")
@@ -2080,6 +2090,7 @@ func _on_boss_died(b: Node) -> void:
         Juice.burst(self, bpos, Color(1.0, 0.55, 0.3), 22, 150.0, 0.6)
         Juice.shake_for(0.85)
     _drop_loot(bpos, _loot_value(true))
+    _drop_box(bpos)
     _bounty_book("elite", 1)
     if is_instance_valid(hud):
         hud.boss = null
@@ -2094,6 +2105,18 @@ func _on_boss_died(b: Node) -> void:
         var party_xp := BOSS_XP
         var party_gold := int(round(float(_loot_value(true)) * 0.35))
         Net.announce_boss_down(int(fm.floor_num), party_xp, party_gold)
+        ## The box is split with the truce: every crawler sworn to the killer on this
+        ## floor gets one of their own, so a pact pays in goods as well as exits.
+        var fnum := int(fm.floor_num)
+        var sworn: Array = [Net.my_id()]
+        for p in Net.pacts:
+            var m: Array = p.get("members", [])
+            if m.has(Net.my_id()):
+                for o in m:
+                    if int(o) != Net.my_id():
+                        sworn.append(int(o))
+        if sworn.size() > 1:
+            Net.share_boss_box(sworn, fnum)
         ## The truce was only ever a pause between rivals. When the Gatekeeper falls it
         ## shatters for the whole floor - and the floor keeps its promise: every sworn
         ## crawler's toll/elite locks stay waived, so there are enough exits for all.
@@ -2166,6 +2189,11 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_options()              # options work even while the world is paused
         get_viewport().set_input_as_handled()
         return
+    if k >= KEY_1 and k <= KEY_4:
+        if not _dead:
+            _use_pack_slot(k - KEY_1)
+            get_viewport().set_input_as_handled()
+            return
     if k != KEY_R and Pad.menu_open(get_tree()):
         return                       # world verbs sleep while any sheet is up
     if k == KEY_R and _dead:
@@ -2863,6 +2891,120 @@ func _on_loot_collected(v: int) -> void:
     if is_instance_valid(hud):
         hud.carried = carried
 
+## ---- the pack: consumables and the Gatekeeper's box -------------------------
+##
+## The box is the floor's real payday. Gear comes out already fitted (a gear roll
+## needs a free hand, so a full suit turns the roll into goods instead of nothing),
+## and every consumable that leaves the box dies with the crawler who carries it -
+## which is what makes the strongbox worth walking back for.
+
+func _drop_box(pos: Vector2) -> void:
+    var p = PICKUP_SCRIPT.new()
+    p.kind = "box"
+    p.label = "GATEKEEPER'S BOX"
+    p.magnet_range = 40.0          # it is heavy: you walk to it, it does not drift to you
+    add_child(p)
+    p.global_position = pos + Vector2(randf_range(-12.0, 12.0), randf_range(-12.0, 12.0))
+    p.taken.connect(_on_box_taken)
+    if Juice != null:
+        Juice.ring(self, p.global_position, Color(1.0, 0.82, 0.36), 60.0, 0.45, 2.5)
+
+func _on_box_taken(_kind: String, _label: String) -> void:
+    var fnum := 1
+    if is_instance_valid(fm):
+        fnum = int(fm.floor_num)
+    grant_box(fnum)
+
+func _on_box_granted(fnum: int) -> void:
+    grant_box(fnum)
+
+func grant_box(fnum: int) -> void:
+    run_boxes += 1
+    _sync_pack()
+    if is_instance_valid(hud):
+        hud.show_message("GATEKEEPER'S BOX (%d in pack) - crack it at a strongbox" % run_boxes, 3.5)
+
+## Cracking a box in the safehouse, where gear still counts.
+func _open_box() -> void:
+    if run_boxes <= 0:
+        return
+    run_boxes -= 1
+    var fnum := 1
+    if is_instance_valid(fm):
+        fnum = int(fm.floor_num)
+    var roll: Dictionary = Items.roll_box(fnum, randi())
+    if String(roll.get("kind", "")) == "gear":
+        var it: Dictionary = Items.get_item(String(roll["id"]))
+        var slot := String(it.get("slot", ""))
+        if slot == "" or run_gear.has(slot):
+            var pool: Array = Items.consumable_ids()
+            roll = {"kind": "consumable", "id": String(pool[randi() % pool.size()]), "floor": fnum}
+    if String(roll.get("kind", "")) == "gear":
+        var gid := String(roll["id"])
+        var git: Dictionary = Items.get_item(gid)
+        var gslot := String(git.get("slot", ""))
+        run_gear[gslot] = gid
+        if is_instance_valid(player) and player.has_method("set_gear"):
+            player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
+        if is_instance_valid(hud):
+            hud.show_message("BOX: %s fitted to your %s" % [String(git.get("name", gid)), gslot], 3.2)
+        Achievements.note("boxes", 1)
+    else:
+        var cid := String(roll["id"])
+        run_pack[cid] = int(run_pack.get(cid, 0)) + 1
+        if is_instance_valid(hud):
+            hud.show_message("BOX: %s" % Items.consumable_name(cid), 3.0)
+    _sync_pack()
+    if Juice != null and is_instance_valid(player):
+        Juice.ring(self, player.global_position, Color(1.0, 0.82, 0.36), 90.0, 0.5, 3.0)
+        Juice.burst(self, player.global_position, Color(1.0, 0.9, 0.6), 12, 90.0, 0.45)
+
+func _sync_pack() -> void:
+    if is_instance_valid(hud):
+        hud.pack = run_pack.duplicate()
+        hud.boxes = run_boxes
+
+## Slots are alphabetical so 1-4 never shuffle under a crawler's fingers mid-fight.
+func _pack_order() -> Array:
+    var out: Array = run_pack.keys()
+    out.sort()
+    return out
+
+func _use_pack_slot(i: int) -> void:
+    var order := _pack_order()
+    if i < 0 or i >= order.size():
+        if is_instance_valid(hud) and not order.is_empty():
+            hud.show_message("nothing in slot %d" % (i + 1), 1.2)
+        return
+    var id := String(order[i])
+    var c: Dictionary = Items.consumable(id)
+    if c.is_empty() or not is_instance_valid(player):
+        return
+    var effect := String(c.get("effect", ""))
+    match effect:
+        "heal":
+            if player.health >= player.max_health:
+                if is_instance_valid(hud):
+                    hud.show_message("already whole - save it", 1.4)
+                return
+            player.heal(int(c.get("amount", 30)))
+        "speed":
+            player.add_buff(0.0, float(c.get("amount", 0.28)), float(c.get("seconds", 14.0)))
+        "reveal":
+            player.reveal_time = max(player.reveal_time, float(c.get("seconds", 18.0)))
+        "ward":
+            player.ward_time = max(player.ward_time, float(c.get("seconds", 9.0)))
+        _:
+            return
+    run_pack[id] = int(run_pack.get(id, 1)) - 1
+    if int(run_pack[id]) <= 0:
+        run_pack.erase(id)
+    _sync_pack()
+    if Juice != null:
+        Juice.ring(self, player.global_position, Color(c.get("color", Color.WHITE)), 70.0, 0.4, 2.5)
+    if is_instance_valid(hud):
+        hud.show_message("%s used" % String(c.get("name", id)), 1.6)
+
 ## Sweep every loose pouch into carried (collect() is idempotent per pouch).
 func _collect_all_loot() -> void:
     for l in get_tree().get_nodes_in_group("loot"):
@@ -2911,6 +3053,8 @@ func _try_extract() -> bool:
     _purse_show()                     # pot is empty for everyone once you bank out
     GameState.commit_run(run_gear, run_owned)   # run gear becomes banked gear
     run_gear = {}
+    run_pack = {}
+    run_boxes = 0
     run_owned = []
     ## Survivor hook: walk out at or under the gate and the crowd that fought
     ## beside you gets to live too. Surviving fill bots join the veteran roster
@@ -4454,8 +4598,69 @@ func _selftest() -> void:
     GameState.save_game()
     _pact_test()
     _crew_test()
+    _pack_test()
     _selftest_complete = true
     print("=== selftest done ===")
+
+## The pack and the Gatekeeper's box: consumables that name what they do, a box
+## roll that is pure per seed, tiers that track the floor, and slots that hold still.
+func _pack_test() -> void:
+    var cids: Array = Items.consumable_ids()
+    _check("the pack holds consumables (%d kinds)" % cids.size(), cids.size() >= 5)
+    var every_ok := true
+    for cid in cids:
+        var c: Dictionary = Items.consumable(String(cid))
+        if String(c.get("effect", "")) == "" or int(c.get("price", 0)) <= 0 or String(c.get("name", "")) == "":
+            every_ok = false
+    _check("every consumable names an effect, a price and a name", every_ok)
+    var b1: Dictionary = Items.roll_box(3, 4242)
+    var b2: Dictionary = Items.roll_box(3, 4242)
+    _check("a box roll is pure for the same seed",
+        String(b1.get("kind", "")) == String(b2.get("kind", "")) and String(b1.get("id", "")) == String(b2.get("id", "")))
+    var saw_goods := false
+    var saw_gear := false
+    var tiers_ok := true
+    var slots_ok := true
+    for i in 300:
+        var r: Dictionary = Items.roll_box(9, i * 13 + 5)
+        var kind := String(r.get("kind", ""))
+        if kind == "consumable":
+            saw_goods = true
+        elif kind == "gear":
+            saw_gear = true
+            var it: Dictionary = Items.get_item(String(r.get("id", "")))
+            if it.is_empty() or int(it.get("tier", 1)) != 3:
+                tiers_ok = false          # deep boxes only pay the top band
+            if String(it.get("slot", "")) == "":
+                slots_ok = false
+        else:
+            tiers_ok = false
+    _check("boxes hold both goods and gear", saw_goods and saw_gear)
+    _check("deep boxes only hold top-band metal", tiers_ok)
+    _check("gear out of a box names its slot", slots_ok)
+    var shallow: Dictionary = Items.roll_box(1, 99)
+    var shallow_tier := -1
+    if String(shallow.get("kind", "")) == "gear":
+        shallow_tier = int(Items.get_item(String(shallow.get("id", ""))).get("tier", 1))
+    _check("a first-floor box never out-punches its floor", shallow_tier <= 2)
+    run_pack = {"ward_scroll": 1, "heal_potion": 2}
+    var order: Array = _pack_order()
+    _check("pack slots hold still (alphabetical, not insertion order)",
+        String(order[0]) == "heal_potion" and String(order[1]) == "ward_scroll")
+    run_pack = {}
+    var probe = PLAYER_SCRIPT.new()          # never added to the tree: _ready does not run
+    var props: Array = []
+    for pr in probe.get_property_list():
+        props.append(String(pr.get("name", "")))
+    probe.free()
+    _check("a crawler can be warded and given further sight",
+        props.has("ward_time") and props.has("reveal_time"))
+    var hprobe = HUD_SCRIPT.new()
+    var hud_src: Array = []
+    for hp in hprobe.get_property_list():
+        hud_src.append(String(hp.get("name", "")))
+    hprobe.free()
+    _check("the HUD carries the pack line", hud_src.has("pack") and hud_src.has("boxes"))
 
 func _check(label: String, cond: bool) -> void:
     if cond:

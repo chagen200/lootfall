@@ -117,3 +117,60 @@ static func with_level(it: Dictionary, lv: int) -> Dictionary:
         for k in per.keys():
             per[k] = float(per[k]) * mult
     return out
+
+## ---- the pack: consumables you carry and lose -------------------------------
+##
+## Everything above is gear you fit or bank. A consumable is the one thing the
+## collapse takes outright: nothing here is fitted, nothing survives a death, so
+## the whole decision is "drink it now or gamble it to the door".
+const CONSUMABLES := {
+    "heal_potion": {"name": "Heal Potion", "effect": "heal", "amount": 30, "price": 25,
+        "color": Color(0.42, 0.92, 0.52), "blurb": "mend 30 HP"},
+    "greater_potion": {"name": "Greater Potion", "effect": "heal", "amount": 75, "price": 70,
+        "color": Color(0.30, 1.00, 0.45), "blurb": "mend 75 HP"},
+    "speed_draught": {"name": "Speed Draught", "effect": "speed", "amount": 0.28, "seconds": 14.0,
+        "price": 45, "color": Color(0.45, 0.86, 1.00), "blurb": "+28% speed for 14s"},
+    "reveal_scroll": {"name": "Reveal Scroll", "effect": "reveal", "amount": 1.6, "seconds": 18.0,
+        "price": 60, "color": Color(1.00, 0.90, 0.45), "blurb": "spot ways down 60% further for 18s"},
+    "ward_scroll": {"name": "Ward Scroll", "effect": "ward", "amount": 0.5, "seconds": 9.0,
+        "price": 65, "color": Color(0.72, 0.65, 1.00), "blurb": "halve damage taken for 9s"},
+}
+
+static func consumable(id: String) -> Dictionary:
+    return CONSUMABLES.get(id, {})
+
+static func consumable_ids() -> Array:
+    var out: Array = CONSUMABLES.keys()
+    out.sort()
+    return out
+
+static func consumable_price(id: String) -> int:
+    var c := consumable(id)
+    return int(c.get("price", 25))
+
+static func consumable_name(id: String) -> String:
+    var c := consumable(id)
+    return String(c.get("name", id))
+
+## A Gatekeeper's box, opened. Pure given the seed, so a selftest can prove the
+## distribution and the floor-tier rule without a live run. Gear comes out in the
+## tier band of the floor it was earned on; one box in ten beats the band.
+static func roll_box(floor_no: int, seed_v: int) -> Dictionary:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(seed_v)
+    var f := maxi(1, floor_no)
+    if rng.randf() < 0.62:
+        var pool := consumable_ids()
+        return {"kind": "consumable", "id": String(pool[rng.randi_range(0, pool.size() - 1)]), "floor": f}
+    var tier := clampi(1 + int(f / 4), 1, 3)
+    if rng.randf() < 0.10:
+        tier = clampi(tier + 1, 1, 3)          # a strongbox: one band above the floor
+    var slot := String(SLOTS[rng.randi_range(0, SLOTS.size() - 1)])
+    var pool2: Array = []
+    for id in ITEMS.keys():
+        var it: Dictionary = ITEMS[id]
+        if String(it.get("slot", "")) == slot and int(it.get("tier", 1)) == tier:
+            pool2.append(String(id))
+    if pool2.is_empty():
+        return {"kind": "consumable", "id": "heal_potion", "floor": f}
+    return {"kind": "gear", "id": String(pool2[rng.randi_range(0, pool2.size() - 1)]), "floor": f}

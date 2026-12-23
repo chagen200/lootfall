@@ -1,12 +1,16 @@
 extends CanvasLayer
 ## Readout: floor / clock / kills / currencies, an HP bar, and a center message.
 
+const Items := preload("res://scripts/Items.gd")
+
 var clock
 var floor_mgr
 var player
 var kills := 0
 var kills_goal := 10
 var carried := 0
+var pack := {}              # consumable id -> count, shown as slots 1-4
+var boxes := 0              # unopened Gatekeeper's boxes
 var boss = null
 var build := ""
 var ranks := ""
@@ -188,6 +192,27 @@ func hide_gate() -> void:
     if _gate != null:
         _gate.text = ""
 
+## Slots read [1] Heal Potion x2 | [2] Ward Scroll - the key is the number, so the
+## crawler reads the line and presses the digit without translating.
+func _pack_line() -> String:
+    var out := ""
+    if not pack.is_empty():
+        var ids: Array = pack.keys()
+        ids.sort()
+        for i in mini(ids.size(), 4):
+            var id := String(ids[i])
+            var n := int(pack[id])
+            if out != "":
+                out += "  "
+            out += "[%d] %s" % [i + 1, Items.consumable_name(id)]
+            if n > 1:
+                out += " x%d" % n
+    if boxes > 0:
+        if out != "":
+            out += "  "
+        out += "BOX x%d (strongbox)" % boxes
+    return out
+
 func show_message(text: String, seconds: float = 2.5) -> void:
     if _msg == null:
         return
@@ -238,6 +263,10 @@ func _process(delta: float) -> void:
         if contracts != "":
             _gold.text += "\n" + contracts
             _gold.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
+        var ps := _pack_line()
+        if ps != "":
+            _gold.text += "\n" + ps
+            _gold.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
 
     var live_boss: bool = is_instance_valid(boss) and boss.health > 0
     if _boss_bg:

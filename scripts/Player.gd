@@ -107,6 +107,8 @@ var race_cd_max := 1.0
 var buff_time := 0.0
 var _buff_dmg := 0.0
 var _buff_speed := 0.0
+var ward_time := 0.0            # a Ward Scroll: damage taken is halved while it burns
+var reveal_time := 0.0          # a Reveal Scroll: the dark gives way further out
 var _cast_latch := false
 var _race_latch := false
 
@@ -146,6 +148,10 @@ func _physics_process(delta: float) -> void:
             _buff_dmg = 0.0
             _buff_speed = 0.0
             _apply_ranks()
+    if ward_time > 0.0:
+        ward_time = max(0.0, ward_time - delta)
+    if reveal_time > 0.0:
+        reveal_time = max(0.0, reveal_time - delta)
 
     if use_mouse_aim and not is_bot and not Pad.touch_active:
         var to_mouse := get_global_mouse_position() - global_position
@@ -587,6 +593,8 @@ func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: 
         return false                  # the local guard, in case a table went stale
     var pboard: float = Rules.mult("damage_taken") if Rules != null else 1.0
     amount = maxi(1, int(round(float(amount) * dmg_taken_mult * pboard)))
+    if ward_time > 0.0:
+        amount = maxi(1, int(round(float(amount) * 0.5)))
     if GameState != null:
         amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
     health = max(0, health - amount)
@@ -619,6 +627,8 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
         return                # a doorway is a doorway: nothing reaches you here
     var board: float = Rules.mult("damage_taken") if Rules != null else 1.0
     amount = int(round(float(amount) * dmg_taken_mult * board))
+    if ward_time > 0.0:
+        amount = maxi(1, int(round(float(amount) * 0.5)))
     if GameState != null:
         amount = maxi(1, amount - int(round(GameState.vault_bonus("armor"))))
     health = max(0, health - amount)

@@ -26,6 +26,7 @@ signal pact_offer(from: int)             # a rival wants a truce with YOU
 signal pact_formed(a: int, b: int)       # the vow is sworn
 signal pact_broken(a: int, b: int, reason: String)
 signal pacts_changed()
+signal box_granted(fnum: int)   # the host split a Gatekeeper's box down to this crawler
 ## The host vetted a swing at this crawler and says it lands. Game applies it.
 signal pvp_hit_received(dmg: int, from_team: int, from_id: int, fx: float, fy: float)
 ## A rival we dropped: the host says what spills out of their pack.
@@ -295,6 +296,21 @@ func recv_boss_down(fnum: int, xp: int, gold: int) -> void:
 	if mode != "client":
 		return
 	boss_down.emit(fnum, xp, gold)
+
+## The Gatekeeper's box is split with the pact: every crawler sworn to the killer
+## on that floor gets one, so a truce pays out in goods as well as exits. Host-only;
+## each client filters for its own peer id, and the host grants its own locally.
+func share_boss_box(ids: Array, fnum: int) -> void:
+	if mode != "host":
+		return
+	rpc("recv_boss_box", ids, fnum)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_boss_box(ids: Array, fnum: int) -> void:
+	if mode != "client":
+		return
+	if ids.has(my_id()):
+		box_granted.emit(fnum)
 
 @rpc("any_peer", "call_remote", "reliable")
 func hit_enemy(net_id: int, dmg: int, fx: float, fy: float) -> void:

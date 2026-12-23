@@ -14,6 +14,7 @@ var pick_range := 24.0
 const TINT := {
 	"parcel": Color(0.55, 0.86, 1.0),
 	"cache": Color(0.66, 1.0, 0.62),
+	"box": Color(1.0, 0.80, 0.34),
 }
 
 var _t := 0.0
@@ -77,6 +78,17 @@ func _draw() -> void:
 		draw_rect(Rect2(-half + 1.0, -half + 1.0, half * 2.0 - 2.0, half * 2.0 - 2.0), c, true)
 		draw_line(Vector2(-half, 0.0), Vector2(half, 0.0), Color(0.1, 0.12, 0.16, 0.9), 1.8)
 		draw_line(Vector2(0.0, -half), Vector2(0.0, half), Color(0.1, 0.12, 0.16, 0.9), 1.8)
+	elif kind == "box":
+		# the Gatekeeper's box: an iron-banded chest with a lid seam and a keyhole
+		var w := 12.0
+		var h := 10.0
+		draw_rect(Rect2(-w, -h * 0.15, w * 2.0, h), Color(0.10, 0.08, 0.06, 0.95), true)
+		draw_rect(Rect2(-w + 1.2, -h * 0.15 + 1.2, w * 2.0 - 2.4, h - 2.4), c, true)
+		draw_rect(Rect2(-w, -h - 2.0, w * 2.0, 6.0), Color(0.14, 0.11, 0.08, 0.95), true)
+		draw_rect(Rect2(-w + 1.2, -h - 0.8, w * 2.0 - 2.4, 3.6), Color(c.r * 1.1, c.g * 1.1, c.b * 1.1, 1.0), true)
+		draw_line(Vector2(-w, -h * 0.15), Vector2(w, -h * 0.15), Color(0.08, 0.06, 0.05, 0.9), 1.6)
+		draw_rect(Rect2(-2.4, -1.0, 4.8, 4.4), Color(0.10, 0.08, 0.06, 0.95), true)
+		draw_circle(Vector2(0.0, 1.2), 1.5 + pulse * 0.6, Color(1.0, 0.95, 0.7, 0.85))
 	else:
 		# a shard cache: diamond with a bright core
 		var s := 9.0 + pulse * 1.4
