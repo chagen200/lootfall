@@ -302,6 +302,11 @@ func _buy(i: int) -> void:
 		_msg_t = 2.0
 		_refresh()
 		Sfx.play("buy", -4.0)
+		## The stash write belongs to the sale, not to whoever happens to be listening:
+		## a lobby stall with no listener used to take the gold and deliver nothing.
+		if mode == "lobby":
+			GameState.stash[id] = int(GameState.stash.get(id, 0)) + 1
+			GameState.save_game()
 		bought_consumable.emit(id, price)
 		return
 	var it := Items.get_item(id)

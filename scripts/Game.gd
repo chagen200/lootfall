@@ -156,6 +156,8 @@ func _ready() -> void:
                 _pick = "human,wretch"
         elif s == "--shopgate":
             _want_shopgate = true
+            if _pick == "":
+                _pick = "human,wretch"   # a gate that lands on the title screen is a gate that hangs
         elif s == "--stashgate":
             _want_stashgate = true
             if _pick == "":
@@ -1152,9 +1154,23 @@ func _shopgate() -> void:
         String(lobby._line(0)).contains("DRAUGHT") and String(lobby._line(0)).contains("g"))
     say.call("the lobby detail promises the stash, not the run",
         String(lobby._detail.text).contains("stash") and not String(lobby._detail.text).contains("dies with the run"))
+    var kept := GameState.stash.duplicate(true)
+    var bought_id := String(lobby.shelf[0])
+    var had := int(kept.get(bought_id, 0))
     lobby._buy(0)
     say.call("a lobby purchase moves gold out of the bank (%dg left)" % lobby.purse,
         lobby.purse == 300 - int(Items.consumable_price(String(lobby.shelf[0]), 4)))
+    ## The stall used to rely on a listener to bank the purchase; nothing about the
+    ## sale now depends on who is connected.
+    say.call("the sale itself banks the draught into the stash (%s)" % str(GameState.stash),
+        int(GameState.stash.get(bought_id, 0)) == had + 1)
+    GameState.save_game()
+    GameState.stash = {}
+    GameState.load_game()
+    say.call("the stash survives a save and reload (%d x %s)" % [int(GameState.stash.get(bought_id, 0)), bought_id],
+        int(GameState.stash.get(bought_id, 0)) == had + 1)
+    GameState.stash = kept                     # leave the player's town exactly as we found it
+    GameState.save_game()
     lobby.queue_free()
     var merged := merge_pack(starter_pack(), {"heal_potion": 2, "speed_draught": 1})
     say.call("a stashed draught stacks onto the starter vial (%d potions)" % int(merged.get("heal_potion", 0)),
