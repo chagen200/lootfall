@@ -603,3 +603,25 @@ outputs to disk, resumable via `batch_manifest.json`), `rd_specs_icons.json`,
 
 Shot args: `16_vault` is `--vault` only — adding `--pick=` starts a run, which closes the
 vault, and the card silently showed gameplay instead.
+
+## Shipping: browser build + Christmas playtest release (2026-12-23)
+
+`export_presets.cfg` (gitignored) now carries two more presets next to the Android pair:
+
+- **Web** — `--export-release "Web" build/web/index.html`, `variant/thread_support=false`
+  so GitHub Pages needs no COOP/COEP headers. Output: index.html/js/wasm/pck.
+  Public play URL: https://chagen200.github.io/lootfall-play/ (repo
+  `chagen200/lootfall-play`, Pages from main root). Verify live by loading it in a
+  browser and pressing Enter through title -> intake -> run.
+- **Windows Desktop** — `--export-release "Windows Desktop" build/win/LOOTFALL.exe`
+  (embedded pck, ~121 MB; the exported exe passes `--headless -- --selftest`).
+  Zipped as `build/LOOTFALL-windows-x64.zip`.
+
+Release: https://github.com/chagen200/lootfall/releases/tag/christmas-2026 (assets:
+Windows zip + the re-signed `lootfall.apk`). The trailer's header has a PLAY IN BROWSER
+button (template string in `scripts/dev/gallery_gen.py`).
+
+Android export now stops at "Could not find release keystore" AFTER writing the APK —
+sign it by hand as the skill describes (`zipalign -p -f 4` then `apksigner sign` with the
+debug keystore, then `apksigner verify`). Web and Android are solo+crew only (no ENet
+multiplayer); Windows hosts and joins.
