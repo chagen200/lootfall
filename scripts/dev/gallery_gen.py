@@ -20,6 +20,8 @@ OUT = ROOT / "gallery" / "index.html"
 
 # file stem -> (title, tag, blurb). Order here is display order.
 CARDS = [
+    ("30_doors", "The doors open", "systems",
+     "Every run starts above ground: the sword-and-coin mark breathing over a torchlit gate, code-drawn embers rising, one instruction. Press any key and the curtain drops to the muster."),
     ("01_human", "Floor 1, minute one", "systems",
      "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
     ("21_elites", "Elites inbound", "combat",
