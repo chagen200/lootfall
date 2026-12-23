@@ -317,9 +317,27 @@ Two rules keep it from becoming a scavenger hunt:
 
 1. **The banner tells you the score** — `FLOOR n - K ways down (M open)` on every
    floor, so you always know how many routes exist and how many you can take.
-2. **Last-quarter mercy** — on floor 4+ once 75% of the collapse clock is gone, every
-   hidden route marks itself (`the deck dims - every way down lights up`). Deep floors
-   are hard to read, never unfair.
+2. **Last-quarter warning** — on any floor, once 75% of the collapse clock is gone,
+   the HUD says `the collapse is coming - anything still down here rides the bell`.
+   The routes stay **dark**: there is no mercy reveal any more (Chase, 2026-12-23).
+   The bell takes whoever is still down there, so a lost crawler is evicted, not
+   stranded.
+
+**Finding the way down is the dungeon's main verb** (Chase, 2026-12-23). Every exit
+starts hidden on every floor, and the radius that reveals one is short: 420px on
+floors 1–2, 300 on 3–5, 210 on 6–8, 150 on 9+. `Exits.reveal_scale()` is what
+stretches that radius, and the sources are the whole point of the systems around it:
+
+| source | multiplier | why |
+|---|---|---|
+| house **Lantern** fitting | ×3.5 | 200g, permanent, party-wide — the upgrade that turns the deep floors back into a game |
+| **Grave Lantern** trinket | ×2.5 | a drop/black-market trinket for a crawler who has not built a house |
+| **Goblin** sense | ×1.8 | `Defs.SENSE` — a race whose nose is the closest thing to a map |
+| everything else | ×1.0 | plain eyes: you walk the deck and you find it or you don't |
+
+**Safehouse doors are hidden the same way** — `Safehouse.revealed` is false until the
+crawler comes within `DISCOVER` (240px) × their reveal scale (×1.4 for a house they
+own). An unfound door draws nothing at all: no beacon, no outline.
 
 **Getting out is the same deal as getting down**: you must physically stand on a pad
 you have found and satisfy its unlock. No free bail-outs from floor 8 — extraction
@@ -526,12 +544,19 @@ real capacity), `Teams.assign_party` puts everyone on one team, so nobody can hu
 anybody even before the truce flag. Mixed/teams/solo still open the full
 sixty-four-crawl PvPvE floor.
 
-**Breathing floors** - `FloorManager.arena_extent(floor)`: 1300 half-width on floor
-1, tightening 55px per floor to 800 by floor 10 (prestige holds at 800). Big and
-generous up top, claustrophobic with depth. FloorArt (tiles/rubble/blocks/wall band/
-vignette), `Exits.plan(..., scale)`, `Safehouse.spot(..., scale)`, the wave spawn
-ring (`ring_k`) and the radar rim all scale off that one number. The pure functions
-keep their historical defaults, so seeded layouts outside the game are byte-identical.
+**The default drop is FIRE TEAMS** (Chase, 2026-12-23: team attack off by default).
+`Net.drop_mode` ships as `teams`, so a fresh lobby never opens on a free-for-all and
+friendly fire can never be on inside a squad — `Teams.can_hurt` refuses same-team
+damage at the *model* level, not in a menu. `mixed` and `solo` remain one button away
+on the intake chip for a deliberate deathmatch.
+
+**Breathing floors** - `FloorManager.arena_extent(floor)`: 1900 half-width on floor
+1, tightening 75px per floor to 1150 by floor 11 (prestige holds at 1150). A floor
+is a place to search, not a room to cross (Chase, 2026-12-23: big floors). FloorArt
+(tiles/rubble/blocks/wall band/vignette), `Exits.plan(..., scale)`, `Safehouse.spot(...,
+scale)`, the wave spawn ring (`ring_k`) and the radar rim all scale off that one number.
+The pure functions keep their historical defaults, so seeded layouts outside the game
+are byte-identical.
 
 **Chrome** - `Chrome.gd` is the shared menu language: dark panels, thin bright
 borders, header rules, accent buttons/fields and flat code-drawn glyphs
