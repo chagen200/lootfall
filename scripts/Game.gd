@@ -609,7 +609,10 @@ func _show_intake() -> void:
         GameState.vault = {"vitality": 3, "edge": 2, "greed": 1}
         _intake._open_vault()
     if _shot_look:
-        GameState.look = {"body": 6, "cloak": 4, "accent": 4, "glow": 2}
+        # one earned colour per slot so the shot shows both halves of the row:
+        # the palette you own, and the pale locked teases past it
+        GameState.achievements = ["floor_10", "bosses_10", "no_blood", "race_acts_50"]
+        GameState.look = {"body": 5, "cloak": 4, "accent": 4, "glow": 2}
         _intake._open_look()
     if _shot_path != "":
         _capture_after(0.8)
@@ -1941,10 +1944,22 @@ func _on_ticker_closed() -> void:
 
 ## THE AUTOPSY. Reads the run's own accounting (snapshot diff of GameState.stats)
 ## so the sheet can never disagree with the Ticker.
-func _on_ach_unlocked(_id: String, ach_name: String, _ap: int) -> void:
+func _on_ach_unlocked(id: String, ach_name: String, _ap: int) -> void:
     _play("achieve", -4.0)
     if _run_achs.size() < 8:
         _run_achs.append(ach_name)
+    # an achievement that pays a colour has to SAY so - otherwise the reward is
+    # a silent edit to a sheet the crawler opens two runs later
+    var fresh: Array[String] = []
+    for slot in LooksData.LOCKS:
+        for i in LooksData.LOCKS[slot]:
+            if String(LooksData.LOCKS[slot][i]) != id:
+                continue
+            var pal: Array = LooksData.PALETTE.get(String(slot), [])
+            if int(i) < pal.size():
+                fresh.append("%s for %s" % [String(pal[int(i)][0]), String(LooksData.SLOT_NAMES.get(String(slot), slot)).to_upper()])
+    if not fresh.is_empty() and is_instance_valid(hud):
+        hud.show_message("%s - earned colour: %s  (C in the lobby)" % [ach_name, ", ".join(fresh)], 3.5)
 
 func _run_count(key: String) -> int:
     return int(GameState.stats.get(key, 0)) - int(_run_snap.get(key, 0))
@@ -3692,11 +3707,34 @@ func _selftest() -> void:
         if LooksData.count(String(ls)) != 8:
             look_ok = false
     _check("four cosmetic slots, eight colours each", look_ok and LooksData.SLOTS.size() == 4)
+    # nothing earned yet: the palette you can actually walk must still lap cleanly
     var lap: Dictionary = look0
-    for i in 8:
-        lap = LooksData.cycle(lap, "body", 1)
-    _check("body palette laps back to the start", int(lap["body"]) == 0)
-    _check("cycling backwards wraps to the last colour", int(LooksData.cycle(look0, "cloak", -1)["cloak"]) == 7)
+    for i in LooksData.open_count("body", []):
+        lap = LooksData.cycle(lap, "body", 1, [])
+    _check("the wearable body palette laps back to the start (%d open)" % LooksData.open_count("body", []), int(lap["body"]) == 0)
+    _check("cycling steps over a locked colour (cloak 0 -> 5, 7 is earned)",
+        int(LooksData.cycle(look0, "cloak", -1, [])["cloak"]) == 5 and int(LooksData.cycle(look0, "cloak", -1)["cloak"]) == 7)
+
+    # every earned colour must point at a real achievement, and a fresh save must
+    # still own a usable brush - six free per slot, never fewer than four
+    var lock_bad: Array = []
+    var lock_n := 0
+    for lslot in LooksData.LOCKS:
+        if not LooksData.SLOTS.has(String(lslot)):
+            lock_bad.append(String(lslot))
+            continue
+        for lidx in LooksData.LOCKS[lslot]:
+            lock_n += 1
+            var lid := String(LooksData.LOCKS[lslot][lidx])
+            if not Achievements.all_ids().has(lid) or int(lidx) >= LooksData.count(String(lslot)):
+                lock_bad.append("%s/%s->%s" % [lslot, lidx, lid])
+    _check("all %d locked colours hang off real achievements (%s)" % [lock_n, str(lock_bad)], lock_bad.is_empty() and lock_n >= 4)
+    var free_min := 99
+    for fslot in LooksData.SLOTS:
+        free_min = mini(free_min, LooksData.open_count(String(fslot), []))
+    _check("a save with zero achievements still paints %d+ colours per slot" % free_min, free_min >= 4)
+    _check("a locked colour cannot be worn, an earned one can",
+        not LooksData.is_open("body", 7, []) and LooksData.is_open("body", 7, ["floor_10"]))
     _check("body colours are distinct", LooksData.color_of({"body": 0}, "body") != LooksData.color_of({"body": 6}, "body"))
     var junk: Dictionary = LooksData.sanitize({"body": 99, "cloak": "red", "hat": 3})
     _check("junk looks are clamped onto the palette (%d/%d, %d slots)" % [int(junk["body"]), int(junk["cloak"]), junk.size()],
@@ -3711,18 +3749,39 @@ func _selftest() -> void:
     ls_scr._sel = 2
     var acc0: int = int(ls_scr._look["accent"])
     ls_scr._cycle(1)
+    var acc_want: int = int(LooksData.cycle({"accent": acc0}, "accent", 1, GameState.achievements)["accent"])
     _check("A/D repaints the slot and banks it (accent %d -> %d)" % [acc0, int(GameState.look["accent"])],
-        int(GameState.look["accent"]) == posmod(acc0 + 1, 8) and int(ls_scr._look["accent"]) == posmod(acc0 + 1, 8))
+        int(GameState.look["accent"]) == acc_want and int(ls_scr._look["accent"]) == acc_want and acc_want != acc0)
     _check("the sheet labels the live preview", ls_scr._head.text.contains("preview"))
     ls_scr.queue_free()
 
-    GameState.look = {"body": 5, "cloak": 3, "accent": 6, "glow": 1}
+    GameState.look = {"body": 4, "cloak": 3, "accent": 5, "glow": 1}
     GameState.save_game()
     GameState.look = {}
     GameState.load_game()
     _check("a look survives a save/load round trip (body %d, glow %d)" % [
         int(GameState.look.get("body", -1)), int(GameState.look.get("glow", -1))],
-        int(GameState.look.get("body", -1)) == 5 and int(GameState.look.get("glow", -1)) == 1)
+        int(GameState.look.get("body", -1)) == 4 and int(GameState.look.get("glow", -1)) == 1)
+
+    # a save that points at an unearned colour (hand-edited, or a reset profile)
+    # is repaired on load instead of handing out the reward for free
+    GameState.achievements = []
+    GameState.look = {"body": 7, "cloak": 7, "accent": 7, "glow": 3}
+    GameState.save_game()
+    GameState.look = {}
+    GameState.load_game()
+    _check("an unearned colour is stripped on load (body %d, cloak %d, accent %d)" % [
+        int(GameState.look["body"]), int(GameState.look["cloak"]), int(GameState.look["accent"])],
+        int(GameState.look["body"]) == 0 and int(GameState.look["cloak"]) == 0 and int(GameState.look["accent"]) == 0)
+    GameState.achievements = ["floor_10", "death50", "pacifist", "bosses_10"]
+    GameState.look = {"body": 7, "cloak": 7, "accent": 7, "glow": 3}
+    GameState.save_game()
+    GameState.look = {}
+    GameState.load_game()
+    _check("an earned colour loads back whole (body %d, cloak %d, accent %d, glow %d)" % [
+        int(GameState.look["body"]), int(GameState.look["cloak"]), int(GameState.look["accent"]), int(GameState.look["glow"])],
+        int(GameState.look["body"]) == 7 and int(GameState.look["cloak"]) == 7
+        and int(GameState.look["accent"]) == 7 and int(GameState.look["glow"]) == 3)
 
     # ---- achievements: defs, counters, chained unlocks, persistence
     GameState.achievements = []

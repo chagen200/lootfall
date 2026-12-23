@@ -325,7 +325,8 @@ func load_game() -> bool:
 			settings[String(k)] = bool(saved_settings[k])
 	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
-	look = Looks.sanitize(d.get("look", {}))
+	# gated by achievements: a colour you have not earned cannot be worn
+	look = Looks.sanitize(d.get("look", {}), achievements)
 	veterans = d.get("veterans", [])
 	gear_levels = d.get("gear_levels", {})
 	return true

@@ -66,6 +66,17 @@ const PALETTE := {
 	],
 }
 
+## Locked colours: palette index -> the achievement id that hands it over.
+## Every slot keeps six free entries, so a first-timer still owns a full brush;
+## the loud end of each palette is EARNED, never sold. Checked against a passed-in
+## list of achievement ids so this file stays pure data (no autoload dependency).
+const LOCKS := {
+	"body": {5: "kills_250", 7: "floor_10"},
+	"cloak": {6: "no_blood", 7: "death50"},
+	"accent": {6: "spells_100", 7: "pacifist"},
+	"glow": {3: "bosses_10", 4: "race_acts_50"},
+}
+
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.
 static func default() -> Dictionary:
 	return {"body": 0, "cloak": 0, "accent": 0, "glow": 0}
@@ -73,6 +84,49 @@ static func default() -> Dictionary:
 ## Palette length for a slot, 0 for anything unknown.
 static func count(slot: String) -> int:
 	return (PALETTE[slot] as Array).size() if PALETTE.has(slot) else 0
+
+## The achievement that unlocks `slot`'s entry `i`, or "" when it is free.
+static func lock_of(slot: String, i: int) -> String:
+	if not LOCKS.has(slot):
+		return ""
+	var m: Dictionary = LOCKS[slot]
+	return String(m.get(i, ""))
+
+## May this entry be worn? `unlocked` = the achievement ids the save owns.
+## Pass null when the gate should be ignored (dev shots, data-level tools).
+static func is_open(slot: String, i: int, unlocked = null) -> bool:
+	var lid: String = lock_of(slot, i)
+	if lid == "":
+		return true
+	if unlocked == null:
+		return true
+	return (unlocked as Array).has(lid)
+
+## How many entries of `slot` are wearable right now.
+static func open_count(slot: String, unlocked = null) -> int:
+	var n := 0
+	for i in count(slot):
+		if is_open(slot, i, unlocked):
+			n += 1
+	return n
+
+## Lowest wearable index of `slot` - the fallback when a save points at a lock.
+static func first_open(slot: String, unlocked = null) -> int:
+	for i in count(slot):
+		if is_open(slot, i, unlocked):
+			return i
+	return 0
+
+## Entries of `slot` still under lock, as [index, colour name, achievement id].
+static func locked_in(slot: String, unlocked = null) -> Array:
+	var out: Array = []
+	if not PALETTE.has(slot):
+		return out
+	var pal: Array = PALETTE[slot]
+	for i in pal.size():
+		if not is_open(slot, i, unlocked):
+			out.append([i, String(pal[i][0]), lock_of(slot, i)])
+	return out
 
 ## Colour of `slot` in `look`, falling back to the slot's first entry.
 static func color_of(look: Dictionary, slot: String) -> Color:
@@ -90,18 +144,27 @@ static func name_of(look: Dictionary, slot: String) -> String:
 	var i: int = int(look.get(slot, 0))
 	return String(pal[clampi(i, 0, pal.size() - 1)][0])
 
-## One step around a slot's palette, wrapping both ways.
-static func cycle(look: Dictionary, slot: String, dir: int) -> Dictionary:
+## One step around a slot's palette, wrapping both ways. Locked entries are
+## stepped over, so a keypress never lands you on a colour you haven't earned.
+static func cycle(look: Dictionary, slot: String, dir: int, unlocked = null) -> Dictionary:
 	var out: Dictionary = look.duplicate()
 	if not PALETTE.has(slot):
 		return out
 	var n: int = count(slot)
+	var step: int = -1 if dir < 0 else 1
 	var i: int = int(out.get(slot, 0))
-	out[slot] = posmod(i + dir, n)
+	for _k in n:
+		i = posmod(i + step, n)
+		if is_open(slot, i, unlocked):
+			out[slot] = i
+			return out
+	out[slot] = first_open(slot, unlocked)
 	return out
 
 ## Coerce anything (old save, network dictionary, junk) into a valid look.
-static func sanitize(raw) -> Dictionary:
+## A save pointing at a still-locked colour falls back to that slot's first
+## open entry - never to a colour the player hasn't earned.
+static func sanitize(raw, unlocked = null) -> Dictionary:
 	var out: Dictionary = default()
 	if typeof(raw) != TYPE_DICTIONARY:
 		return out
@@ -109,9 +172,10 @@ static func sanitize(raw) -> Dictionary:
 		var n: int = count(slot)
 		var v = raw.get(slot, 0)
 		if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
-			out[slot] = 0
+			out[slot] = first_open(slot, unlocked)
 		else:
-			out[slot] = clampi(int(v), 0, n - 1)
+			var i: int = clampi(int(v), 0, n - 1)
+			out[slot] = i if is_open(slot, i, unlocked) else first_open(slot, unlocked)
 	return out
 
 ## Everything a renderer needs, resolved to colours in one call.

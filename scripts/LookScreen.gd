@@ -17,14 +17,27 @@ var _scale_box: Control
 var _preview: Control
 var _detail: Label
 var _head: Label
+var _locked_lbl: Label
 
 func _ready() -> void:
 	layer = 27
 	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_look = LooksData.sanitize(GameState.look)
+	_look = LooksData.sanitize(GameState.look, _unlocked())
 	_build()
 	_refresh()
+	# earn something while the sheet is open and the swatch row lights up live
+	Achievements.achievement_unlocked.connect(func(_id, _nm, _ap): _on_unlock())
+
+## Achievements the save owns - the gate for locked palette entries.
+func _unlocked() -> Array:
+	return GameState.achievements
+
+func _on_unlock() -> void:
+	_look = LooksData.sanitize(_look, _unlocked())
+	_refresh()
+	if is_instance_valid(_swatches):
+		_swatches.queue_redraw()
 
 func _build() -> void:
 	var root := Control.new()
@@ -74,15 +87,19 @@ func _build() -> void:
 	# preview + swatches share one painter
 	_preview = Control.new()
 	_preview.position = Vector2(470, 100)
-	_preview.size = Vector2(618, 372)
+	_preview.size = Vector2(618, 340)
 	_preview.draw.connect(_draw_preview)
 	panel.add_child(_preview)
 
 	_swatches = Control.new()
-	_swatches.position = Vector2(470, 470)
+	_swatches.position = Vector2(470, 446)
 	_swatches.size = Vector2(618, 46)
 	_swatches.draw.connect(_draw_swatches)
 	panel.add_child(_swatches)
+
+	# the earned end of the palette: what is still locked on this slot, and why
+	_locked_lbl = _mk(Vector2(470, 490), Vector2(618, 28), 15, Color(0.66, 0.58, 0.42))
+	panel.add_child(_locked_lbl)
 
 	_scale_box = Control.new()
 	_scale_box.position = Vector2(26, 404)
@@ -157,15 +174,32 @@ func _draw_swatches() -> void:
 		return
 	var slot := String(LooksData.SLOTS[_sel])
 	var pal: Array = LooksData.PALETTE[slot]
+	var unl: Array = _unlocked()
 	var x := 0.0
 	for i in pal.size():
 		var col: Color = pal[i][1]
+		var open := LooksData.is_open(slot, i, unl)
 		var rect := Rect2(Vector2(x, 6), Vector2(58, 34))
-		_swatches.draw_rect(rect, col, true)
-		var picked := i == int(_look.get(slot, 0))
-		var edge := Color(1.0, 0.92, 0.5) if picked else Color(0.16, 0.16, 0.20)
+		if open:
+			_swatches.draw_rect(rect, col, true)
+		else:
+			# a tease, not a lie: you can see the hue you're missing, dead and pale
+			_swatches.draw_rect(rect, Color(0.045, 0.048, 0.06), true)
+			_swatches.draw_rect(rect, Color(col.r, col.g, col.b, 0.22), true)
+			_draw_padlock(Vector2(x + 29.0, 6.0 + 17.0))
+		var picked := open and i == int(_look.get(slot, 0))
+		var edge := Color(1.0, 0.92, 0.5) if picked else (Color(0.16, 0.16, 0.20) if open else Color(0.34, 0.28, 0.16))
 		_swatches.draw_rect(rect, edge, false, 3.0 if picked else 1.0)
 		x += 66.0
+
+## Small padlock centred on a swatch - reads at a glance, no font needed.
+func _draw_padlock(c: Vector2) -> void:
+	var ink := Color(0.92, 0.84, 0.60, 0.85)
+	var body := Rect2(c + Vector2(-8, -1), Vector2(16, 12))
+	_swatches.draw_rect(body, Color(0.10, 0.09, 0.06, 0.85), true)
+	_swatches.draw_rect(body, ink, false, 1.5)
+	_swatches.draw_arc(c + Vector2(0, -2), 5.5, PI, TAU, 12, ink, 1.5)
+	_swatches.draw_rect(Rect2(c + Vector2(-1.5, 2), Vector2(3, 5)), ink, true)
 
 func _refresh() -> void:
 	var slot := String(LooksData.SLOTS[_sel])
@@ -180,6 +214,17 @@ func _refresh() -> void:
 		_rows[i].add_theme_color_override("font_color", col)
 	_detail.text = "%s: %s  A/D cycles the palette, one lap back to the start." % [
 		String(LooksData.SLOT_NAMES[slot]), String(LooksData.SLOT_HINT[slot])]
+	var locked: Array = LooksData.locked_in(slot, _unlocked())
+	if locked.is_empty():
+		_locked_lbl.text = "every colour on this slot is yours"
+		_locked_lbl.add_theme_color_override("font_color", Color(0.45, 0.62, 0.42))
+	else:
+		var bits: Array[String] = []
+		for row in locked:
+			var ad: Dictionary = Achievements.def_of(String(row[2]))
+			bits.append("%s - %s" % [String(row[1]), String(ad.get("name", row[2]))])
+		_locked_lbl.text = "locked here: " + "   /   ".join(bits)
+		_locked_lbl.add_theme_color_override("font_color", Color(0.72, 0.60, 0.38))
 	if is_instance_valid(_preview):
 		_preview.queue_redraw()
 	if is_instance_valid(_swatches):
@@ -199,7 +244,7 @@ func _commit() -> void:
 	GameState.save_game()
 
 func _cycle(dir: int) -> void:
-	_look = LooksData.cycle(_look, String(LooksData.SLOTS[_sel]), dir)
+	_look = LooksData.cycle(_look, String(LooksData.SLOTS[_sel]), dir, _unlocked())
 	_commit()
 	Achievements.note("look_changes")
 	_refresh()
