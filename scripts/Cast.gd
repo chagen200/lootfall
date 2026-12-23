@@ -98,6 +98,8 @@ func _bite() -> void:
 		if v.length() > 0.001 and absf(dir.angle_to(v.normalized())) > half_arc:
 			continue
 		var dealt := int(round(dmg))
+		if "bite_mark" in e:
+			e.bite_mark = true
 		e.take_damage(dealt, global_position)
 		eaten += dealt
 	if is_instance_valid(_caster):

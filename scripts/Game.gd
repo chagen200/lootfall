@@ -1528,6 +1528,13 @@ func _on_enemy_died(e: Node) -> void:
         player.mimic_copy(String(e.kind))
         if player.extra_drop > 0.0 and randf() < player.extra_drop:
             _drop_loot(e.global_position + Vector2(-22, 0), _loot_value(false))
+    # Mimic RACE passive (Prey's Gold): prey the teeth finish pays double.
+    # The bite decides the bounty, not the class.
+    if is_instance_valid(player) and player.race_id == "mimic" \
+            and e.get("bite_mark") == true:
+        _drop_loot(e.global_position + Vector2(-30, 0), _loot_value(false) + 2)
+        if is_instance_valid(hud):
+            hud.show_message("PREY'S GOLD - the teeth paid double", 1.2)
     _award_xp(3 if e.elite else 1)
     if is_instance_valid(hud):
         hud.kills = kills

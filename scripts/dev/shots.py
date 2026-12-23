@@ -29,6 +29,7 @@ SHOT_ARGS = {
     "05_goblin": "--pick=goblin,warden --floor=1",
     "06_catfolk": "--pick=catfolk,warden --floor=1",
     "31_incubus": "--pick=incubus,warden --floor=1",
+    "32_mimic": "--pick=mimic,warden --floor=1",
     "07_warden": "--pick=human,warden --floor=2",
     "08_gunner": "--pick=human,gunner --floor=2",
     "09_hexer": "--pick=human,hexer --floor=2",

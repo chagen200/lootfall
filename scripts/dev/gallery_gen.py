@@ -68,6 +68,8 @@ CARDS = [
      "Nine Lives - one free death per run, back on your feet at 45% HP. Quick paws."),
     ("31_incubus", "Incubus", "races",
      "Feeder demon - Drain Life saps a target and feeds you, and Deep Drain banks +2 HP per kill. Walk as incubus or succubus: the form is cosmetic, the hunger is not."),
+    ("32_mimic", "Mimic", "races",
+     "Chest in the dark - Mimicry marks its prey, and anything your teeth finish pays double coin. Wear a hero shape, hunt like furniture."),
     ("07_warden", "Warden", "classes",
      "Sword and shield-wall. Heavy steel, heavy swing."),
     ("08_gunner", "Gunner", "classes",
@@ -85,7 +87,7 @@ def game_stats() -> dict:
     """Pull the live numbers straight out of the GDScript source so the page
     can never quote a stat older than the code. Falls back to the last
     verified counts if a regex stops matching."""
-    fallback = {"races": 8, "classes": 9, "floors": 10, "species": 17,
+    fallback = {"races": 9, "classes": 9, "floors": 10, "species": 17,
                 "presets": 8, "achievements": 48}
 
     def keys(path: str, const: str) -> int:
@@ -245,7 +247,8 @@ def main() -> int:
       <span class="stat"><b>{st['races']}</b> races</span>
       <span class="stat"><b>{st['classes']}</b> classes</span>
       <span class="stat"><b>{st['floors']}</b> floors, no filler</span>
-      <span class="stat"><b>4</b> player co-op</span>
+      <span class="stat"><b>4</b>-seat campaign co-op</span>
+      <span class="stat"><b>64</b>-crawler floors, four drop modes</span>
       <span class="stat green"><b>{st['species']}</b> enemy species</span>
       <span class="stat green"><b>{st['presets']}</b> live event presets</span>
       <span class="stat green"><b>{st['achievements']}</b> achievements</span>

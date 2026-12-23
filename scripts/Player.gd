@@ -336,7 +336,12 @@ func _apply_ranks() -> void:
     extra_drop = float(_base.get("drop", 0.0))
     var steps := race_rank - 1
     if steps > 0:
-        for id in [race_id, class_id]:
+        # A mimic build shares one id between race and class - apply its
+        # signature once, not twice.
+        var perk_ids := [race_id]
+        if class_id != race_id:
+            perk_ids.append(class_id)
+        for id in perk_ids:
             var info := Defs.rank_info(id)
             apply_stat_bundle(info.get("per", {}), float(steps))
             if info.has("revive_rank") and race_rank >= int(info["revive_rank"]):

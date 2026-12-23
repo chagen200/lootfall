@@ -20,6 +20,7 @@ var stun_time := 0.0
 var elite := false
 var kind := "wretch"
 var elite_mod := ""
+var bite_mark := false  # teeth finished it? The Mimic race pays double
 var _anim := 0.0
 ## per-archetype draw scale so a 48px sheet matches the old vector silhouettes
 const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,

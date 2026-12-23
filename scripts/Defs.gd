@@ -2,7 +2,7 @@ extends RefCounted
 ## Race + class data (rank 1 of the ability ladder). Races change how you PLAY,
 ## not just numbers; every value here is a hook the game reads at spawn or on kill.
 
-const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human", "incubus", "undead"]
+const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human", "incubus", "undead", "mimic"]
 const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager", "mimic", "peddler", "chanter", "hexblade"]
 
 ## Gender is a COSMETIC axis only (Chase's shop rule: cosmetics never pay for
@@ -58,6 +58,12 @@ const RACES := {
         "blurb": "Pain barely lands on a corpse, and corpses pay extra. Takes less damage, coins richer -- the floor just owes it one more walk.",
         "hp": 85, "speed": 0.98, "dmg": 1.0, "taken": 0.9,
         "gold": 1.25, "heal_on_kill": 1, "burst": 0.0, "revives": 0,
+    },
+    "mimic": {
+        "name": "Mimic", "tag": "CHEST IN THE DARK",
+        "blurb": "A chest in the dark wearing a hero shape. Whatever your teeth finish pays double coin -- hunger is a business plan.",
+        "hp": 95, "speed": 1.02, "dmg": 1.0, "taken": 1.05,
+        "gold": 1.0, "heal_on_kill": 0, "burst": 0.0, "revives": 0,
     },
 }
 
