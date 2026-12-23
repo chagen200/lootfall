@@ -58,6 +58,10 @@ static func hero_layers(race: String, gender: String = "male") -> Dictionary:
 	if _cache.has(key):
 		return _cache[key]
 	var dir: String = HERO_DIR + key + "/"
+	if gender == "female" and not ResourceLoader.exists(HERO_DIR + key + "/sheet.json") \
+			and not ResourceLoader.exists(HERO_DIR + key + "/body.png"):
+		key = race  # no dedicated female kit: fall back to the base body
+		dir = HERO_DIR + key + "/"
 	var spec := _read_spec(dir)
 	var layers := {}
 	for slot in SLOTS:

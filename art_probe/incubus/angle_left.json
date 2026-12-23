@@ -1,0 +1,74 @@
+{
+ "caption": "incubus demon, curved horns, folded bat wings on back, long thin tail, slender build, dark crimson skin, glowing amber eyes, black high-collar long coat, pointed ears, seen from its own left side, facing the left edge of the frame, profile view, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+ "seed": 701,
+ "steps": 8,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 1,
+ "background": "transparent",
+ "palette": "#120e18,#241a30,#3c2448,#5e2c50,#8c3a5a,#c25478,#ecdcc8,#c8b4a4,#3a1e1e,#e0a838,#0e0e12,#000000",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "incubus demon, curved horns, folded bat wings on back, long thin tail, slender build, dark crimson skin, glowing amber eyes, black high-collar long coat, pointed ears, seen from its own left side, facing the left edge of the frame, profile view, full body, single centred character, standing on the same ground line, crisp 64x64 pixel art, hard dark outline, flat shading, no drop shadow, no background, no text",
+    "seed": 701,
+    "batch_size": 1,
+    "background": "transparent",
+    "steps": 8,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": "#120e18,#241a30,#3c2448,#5e2c50,#8c3a5a,#c25478,#ecdcc8,#c8b4a4,#3a1e1e,#e0a838,#0e0e12,#000000"
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/angle_left"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "08d6dcb3-88c1-4414-a237-4aecf0db07b7",
+ "seconds": 0.8,
+ "vram_peak_mb": 7238,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/incubus\\angle_left_00.png",
+   "bytes": 2951,
+   "fetch_s": 0.02,
+   "source": "rdlocal/angle_left_00002_.png"
+  }
+ ],
+ "mode": "gen"
+}

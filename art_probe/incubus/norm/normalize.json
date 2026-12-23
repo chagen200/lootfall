@@ -1,0 +1,52 @@
+{
+ "canvas": 48,
+ "target_height": 36,
+ "baseline": 5,
+ "frames": [
+  {
+   "src": "art_probe/incubus/angle_front_00.png",
+   "out": "art_probe/incubus/norm\\angle_front_00_norm.png",
+   "bbox": [
+    2,
+    1,
+    61,
+    62
+   ],
+   "bbox_wh": [
+    60,
+    62
+   ],
+   "scale": 0.581
+  },
+  {
+   "src": "art_probe/incubus/angle_left_c_00.png",
+   "out": "art_probe/incubus/norm\\angle_left_c_00_norm.png",
+   "bbox": [
+    3,
+    3,
+    59,
+    62
+   ],
+   "bbox_wh": [
+    57,
+    60
+   ],
+   "scale": 0.6
+  },
+  {
+   "src": "art_probe/incubus/angle_back_00.png",
+   "out": "art_probe/incubus/norm\\angle_back_00_norm.png",
+   "bbox": [
+    2,
+    2,
+    61,
+    62
+   ],
+   "bbox_wh": [
+    60,
+    61
+   ],
+   "scale": 0.59
+  }
+ ]
+}
