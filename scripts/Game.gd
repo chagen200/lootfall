@@ -2982,6 +2982,8 @@ func _selftest() -> void:
 
     # --- mimic: wear the corpse, bank the toll ---
     Defs.build_player(bp, "human", "mimic")
+    _check("fresh descent sheds mimic state (attack=%s lock=%.1f)" % [str(bp.mimic_attack), bp.mimic_lock],
+        bp.mimic_attack.is_empty() and bp.mimic_lock == 0.0)
     bp.snapshot_base()
     var m_dmg: float = bp.dmg_mult
     print("mimic human base: hp=%d gold=%.2f drop=%.2f (expect 90 1.35 0.35)" % [
@@ -2990,6 +2992,17 @@ func _selftest() -> void:
     print("mimic wears brute: form=%s time=%.0f dmgmult=%.2f (expect brute 12 1.12)" % [
         bp.mimic_kind, bp.mimic_time, bp.dmg_mult])
     _check("worn shape hits harder (%.2f vs %.2f)" % [bp.dmg_mult, m_dmg], bp.dmg_mult > m_dmg)
+    _check("mimicry copied brute's strike (%s)" % str(bp.mimic_attack.get("style", "none")),
+        bp.mimic_attack.get("style", "") != "")
+    bp.mimic_lock = 2.0
+    bp.mimic_copy("wisp")
+    _check("digestion lock refuses a fresh form (%s)" % bp.mimic_kind, bp.mimic_kind == "brute")
+    bp.mimic_lock = 0.0
+    var gnaw: Dictionary = Spells.RACE_ACTIVES["mimic"]
+    _check("GNAW finisher: kind=%s dmg=%.0f cd=%.0fs" % [str(gnaw.get("kind", "?")),
+        float(gnaw.get("dmg", 0)), float(gnaw.get("cd", 0))],
+        str(gnaw.get("kind", "")) == "maw" and float(gnaw.get("dmg", 0)) >= 60.0
+        and float(gnaw.get("cd", 0)) >= 8.0)
     bp.mimic_time = 0.0
     bp._apply_ranks()
     print("form expiry restores base: dmgmult=%.2f form='%s' (expect %.2f empty)" % [

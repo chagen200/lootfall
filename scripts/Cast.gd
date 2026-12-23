@@ -39,6 +39,8 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 			_beam()
 		"bite":
 			_bite()
+		"maw":
+			_maw()
 		"heal":
 			if is_instance_valid(caster):
 				caster.heal(int(round(float(caster.max_health) * float(d.get("amount", 0.3)))))
@@ -85,8 +87,9 @@ func _beam() -> void:
 			e.take_damage(int(round(dmg)), global_position)
 	life = 0.22
 
-## Mimic's Vicious Bite: a short, wide, forward arc that resolves instantly and
-## heals the caster for a share of everything it tears. Lunge included.
+## Mimic's quick Bite (race teeth): a short, wide, forward arc that resolves
+## instantly and heals the caster for a share of what it tears. Lunge included.
+## GNAW is the same teeth grown colossal -- see _maw().
 func _bite() -> void:
 	var length := float(data.get("length", 82.0))
 	var half_arc := deg_to_rad(float(data.get("arc_deg", 100.0)) * 0.5)
@@ -109,6 +112,31 @@ func _bite() -> void:
 		_caster.global_position += dir * 20.0
 		_caster.give_iframes(0.15)
 	life = 0.26
+
+## GNAW: the finisher maw. Whatever form the Mimic wears, the mouth opens --
+## a colossal forward arc that resolves instantly, tears hard, and drinks a
+## share of everything it eats. Long recharge; it is the closer.
+func _maw() -> void:
+	var length := float(data.get("length", 150.0))
+	var half_arc := deg_to_rad(float(data.get("arc_deg", 140.0)) * 0.5)
+	var eaten := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var v: Vector2 = e.global_position - global_position
+		if v.length() > length + float(e.hit_radius):
+			continue
+		if v.length() > 0.001 and absf(dir.angle_to(v.normalized())) > half_arc:
+			continue
+		var dealt := int(round(dmg))
+		if "bite_mark" in e:
+			e.bite_mark = true
+		e.take_damage(dealt, global_position)
+		eaten += dealt
+	if is_instance_valid(_caster):
+		var leech := float(data.get("leech", 0.3))
+		if eaten > 0:
+			_caster.heal(int(round(float(eaten) * leech)))
+		_caster.give_iframes(0.3)
+	life = 0.55
 
 func _bolt_hits() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -140,6 +168,30 @@ func _draw() -> void:
 			draw_line(Vector2.ZERO, dir.rotated(spread) * length, Color(color.r, color.g, color.b, a), 7.0)
 			draw_arc(Vector2.ZERO, length * 0.6, -spread, spread, 20, Color(1.0, 0.95, 0.9, a * 0.8), 2.5)
 			draw_circle(Vector2.ZERO, 6.0 + 8.0 * clampf(_t / 0.15, 0.0, 1.0), Color(color.r, color.g, color.b, a * 0.5))
+		"maw":
+			var length := float(data.get("length", 150.0))
+			var half := deg_to_rad(float(data.get("arc_deg", 140.0)) * 0.5)
+			var open := clampf(_t / 0.16, 0.0, 1.0) * (1.0 - clampf((_t - 0.32) / 0.22, 0.0, 1.0))
+			var spread := half * (0.3 + 0.7 * open)
+			var jaw_l := dir.rotated(-spread)
+			var jaw_r := dir.rotated(spread)
+			# dark throat swallowing the light
+			draw_arc(Vector2.ZERO, length * 0.55, -spread, spread, 30, Color(0.1, 0.02, 0.06, a * 0.9), length * 0.42)
+			# bone jaws
+			draw_line(Vector2.ZERO, jaw_l * length, Color(0.96, 0.92, 0.84, a), 10.0)
+			draw_line(Vector2.ZERO, jaw_r * length, Color(0.96, 0.92, 0.84, a), 10.0)
+			# teeth raking inward along both jaws
+			var teeth := 8
+			var tooth_n := jaw_l.orthogonal() * (7.0 * open + 2.0)
+			for i in range(1, teeth + 1):
+				var f := float(i) / float(teeth + 1)
+				var tl := jaw_l * (length * f)
+				var tr := jaw_r * (length * f)
+				draw_line(tl, tl + tooth_n, Color(1.0, 0.98, 0.9, a), 3.0)
+				draw_line(tr, tr - tooth_n, Color(1.0, 0.98, 0.9, a), 3.0)
+			# hot glow deep in the throat
+			draw_circle(dir * (length * 0.3), 8.0 + 16.0 * open, Color(color.r, color.g, color.b, a * 0.55))
+			draw_circle(dir * (length * 0.3), 4.0 + 8.0 * open, Color(1.0, 0.9, 0.7, a * 0.85))
 		"nova", "heal", "buff", "blink":
 			var r := radius * (0.4 + 0.6 * clampf(_t / 0.28, 0.0, 1.0))
 			if kind != "nova":

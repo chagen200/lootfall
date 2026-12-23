@@ -100,7 +100,7 @@ const CLASSES := {
     },
     "mimic": {
         "name": "Mimic", "tag": "DEVOURER",
-        "blurb": "Devour -- every kill you wear that corpse: its shape, its bite, its purse. Nothing dies for free.",
+        "blurb": "Devour -- wear a corpse's shape and copy how it strikes, until the form digests and a fresh kill is owed. GNAW is the closer: in any shape, the maw opens.",
         "weapon": "sword", "hp": -10, "speed": 1.02,
         "mult": {"sword": 1.2, "gun": 0.95, "magic": 0.9},
         "gold": 1.35, "extra_drop": 0.35,
@@ -184,6 +184,8 @@ static func build_player(p, race_id: String, class_id: String, gender: String = 
     p.mimic_kind = ""
     p.mimic_time = 0.0
     p.mimic_dmg = 0.0
+    p.mimic_attack = {}
+    p.mimic_lock = 0.0
 
 # ---------------------------------------------------------------- ability ranks
 # Every race line and class line levels IN THE RUN. Rank 1 is what you descend

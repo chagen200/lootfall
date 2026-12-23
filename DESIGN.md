@@ -66,7 +66,7 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 ## 6. Content pillars (the "tons of")
 - **Races (Chase, 2026-12-21):** start **7**, unlock to ~12. Weird and personality-forward — **Undead, Vampire, Cat-folk** set the vibe, not elf/dwarf/orc. Each = a passive + a starting ability, and race traits **change how systems behave**, not just numbers (Undead ignore bleed/poison but burn vs holy; Vampire lifesteals on kills yet takes damage in sanctified light; Cat-folk gets a one-per-run revive — nine lives — but is fragile; Incubus, added 2026-12-23, is the feeder demon — Drain Life feeds you, Deep Drain banks HP per kill — and the one race whose body reads differently by gender, incubus / succubus). **Customization "like no other":** cosmetic sliders (skin, palette, accessories) over mechanically-distinct races — the difference you *feel* is how it plays.
 - **Classes:** start 3–4, unlock to ~10. Distinct verbs, not stat skins.
-- **Shipped roster (2026-12-23):** 9 races (Mimic now live -- chest-in-the-dark build, Mimicry bite race active, Prey's Gold: bite kills pay double), 8 prior races incl Undead — corpse-pain resist, richer coins, Dead Ringer spite-buff), 9 classes (Peddler / Chanter / Hexblade join Wretch, Warden, Gunner, Hexer, Ravager, Mimic), 17 mob faces (wave 2 — ghoul, revenant, bat, rat, ogre — wear their tier's stats exactly and render as procedural silhouettes until sheets land).
+- **Shipped roster (2026-12-23):** 9 races (Mimic now live -- chest-in-the-dark build, GNAW maw race active, Prey's Gold: teeth-finished kills cough an extra loot roll), 8 prior races incl Undead — corpse-pain resist, richer coins, Dead Ringer spite-buff), 9 classes (Peddler / Chanter / Hexblade join Wretch, Warden, Gunner, Hexer, Ravager, Mimic), 17 mob faces (wave 2 — ghoul, revenant, bat, rat, ogre — wear their tier's stats exactly and render as procedural silhouettes until sheets land).
 - **Spells / Abilities:** on **two axes — race signature + class signature** (Chase, 2026-12-21). Every ability is **ranked and levels through USE** (HHFWM inspiration): it evolves by doing, gains better passives/stats each rank (**1→5**), and the growth is legible — you *see* it get stronger. Data-driven (usage XP → tier upgrades), never a spreadsheet.
 - **Quests:** per-floor objectives that also feed the timer and achievements.
 - **Achievements:** outlandish, named, collectible. Some grant currency/meta, some are pure bragging. First ~40 written in plain English before a line of code.
@@ -399,10 +399,14 @@ claim price, buy rules, clock gating, live claim/fit/heal, the save round-trip, 
 the sanctuary rules (shelter without ownership, ward only with it, a 50-damage hit
 blocked inside vs landed outside, regen tick, ward dropping when you leave).
 
-## The Mimic (built 2026-12-22) — the class that eats what kills you
+## The Mimic (built 2026-12-22, reworked 2026-12-23) — the class that eats what kills you
 
 Chase's ask, verbatim shape: *a mimic that copies enemies, or a very vicious bite,
-and gets better loot and gold from enemies — passive.*
+and gets better loot and gold from enemies — passive.* The 12-23 follow-up sharpened
+it: *the mimic actually mimics a hero, ally or foe and copies the attack it mimics
+for a certain amount of time, then transforms back and has to remimic something new —
+plus a bite that, no matter what form it holds, opens a giant mouth: tons of damage
+on a long recharge, used as a finisher.*
 
 It is the first class whose identity is in the **economy** rather than the weapon
 triangle, and both of its halves fire **without a keypress**:
@@ -411,9 +415,15 @@ triangle, and both of its halves fire **without a keypress**:
    `Player.mimic_copy(e.kind)`: you wear that corpse for `MIMIC_FORM_TIME` (12s) --
    the sprite becomes the mob's sheet at 1.22 scale with a gold devour-ring, and
    `mimic_dmg` (+12% at rank 1, +15% per rank after) rides on top of `dmg_mult` in
-   `_apply_ranks()`. The timer refreshes on **every** kill, so a chain-eater never
-   drops the form; stop killing for 12s and you snap back to your own body. Rank 1
-   of the class line is the shape, rank 5 is 1.66x worth of bite.
+   `_apply_ranks()`. The copy is not just shape: `mimic_attack = _strike_profile(kind)`
+   lends the corpse's **way of striking** — flurry (skitterers, hounds, bats, wisps),
+   slam (brutes, golems, ogres, revenants) or bolt (cultists, husks, even other
+   mimics) — and `attack()` / `attack_hits()` route through it while the form is worn,
+   so a worn brute swings like a brute. The timer refreshes on **every** kill, so a
+   chain-eater never drops the form; stop killing for 12s and you snap back to your
+   own body — and then `mimic_lock = MIMIC_SATIETY` (2.5s) of **digestion** refuses a
+   fresh form, so the Mimic must hunt a new target instead of camping one corpse.
+   Rank 1 of the class line is the shape, rank 5 is 1.66x worth of bite.
 2. **Devourer's Toll (passive, on kill).** `gold_mult` 1.35 and `extra_drop` 0.35 --
    every corpse has a 35% chance to cough a second loot roll at its own feet
    (`Game._on_enemy_died` -> `_drop_loot`). Rank perk line adds +12% gold / +8%
@@ -424,15 +434,24 @@ triangle, and both of its halves fire **without a keypress**:
    **heals you for 50% of everything it tears** (`leech`). 30 damage on a 2.2s
    cooldown, rank-scaled by the normal spell curve. It also lunges the caster 20u
    forward with 0.15s of iframes -- commit to the bite and you commit position.
+4. **GNAW (race active, [C]) — the finisher.** `Spells.RACE_ACTIVES["mimic"]` is a
+   `maw` cast kind: a 150u, 140-degree arc that resolves instantly for 90 damage
+   (rank-scaled by the normal spell curve), drinks **30% of everything it tears**,
+   marks the bitten dead (`bite_mark` — teeth-finished kills cough an extra loot
+   roll), and grants 0.3s of iframes. On a **16s recharge** it is the closer, and
+   it opens in *any* worn shape: the maw is the one part of the Mimic that is
+   always its own.
 
 Cost is paid up front: `hp -10` (the frailest class), `sword 1.2 / gun 0.95 /
 magic 0.9`. It reads as a scavenger that grows into whatever it last ate -- which
 is exactly the fantasy, and it is the first class that makes the *floor's* monster
 mix matter to your build.
 
-Asserted headless: base line `hp=90 gold=1.35 drop=0.35`, `mimic_copy("brute")` sets
-form/time/`dmgmult 1.12`, expiry restores base exactly, and a non-Mimic refuses the
-copy outright.
+Asserted headless: base line `hp=90 gold=1.35 drop=0.35`; `mimic_copy("brute")` sets
+form/time/`dmgmult 1.12` **and copies the brute's slam strike**; a fresh build sheds
+all mimic state; the digestion lock refuses a fresh form; expiry restores base
+exactly; GNAW reads `kind=maw dmg=90 cd=16`; and a non-Mimic refuses the copy
+outright.
 
 ## Crawls of 32 to 64 (the scaling plan)
 

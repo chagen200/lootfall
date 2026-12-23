@@ -73,7 +73,7 @@ CARDS = [
     ("31_incubus", "Incubus", "races",
      "Feeder demon - Drain Life saps a target and feeds you, and Deep Drain banks +2 HP per kill. Walk as incubus or succubus: the form is cosmetic, the hunger is not."),
     ("32_mimic", "Mimic", "races",
-     "Chest in the dark - Mimicry marks its prey, and anything your teeth finish pays double coin. Wear a hero shape, hunt like furniture."),
+     "Chest in the dark - kill something and wear its shape, striking exactly how it strikes. When the form digests, the maw opens: GNAW, one colossal bite to finish."),
     ("07_warden", "Warden", "classes",
      "Sword and shield-wall. Heavy steel, heavy swing."),
     ("08_gunner", "Gunner", "classes",

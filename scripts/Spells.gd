@@ -96,10 +96,10 @@ const RACE_ACTIVES := {
 		"desc": "Spite is a fuel source. +35% damage and +20% speed for 4 seconds.",
 	},
 	"mimic": {
-		"name": "Mimicry", "kind": "bite", "dmg": 26.0, "cd": 3.0,
-		"length": 82.0, "arc_deg": 100.0, "leech": 0.35,
-		"color": Color(0.85, 0.7, 0.4),
-		"desc": "Wear the ambush. Bite the arc — prey your teeth finish pays double.",
+		"name": "GNAW", "kind": "maw", "dmg": 90.0, "cd": 16.0,
+		"length": 150.0, "arc_deg": 140.0, "leech": 0.3, "maw": true,
+		"color": Color(0.95, 0.55, 0.3),
+		"desc": "The finisher. Whatever shape you wear, the maw opens: a colossal bite that drinks a share of everything it tears.",
 	},
 }
 

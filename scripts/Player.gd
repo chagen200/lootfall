@@ -70,8 +70,11 @@ var extra_drop := 0.0
 var mimic_kind := ""
 var mimic_time := 0.0
 var mimic_dmg := 0.0
+var mimic_attack := {}      # the worn corpse's strike profile: how YOUR attack lands while worn
+var mimic_lock := 0.0       # satiety: after a form fades, a fresh corpse must be taken
 const MIMIC_FORM_TIME := 12.0
 const MIMIC_FORM_DMG := 0.12
+const MIMIC_SATIETY := 2.5      # seconds of digestion before the next form can be worn
 
 # ---- rank ladders (race + class abilities level through use) ----
 var xp := 0
@@ -124,11 +127,17 @@ func _physics_process(delta: float) -> void:
     _shake = max(0.0, _shake - delta)
     spell_cd = max(0.0, spell_cd - delta)
     race_cd = max(0.0, race_cd - delta)
+    if mimic_lock > 0.0:
+        mimic_lock = max(0.0, mimic_lock - delta)
     if mimic_time > 0.0:
         mimic_time = max(0.0, mimic_time - delta)
         if mimic_time == 0.0 and mimic_dmg > 0.0:
             mimic_dmg = 0.0
             mimic_kind = ""
+            mimic_attack = {}
+            mimic_lock = MIMIC_SATIETY
+            if Juice != null and is_inside_tree():
+                Juice.burst(get_parent(), global_position, Color(0.72, 0.72, 0.78), 8, 40.0, 0.35)
             _apply_ranks()
     if buff_time > 0.0:
         buff_time = max(0.0, buff_time - delta)
@@ -244,24 +253,45 @@ func _begin_death() -> void:
         Juice.death_burst(get_parent(), global_position, Color(0.9, 0.3, 0.3))
 
 ## Fire the current weapon. Returns how many enemies were hit. Respects cooldown.
+## While a worn form holds, the corpse's own strike lands instead: fast corpses
+## flurry, heavy ones slam, casters spit bolts.
 func attack() -> int:
     if _attack_cd > 0.0:
         return 0
-    var s: Dictionary = FAMILY_STATS[weapon_family]
-    _attack_cd = float(s["cooldown"]) * cooldown_mult
+    var mimic_style := ""
+    var dmg: int
+    if mimic_time > 0.0 and not mimic_attack.is_empty():
+        mimic_style = String(mimic_attack.get("style", ""))
+        _attack_cd = float(mimic_attack.get("cd", 0.5)) * cooldown_mult
+        dmg = int(round(float(mimic_attack.get("dmg", 12.0)) * dmg_mult))
+    else:
+        var s: Dictionary = FAMILY_STATS[weapon_family]
+        _attack_cd = float(s["cooldown"]) * cooldown_mult
+        dmg = int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
+    if mimic_style == "bolt":
+        _mimic_bolt()
+        return 0
     var hits := 0
-    var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
     if Sfx != null:
         Sfx.play("swing", -2.0)
     _set_anim("attack", 0.22)
     if Juice != null and is_inside_tree():
-        var glow := _weapon_glow()
-        if weapon_family == "gun":
-            Juice.burst(get_parent(), global_position + facing * 20.0, glow, 6, 24.0, 0.16)
-        elif weapon_family == "magic":
-            Juice.ring(get_parent(), global_position, glow, 30.0, 0.22, 2.0)
+        if mimic_style == "slam":
+            var mc: Color = mimic_attack.get("color", Color(0.95, 0.55, 0.3))
+            Juice.ring(get_parent(), global_position + facing * 20.0, mc, 46.0, 0.3, 4.0)
+            Juice.shake_for(0.4)
+            Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, mc, 0.26, 34.0)
+        elif mimic_style == "flurry":
+            var fc: Color = mimic_attack.get("color", Color(0.6, 0.95, 0.55))
+            Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, fc, 0.14, 18.0)
         else:
-            Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, glow)
+            var glow := _weapon_glow()
+            if weapon_family == "gun":
+                Juice.burst(get_parent(), global_position + facing * 20.0, glow, 6, 24.0, 0.16)
+            elif weapon_family == "magic":
+                Juice.ring(get_parent(), global_position, glow, 30.0, 0.22, 2.0)
+            else:
+                Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, glow)
     for e in get_tree().get_nodes_in_group("enemies"):
         if attack_hits(e.global_position, e.hit_radius):
             if e.ghost:
@@ -293,17 +323,38 @@ func attack() -> int:
             hits += 1
     return hits
 
-## Pure geometry: is a target inside this weapon's range + facing arc?
+## Pure geometry: is a target inside this strike's range + facing arc?
+## A worn form measures by the corpse's own reach and gait.
 func attack_hits(target: Vector2, target_radius: float) -> bool:
-    var s: Dictionary = FAMILY_STATS[weapon_family]
     var to := target - global_position
     var dist := to.length()
+    if mimic_time > 0.0 and not mimic_attack.is_empty():
+        if dist > float(mimic_attack.get("range", 40.0)) + target_radius:
+            return false
+        if dist <= 0.001:
+            return true
+        return absf(rad_to_deg(facing.angle_to(to))) <= float(mimic_attack.get("arc", 120.0)) * 0.5
+    var s: Dictionary = FAMILY_STATS[weapon_family]
     if dist > float(s["range"]) + target_radius:
         return false
     if dist <= 0.001:
         return true
     var ang := absf(rad_to_deg(facing.angle_to(to)))
     return ang <= float(s["arc_deg"]) * 0.5
+
+## The worn corpse's ranged strike: a bolt of its colour, straight downrange.
+func _mimic_bolt() -> void:
+    var c: Color = mimic_attack.get("color", Color(0.6, 0.75, 1.0))
+    if Juice != null and is_inside_tree():
+        Juice.burst(get_parent(), global_position + facing * 14.0, c, 5, 50.0, 0.25)
+    if Sfx != null:
+        Sfx.play("swing", -3.0)
+    var b := CastScript.new()
+    b.launch(get_parent(), self, {
+        "kind": "bolt",
+        "dmg": float(mimic_attack.get("dmg", 15.0)) * dmg_mult,
+        "speed": 540.0, "pierce": 1, "color": c,
+    }, facing)
 
 func dash() -> bool:
     if _dash_cd > 0.0 or _dash_time > 0.0:
@@ -338,7 +389,16 @@ func cast_class_spell() -> bool:
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
     _set_anim("cast", 0.3)
-    if Juice != null and is_inside_tree():
+    if d.get("maw", false):
+        # GNAW: the whole room feels the maw open
+        _shake = 1.6
+        if Juice != null and is_inside_tree():
+            Juice.shake_for(0.9)
+            Juice.ring(get_parent(), global_position + facing * 30.0,
+                d.get("color", Color.WHITE), 70.0, 0.4, 5.0)
+        if Sfx != null:
+            Sfx.play("slam", -1.0)
+    elif Juice != null and is_inside_tree():
         Juice.cast_glow(get_parent(), global_position, d.get("color", Color.WHITE))
     Achievements.note("spells")
     return true
@@ -474,13 +534,33 @@ func apply_stat_bundle(per: Dictionary, mul: float) -> void:
 
 ## Mimic: a kill lets you wear the corpse. Refreshes on every kill, so a
 ## chain-eater never drops the form. Ignored by every other class.
+## The worn corpse also LENDS ITS STRIKE: fast things flurry, heavy things
+## slam, casters spit bolts. When the form slips, a fresh corpse must be taken.
 func mimic_copy(kind: String) -> void:
-    if class_id != "mimic" or kind == "":
+    if class_id != "mimic" or kind == "" or mimic_lock > 0.0:
         return
+    var fresh := kind != mimic_kind or mimic_time <= 0.0
     mimic_kind = kind
     mimic_time = MIMIC_FORM_TIME
     mimic_dmg = MIMIC_FORM_DMG * (1.0 + 0.15 * float(maxi(0, class_rank - 1)))
+    mimic_attack = _strike_profile(kind)
     _apply_ranks()
+    if fresh and Juice != null and is_inside_tree():
+        Juice.burst(get_parent(), global_position, Color(0.95, 0.78, 0.32), 10, 64.0, 0.4)
+
+## Pure: the strike a worn corpse lends. Flurry / slam / bolt; {} = your own steel.
+static func _strike_profile(kind: String) -> Dictionary:
+    match kind:
+        "skitter", "crawler", "hound", "bat", "rat", "sporeling", "wisp", "ghoul":
+            return {"style": "flurry", "dmg": 8.0, "cd": 0.24, "range": 40.0, "arc": 130.0,
+                "color": Color(0.6, 0.95, 0.55)}
+        "brute", "sentinel", "golem", "ogre", "revenant":
+            return {"style": "slam", "dmg": 24.0, "cd": 0.6, "range": 56.0, "arc": 160.0,
+                "color": Color(0.95, 0.55, 0.3)}
+        "cultist", "husk", "mimic":
+            return {"style": "bolt", "dmg": 15.0, "cd": 0.5, "range": 320.0, "arc": 10.0,
+                "color": Color(0.6, 0.75, 1.0)}
+    return {}
 
 ## Equip a full slot->item map and re-derive every stat from the base snapshot.
 func set_gear(g: Dictionary) -> void:
