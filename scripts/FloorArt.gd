@@ -214,15 +214,20 @@ func _draw_block(entry: Array, t: Dictionary) -> void:
     # side face
     var face := Rect2(r.position, r.size + Vector2(0.0, lift))
     draw_rect(face, t["wall_face"], true)
-    draw_rect(face, t["wall_lip"], false, 2.0)
+    var lip: Color = t["wall_lip"]
+    lip.a = 0.85
+    draw_rect(face, lip, false, 1.5)
     # top face: tiled stone when the block kit is present
     if _block_tex != null:
         draw_texture_rect(_block_tex, Rect2(r.position, r.size), true, t["block_tint"])
     else:
         draw_rect(Rect2(r.position, r.size), t["wall_top"], true)
-    # lit edges: top + left, so light reads as coming from above-left
-    draw_line(r.position, r.position + Vector2(r.size.x, 0.0), t["wall_hi"], 2.0)
-    draw_line(r.position, r.position + Vector2(0.0, r.size.y), t["wall_hi"], 1.5)
+    # lit edges: top + left, so light reads as coming from above-left. Kept thin and
+    # half-lit — a full-strength rim on every block turned the floor into neon crates.
+    var hi: Color = t["wall_hi"]
+    hi.a = 0.55
+    draw_line(r.position, r.position + Vector2(r.size.x, 0.0), hi, 1.0)
+    draw_line(r.position, r.position + Vector2(0.0, r.size.y), hi, 1.0)
     # a seam across the top so big blocks don't read as one grey slab
     var h: float = _hash2(int(r.position.x), int(r.position.y))
     if r.size.x > 70.0:

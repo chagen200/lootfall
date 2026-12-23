@@ -30,6 +30,7 @@ var _boss_bg: ColorRect
 var _boss_fill: ColorRect
 var _boss_name: Label
 var _msg: Label
+var _msg_bg: Panel
 var _q: Label
 var _e: Label
 var _keys: Label
@@ -77,9 +78,9 @@ func _ready() -> void:
 
     _gold = _stack_label(60)
     _ranks = _stack_label(82)
-    _contracts = _stack_label(104)
-    _pack = _stack_label(126)
-    _boxes = _stack_label(148)
+    _contracts = _stack_label(96)
+    _pack = _stack_label(152)
+    _boxes = _stack_label(174)
 
     _boss_bg = ColorRect.new()
     _boss_bg.position = Vector2(450, 84)
@@ -106,28 +107,28 @@ func _ready() -> void:
     add_child(_boss_name)
 
     _q = Label.new()
-    _q.position = Vector2(16, 176)
+    _q.position = Vector2(16, 640)          # pinned above the key line in _process
     _q.add_theme_font_size_override("font_size", 16)
     _q.text = ""
     _shadow(_q)
     add_child(_q)
 
     _e = Label.new()
-    _e.position = Vector2(16, 198)
+    _e.position = Vector2(16, 662)
     _e.add_theme_font_size_override("font_size", 16)
     _e.text = ""
     _shadow(_e)
     add_child(_e)
 
     _rules = Label.new()
-    _rules.position = Vector2(16, 242)
+    _rules.position = Vector2(16, 218)
     _rules.add_theme_font_size_override("font_size", 14)
     _rules.text = ""
     _shadow(_rules)
     add_child(_rules)
 
     _party = Label.new()
-    _party.position = Vector2(16, 220)
+    _party.position = Vector2(16, 196)
     _party.add_theme_font_size_override("font_size", 14)
     _party.add_theme_color_override("font_color", Color(0.55, 0.78, 0.76))
     _party.text = ""
@@ -151,17 +152,27 @@ func _ready() -> void:
     _shadow(_keys)
     add_child(_keys)
 
+    ## The banner is the one line the player is meant to read mid-fight, so it sits
+    ## on a plate under the top band instead of floating across the arena. Raw text
+    ## over a torchlit floor competes with the monsters it is warning you about.
+    _msg_bg = Panel.new()
+    _msg_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var plate := StyleBoxFlat.new()
+    plate.bg_color = Color(0.028, 0.032, 0.046, 0.86)
+    plate.border_color = Color(0.30, 0.34, 0.42, 0.75)
+    plate.set_border_width_all(1)
+    plate.set_corner_radius_all(6)
+    _msg_bg.add_theme_stylebox_override("panel", plate)
+    _msg_bg.visible = false
+    add_child(_msg_bg)
+
     _msg = Label.new()
-    _msg.position = Vector2(0, 186)
-    _msg.size = Vector2(1280, 40)
+    _msg.position = Vector2(0, 116)
+    _msg.size = Vector2(1280, 26)
     _msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    _msg.add_theme_font_size_override("font_size", 22)
+    _msg.add_theme_font_size_override("font_size", 18)
     _msg.text = ""
     _shadow(_msg)
-    ## The banner crosses the busiest band of a floor, so it gets an outline the
-    ## other labels do not need - it has to stay readable over torchlight and bone.
-    _msg.add_theme_constant_override("outline_size", 5)
-    _msg.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.92))
     add_child(_msg)
 
     _gate = Label.new()
@@ -259,11 +270,22 @@ func show_message(text: String, seconds: float = 2.5) -> void:
         return
     _msg.text = text
     _msg_t = seconds
+    if _msg_bg:
+        ## the plate hugs the words: a fixed-width bar looks like a second HUD
+        var f: Font = _msg.get_theme_font("font")
+        var w: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 30.0
+        w = minf(w, 1240.0)
+        _msg_bg.size = Vector2(w, 30.0)
+        _msg_bg.position = Vector2(640.0 - w * 0.5, 114.0)
+        _msg_bg.visible = true
+        _msg_bg.modulate.a = 1.0
 
 func clear_message() -> void:
     _msg_t = 0.0
     if _msg:
         _msg.text = ""
+    if _msg_bg:
+        _msg_bg.visible = false
 
 func _process(delta: float) -> void:
     if _lbl == null:
@@ -276,6 +298,16 @@ func _process(delta: float) -> void:
     _gate_t += delta
     if _msg and _msg_t <= 0.0:
         _msg.text = ""
+        if _msg_bg:
+            _msg_bg.visible = false
+    elif _msg and _msg_bg:
+        var fade: float = clampf(_msg_t / 0.45, 0.0, 1.0)   # last half-second bleeds out
+        _msg.modulate.a = fade
+        _msg_bg.modulate.a = fade * 0.96
+    if _q:
+        _q.position = Vector2(16, get_viewport().get_visible_rect().size.y - 86)
+    if _e:
+        _e.position = Vector2(16, get_viewport().get_visible_rect().size.y - 62)
 
     var t := 0.0
     if clock:

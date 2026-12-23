@@ -84,7 +84,7 @@ const THEMES := {
 		"rubble": Color(0.14, 0.30, 0.16),
 		"floor_tint": Color(0.40, 0.52, 0.38), "block_tint": Color(0.46, 0.56, 0.40),
 		"wall_face": Color(0.098, 0.120, 0.094), "wall_top": Color(0.150, 0.196, 0.140),
-		"wall_hi": Color(0.46, 0.72, 0.40), "wall_lip": Color(0.056, 0.072, 0.056),
+		"wall_hi": Color(0.30, 0.44, 0.28), "wall_lip": Color(0.056, 0.072, 0.056),
 		"shadow": Color(0.0, 0.0, 0.0, 0.46), "edge": Color(0.14, 0.18, 0.10),
 		"vignette": Color(0.0, 0.022, 0.010),
 		"blocks": 76, "block_w": Vector2(30, 112), "block_h": Vector2(30, 104),

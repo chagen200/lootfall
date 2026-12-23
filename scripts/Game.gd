@@ -1811,7 +1811,7 @@ func _banner_floor() -> void:
         return
     var hint := "Kill the Gatekeeper to unseal the main stair."
     if not descent_window_open():
-        hint = "The way down opens in the last 5:00 (%s left on the floor clock)." % mmss(real_time_left())
+        hint = "the way down opens in the last 5:00."
     elif exit_ready(exits[0]):
         hint = "The main stair is open."
     elif bool(exits[0].get("special", false)):
@@ -1824,7 +1824,7 @@ func _banner_floor() -> void:
 func _floor_banner(f: int, theme_id: String, ways: int, open_n: int, hint: String) -> String:
     ## A floor with one stair is not "1 ways down" - the banner is the first thing
     ## every dive says out loud, so it has to be grammatical. (Floor 12, 2026-12-23.)
-    return "FLOOR %d - %s. %d %s down (%d open). %s" % [f, THEMES.label(theme_id), ways,
+    return "FLOOR %d - %s   %d %s down, %d open.   %s" % [f, THEMES.label(theme_id), ways,
         "way" if ways == 1 else "ways", open_n, hint]
 
 func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
