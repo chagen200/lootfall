@@ -577,3 +577,29 @@ never confuse them for humans.
 QA: five new selftest assertions (roster size, names+bars, floor-rise revival,
 grudge memory, outlaw enforcement) — gate now **294 ok-lines, ALL CHECKS PASSED**.
 
+## Floor art kit + item icons (built 2026-12-23)
+
+The flat grey floor is gone. `assets/art/floor/` now holds a Retro Diffusion kit that
+`FloorArt.gd` and `Dressing.gd` draw over the old procedural floor:
+
+- `floor_kit.png` — 4 flagstone variants, 32 px each side by side (drawn 2x nearest into
+  64 px tiles, hashed variant pick + hashed brightness jitter, tint `FLOOR_TINT`).
+- `block_top.png` — one 64 px cut-stone slab, tiled inside each raised block's top face
+  (`BLOCK_TOP_TINT`); the lift/side face/highlight stay code-drawn.
+- `props/*.png` — 64 px sprites for barrel, bones, crystal, grate, rack, skull, drawn at
+  `Dressing.PROP_SCALE[kind]` with a contact shadow. `puddle` has no sprite (stays drawn).
+
+Every art path has a null-texture fallback: a checkout with no art still draws the old
+procedural floor, and the headless gate never depends on an asset existing.
+
+`assets/art/icons/` — 29 icons at 64 px: one per `Items.ITEMS` entry plus one per
+`Vault.LIST` upgrade (vitality/edge/greed/hide/tempo/headstart). Shop rows and vault rows
+load `<id>.png` through a small cached `_icon()`; a missing file just leaves the gap.
+
+Generation tooling (`scripts/dev/`): `rd_mcp.py` (stdlib MCP-over-HTTP client for the
+Hermes OAuth identity), `rd_batch.py` (multi-key batch spec -> async jobs, 2 at a time,
+outputs to disk, resumable via `batch_manifest.json`), `rd_specs_icons.json`,
+`rd_specs_vault_icons.json`. `rd_fetch.py` is the REST/API-key equivalent.
+
+Shot args: `16_vault` is `--vault` only — adding `--pick=` starts a run, which closes the
+vault, and the card silently showed gameplay instead.
