@@ -69,6 +69,12 @@ const RACE_ACTIVES := {
 		"stun": 1.2, "cd": 7.0, "color": Color(0.95, 0.85, 0.5),
 		"desc": "Grit in the eyes. Cheap, rude, effective.",
 	},
+	"incubus": {
+		"name": "Drain Life", "kind": "bite", "dmg": 22.0, "cd": 3.0,
+		"length": 92.0, "arc_deg": 110.0, "leech": 0.65,
+		"color": Color(0.85, 0.2, 0.55),
+		"desc": "Sink your drain into a target and drink. Heals you for most of what it eats.",
+	},
 }
 
 ## Rank 1 is the baseline; each rank adds damage and trims cooldown.

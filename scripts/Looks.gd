@@ -126,11 +126,11 @@ static func resolve(look: Dictionary) -> Dictionary:
 
 ## Paint a hero at `at`, scaled by `s`. Both the live player and the preview
 ## sheet call this, so the sheet can never lie about what you get.
-static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0) -> void:
+static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male") -> void:
 	var c: Dictionary = resolve(look)
 	# real art wins over the vector doll: layered greyscale masks tinted per slot
 	if race != "":
-		var layers: Dictionary = SpriteSheets.hero_layers(race)
+		var layers: Dictionary = SpriteSheets.hero_layers(race, gender)
 		if not layers.is_empty():
 			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase)
 			return

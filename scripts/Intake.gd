@@ -8,13 +8,13 @@ const VaultData := preload("res://scripts/Vault.gd")
 ## Intake lobby: the choice before every descent. Pick a race and a class.
 ## Keys: W/S move, A/D switch column, ENTER descend. Mouse also works.
 
-signal started(race_id: String, class_id: String)
+signal started(race_id: String, class_id: String, gender: String)
 
 const Defs := preload("res://scripts/Defs.gd")
 const Chrome := preload("res://scripts/Chrome.gd")
 
-const ROW_H := 46.0
-const ROW_GAP := 8.0
+const ROW_H := 40.0
+const ROW_GAP := 6.0
 const COL_L := 110.0
 const COL_R := 690.0
 const COL_W := 480.0
@@ -25,8 +25,10 @@ var _classes: Array = []
 var _r := 0
 var _c := 0
 var _col := 0
+var _gender := "male"
 var _race_btns: Array = []
 var _class_btns: Array = []
+var _form_btn: Button
 var _info: Label
 var _shop: Node = null
 var _vault
@@ -42,6 +44,7 @@ var _join_btn: Button
 func _ready() -> void:
     layer = 10
     add_to_group("menu_open")
+    Sfx.music("lobby")
     _races = Defs.race_ids()
     _classes = Defs.class_ids()
 
@@ -82,6 +85,16 @@ func _ready() -> void:
 
     _header(root, "RACE", COL_L, "blade")
     _header(root, "CLASS", COL_R, "diamond")
+
+    ## cosmetic body axis: G or this button flips male/female; never a stat
+    _form_btn = Button.new()
+    _form_btn.position = Vector2(COL_L + 250, 168)
+    _form_btn.size = Vector2(220, 30)
+    _form_btn.focus_mode = Control.FOCUS_NONE
+    _form_btn.add_theme_font_size_override("font_size", 15)
+    Chrome.btn(_form_btn, Color(0.09, 0.06, 0.08), Color(0.55, 0.3, 0.45))
+    _form_btn.pressed.connect(_cycle_gender)
+    root.add_child(_form_btn)
 
     for i in _races.size():
         _race_btns.append(_row(root, i, COL_L, true, i))
@@ -130,7 +143,7 @@ func _ready() -> void:
     var hint := Label.new()
     hint.position = Vector2(COL_L, 682)
     hint.size = Vector2(640, 24)
-    hint.text = "W/S select   A/D column   ENTER descend   H host   B shop   Q bounties   V vault   C look"
+    hint.text = "W/S select   A/D column   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look"
     hint.add_theme_font_size_override("font_size", 14)
     hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
     root.add_child(hint)
@@ -190,13 +203,21 @@ func _hover_class(i: int) -> void:
 func _refresh() -> void:
     _refresh_meta()
     for i in _race_btns.size():
-        _style(_race_btns[i], String(Defs.race(_races[i])["name"]), String(Defs.race(_races[i])["tag"]), i == _r)
+        _style(_race_btns[i], Defs.display_name(_races[i], _gender), String(Defs.race(_races[i])["tag"]), i == _r)
     for i in _class_btns.size():
         _style(_class_btns[i], String(Defs.hero_class(_classes[i])["name"]), String(Defs.hero_class(_classes[i])["tag"]), i == _c)
     var r: Dictionary = Defs.race(_races[_r])
     var c: Dictionary = Defs.hero_class(_classes[_c])
     var hp := int(int(r["hp"]) + int(c["hp"]))
-    _info.text = "%s %s   --   %d HP\n%s\n%s" % [r["name"], c["name"], hp, String(r["blurb"]), String(c["blurb"])]
+    _info.text = "%s %s   --   %d HP\n%s\n%s" % [Defs.display_name(_races[_r], _gender), c["name"], hp, String(r["blurb"]), String(c["blurb"])]
+    if is_instance_valid(_form_btn):
+        _form_btn.text = "FORM: " + String(_gender).to_upper() + "  [G]"
+
+func _cycle_gender() -> void:
+    Sfx.play("nav", -8.0)
+    var i: int = Defs.GENDERS.find(_gender)
+    _gender = String(Defs.GENDERS[(i + 1) % Defs.GENDERS.size()])
+    _refresh()
 
 func _refresh_meta() -> void:
     if not is_instance_valid(_meta):
@@ -264,6 +285,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_vault()
     elif k == KEY_C:
         _open_look()
+    elif k == KEY_G:
+        _cycle_gender()
     elif k == KEY_H:
         _toggle_host()
     else:
@@ -381,6 +404,7 @@ func _coop_strip(root: Control) -> void:
 ## mixed drop (friends keep their squad, strangers land alone). Clients get whatever
 ## the host set, so the button only ever shows the local intent.
 func _cycle_drop() -> void:
+    Sfx.play("nav", -8.0)
     var i := Net.DROP_MODES.find(Net.drop_mode)
     Net.drop_mode = String(Net.DROP_MODES[(i + 1) % Net.DROP_MODES.size()])
     if Net.mode == "host":
@@ -424,7 +448,8 @@ func _refresh_coop() -> void:
         _coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.seat_cap()
 
 func _start() -> void:
-    started.emit(_races[_r], _classes[_c])
+    Sfx.play("descend", -3.0)
+    started.emit(_races[_r], _classes[_c], _gender)
     queue_free()
 
 ## Default body: human warden. Skips the whole menu for a first-time player.

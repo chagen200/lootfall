@@ -2,8 +2,13 @@ extends RefCounted
 ## Race + class data (rank 1 of the ability ladder). Races change how you PLAY,
 ## not just numbers; every value here is a hook the game reads at spawn or on kill.
 
-const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human"]
+const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human", "incubus"]
 const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager", "mimic"]
+
+## Gender is a COSMETIC axis only (Chase's shop rule: cosmetics never pay for
+## power). Male/female changes the LOOK, never the stats. Every race has both
+## forms; the demon's forms are named by gender (incubus / succubus).
+const GENDERS := ["male", "female"]
 
 const RACES := {
     "vampire": {
@@ -41,6 +46,12 @@ const RACES := {
         "blurb": "No tricks, no excuses. What you see is exactly what you get.",
         "hp": 100, "speed": 1.0, "dmg": 1.0, "taken": 1.0,
         "gold": 1.0, "heal_on_kill": 0, "burst": 0.0, "revives": 0,
+    },
+    "incubus": {
+        "name": "Incubus", "tag": "DEMON",
+        "blurb": "Feeder demon -- Drain Life saps a target and feeds you. Charm is a weapon; cruelty is the answer.",
+        "hp": 90, "speed": 1.05, "dmg": 1.0, "taken": 1.0,
+        "gold": 1.0, "heal_on_kill": 1, "burst": 0.0, "revives": 0,
     },
 }
 
@@ -95,15 +106,24 @@ static func race(id: String) -> Dictionary:
         return RACES[id]
     return RACES["human"]
 
+## Gendered display name. Most races read the same either way; the demon is the
+## exception -- male reads Incubus, female reads Succubus.
+static func display_name(race_id: String, gender: String) -> String:
+    if race_id == "incubus" and gender == "female":
+        return "Succubus"
+    return race(race_id)["name"]
+
 static func hero_class(id: String) -> Dictionary:
     if CLASSES.has(id):
         return CLASSES[id]
     return CLASSES["wretch"]
 
-## Apply a race + class to a fresh player node.
-static func build_player(p, race_id: String, class_id: String) -> void:
+## Apply a race + class to a fresh player node. Gender is cosmetic only: it
+## picks which body kit the hero is drawn with, never what they can do.
+static func build_player(p, race_id: String, class_id: String, gender: String = "male") -> void:
     var r: Dictionary = race(race_id)
     var c: Dictionary = hero_class(class_id)
+    p.gender = gender
     p.weapon_family = String(c["weapon"])
     p.max_health = int(int(r["hp"]) + int(c["hp"]))
     p.health = p.max_health
@@ -147,6 +167,7 @@ const RANKS := {
     "fungal": {"name": "Spore Burst", "desc": "+5 burst damage, +3 max HP", "per": {"burst": 5.0, "hp": 3}},
     "goblin": {"name": "Green Thumb", "desc": "+12% gold found", "per": {"gold": 0.12}},
     "human": {"name": "Adaptable", "desc": "+6% all weapon damage, +4 max HP", "per": {"sword": 0.06, "gun": 0.06, "magic": 0.06, "hp": 4}},
+    "incubus": {"name": "Deep Drain", "desc": "+2 HP per kill, +5 max HP", "per": {"heal_on_kill": 2, "hp": 5}},
     "wretch": {"name": "Scrap Picker", "desc": "+15% gold, +5% damage", "per": {"gold": 0.15, "dmg": 0.05}},
     "warden": {"name": "Shield Wall", "desc": "-4% damage taken, +8 max HP", "per": {"taken": -0.04, "hp": 8}},
     "gunner": {"name": "Marksman", "desc": "+12% gun damage, -5% cooldown", "per": {"gun": 0.12, "cd": -0.05}},

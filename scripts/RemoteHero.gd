@@ -6,6 +6,8 @@ extends Node2D
 const Looks := preload("res://scripts/Looks.gd")
 
 var look: Dictionary = {}
+var race_id := ""        # which body kit the wire said this crawler is
+var gender := "male"     # cosmetic body kit, mirroring the live hero
 var facing := Vector2.RIGHT
 var hp := 100
 var max_hp := 100
@@ -30,6 +32,8 @@ func apply(state: Dictionary) -> void:
 	if facing == Vector2.ZERO:
 		facing = Vector2.RIGHT
 	look = Looks.sanitize(state.get("look", {}))
+	race_id = String(state.get("race", ""))
+	gender = String(state.get("gender", "male"))
 	hp = int(state.get("hp", 100))
 	team = int(state.get("team", 0))
 	max_hp = maxi(1, int(state.get("mhp", 100)))
@@ -48,7 +52,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, 15.0, Color(0, 0, 0, 0.28 * alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	Looks.draw_hero(self, Vector2.ZERO, 1.0, look, facing)
+	Looks.draw_hero(self, Vector2.ZERO, 1.0, look, facing, race_id, 0.0, gender)
 	# name + health pip above the head, drawn in screen-ish scale
 	var font := ThemeDB.fallback_font
 	var tag_col := Color(0.62, 0.86, 0.55, 0.9 * alpha) if friendly else Color(0.92, 0.45, 0.40, 0.95 * alpha)

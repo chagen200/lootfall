@@ -50,6 +50,7 @@ var run_gear := {}          # slot -> id, scoped to THIS run (dies with the run)
 var run_owned: Array = []   # ids paid for during THIS run (extraction makes them permanent)
 var race_id := "human"
 var class_id := "wretch"
+var gender := "male"          # cosmetic body kit only; never a stat axis
 
 var _wave_t := 0.0
 var _dead := false
@@ -203,6 +204,8 @@ func _ready() -> void:
         race_id = parts[0]
         if parts.size() > 1:
             class_id = parts[1]
+        if parts.size() > 2 and Defs.GENDERS.has(parts[2]):
+            gender = parts[2]
         if _dev_gold > 0:
             GameState.credits = _dev_gold
         _build_scene()
@@ -541,9 +544,10 @@ func _on_title_done() -> void:
     _title = null
     _show_intake()
 
-func _on_intake_started(r: String, c: String) -> void:
+func _on_intake_started(r: String, c: String, g := "male") -> void:
     race_id = r
     class_id = c
+    gender = g if Defs.GENDERS.has(g) else "male"
     _intake = null
     _build_scene()
     if _shot_path != "":
@@ -623,7 +627,7 @@ func _build_scene() -> void:
     player.name = "Player"
     add_child(player)
     player.global_position = Vector2.ZERO
-    Defs.build_player(player, race_id, class_id)
+    Defs.build_player(player, race_id, class_id, gender)
     player.look = GameState.look
     var meta_hp: int = GameState.level_hp_bonus()   # meta level pays a body bonus
     if meta_hp > 0:
@@ -1267,6 +1271,7 @@ func _process(delta: float) -> void:
         if sfx != null:
             sfx.muted = GameState.sound_off
             sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
+            sfx.music("floor", int(fm.floor_num) if is_instance_valid(fm) else 1)
         _lvl_seen = GameState.level()
     ## Deep floors hide their exits, so give the last quarter of the clock as a mercy:
     ## once the deck dims, every way down marks itself.
@@ -1313,6 +1318,10 @@ func _process(delta: float) -> void:
             w.save_to_wav(dir.path_join("%s.wav" % String(s)))
         for f in [1, 5, 10]:
             Sfx._bed(f).save_to_wav(dir.path_join("bed_%d.wav" % f))
+        for mt in ["title", "lobby", "boss", "victory", "defeat"]:
+            Sfx._music_track(mt).save_to_wav(dir.path_join("music_%s.wav" % mt))
+        for fd in [1, 4, 7]:
+            Sfx._music_track("floor_%d" % fd).save_to_wav(dir.path_join("music_floor_%d.wav" % fd))
         print("SFXDUMP ", dir)
     if GameState.level() > _lvl_seen:
         _lvl_seen = GameState.level()
@@ -1332,6 +1341,7 @@ func _process(delta: float) -> void:
         _wave_t = 0.0
         if get_tree().get_nodes_in_group("enemies").size() < MAX_ALIVE:
             _spawn_wave(WAVE_SIZE)
+            _play("horde", -4.0)
     if kills >= kills_for_boss and not _boss_spawned and not fm.boss_defeated:
         _boss_spawned = true
         if is_instance_valid(hud):
@@ -1449,6 +1459,10 @@ func _probe_summon(_at: Vector2) -> void:
 func _spawn_boss():
     if Net.is_client():
         return null  # host-authoritative boss
+    _play("boss_roar", -1.0)
+    var _bs := get_node_or_null("/root/Sfx")
+    if _bs != null:
+        _bs.music("boss")
     var b := ENEMY_SCRIPT.new()
     var spec: Dictionary = _boss_book.for_floor(int(fm.floor_num) if is_instance_valid(fm) else 1)
     b.is_boss = true
@@ -1585,6 +1599,7 @@ func _on_ticker_closed() -> void:
 ## THE AUTOPSY. Reads the run's own accounting (snapshot diff of GameState.stats)
 ## so the sheet can never disagree with the Ticker.
 func _on_ach_unlocked(_id: String, ach_name: String, _ap: int) -> void:
+    _play("achieve", -4.0)
     if _run_achs.size() < 8:
         _run_achs.append(ach_name)
 
@@ -1704,6 +1719,9 @@ func _on_boss_died(b: Node) -> void:
         hud.show_message("EXIT OPEN - E banks it, Q goes deeper", 5.0)
     if is_instance_valid(fm):
         fm.boss_defeated = true
+        var _bs := get_node_or_null("/root/Sfx")
+        if _bs != null:
+            _bs.music("floor", int(fm.floor_num))
     if Net.is_host() and is_instance_valid(fm):
         var party_xp := BOSS_XP
         var party_gold := int(round(float(_loot_value(true)) * 0.35))
@@ -1742,6 +1760,9 @@ func _on_player_died() -> void:
         return
     _dead = true
     _play("death", 2.0)
+    var _ds := get_node_or_null("/root/Sfx")
+    if _ds != null:
+        _ds.sting("defeat")
     parcels = 0                       # the dead deliver nothing
     var lost: int = PURSE.death_cost(carried, party_size())
     carried -= lost
@@ -1855,6 +1876,9 @@ func _try_descend() -> void:
                 hud.show_message("FLOOR 10 CLEARED - you win. PRESTIGE UNLOCKED: floor 11 waits on your next dive. R to run it back.", 9999.0)
         elif is_instance_valid(hud):
             hud.show_message("FLOOR %d CLEARED - you win. R to run it back." % int(fm.floor_num), 9999.0)
+        var _vs := get_node_or_null("/root/Sfx")
+        if _vs != null:
+            _vs.sting("victory")
         _dead = true
         return
     for e in get_tree().get_nodes_in_group("enemies"):
@@ -1863,6 +1887,8 @@ func _try_descend() -> void:
     var s = get_node_or_null("/root/Sfx")
     if s != null:
         s.ambience(next)
+        s.music("floor", next)
+        s.play("descend", -3.0)
     fm.boss_defeated = false
     kills = 0
     _floor_elites = 0
@@ -1917,7 +1943,8 @@ func _spawn_party_demo() -> void:
 func _local_net_state() -> Dictionary:
     return Net.state_of(player.global_position, player.facing, player.look,
         player.health, player.max_health, race_id, class_id, _hero_name(), int(fm.floor_num) if is_instance_valid(fm) else 1,
-        player.team_id)
+        player.team_id,
+        player.gender if is_instance_valid(player) else "male")
 
 func _hero_name() -> String:
     return "crawler %d" % Net.my_id()
@@ -2266,6 +2293,7 @@ func _on_pact_offer(from: int) -> void:
         hud.show_message("crawler %d swears a PACT - press V to accept, or let it lapse" % from, 4.0)
 
 func _on_pact_formed(a: int, b: int) -> void:
+    _play("pact", -3.0)
     _pact_offer_from = 0
     var me := Net.my_id()
     if a == me or b == me:
@@ -2364,6 +2392,9 @@ func _try_extract() -> bool:
             hud.show_message("This way up is locked - %s" % exit_block_reason(exits[pad]), 2.5)
         return false
     _play("extract", 0.0)
+    var _xs := get_node_or_null("/root/Sfx")
+    if _xs != null:
+        _xs.sting("victory")
     _collect_all_loot()
     _hand_over_parcels()   # a parcel you are still holding gets dropped off on the way out
     var banked := carried
@@ -2636,7 +2667,7 @@ func _selftest() -> void:
     print("death loses carried: %d (expect 0)" % carried)
 
     # --- race + class builds (Intake data) ---
-    print("roster: %d races, %d classes (expect 6, 6)" % [Defs.race_ids().size(), Defs.class_ids().size()])
+    print("roster: %d races, %d classes" % [Defs.race_ids().size(), Defs.class_ids().size()])
     var bp := PLAYER_SCRIPT.new()
     add_child(bp)
     Defs.build_player(bp, "human", "wretch")
@@ -2900,8 +2931,10 @@ func _selftest() -> void:
     GameState.reset()
 
     # --- active kit: class spell on Q, race active on E, both rank-scaled ---
-    _check("spell book covers %d classes + %d race actives" % [Spells.class_ids().size(), Spells.race_ids().size()],
-        Spells.class_ids().size() == 6 and Spells.race_ids().size() == 6)
+    _check("spell book covers every class + race active (%d + %d)" % [Spells.class_ids().size(), Spells.race_ids().size()],
+        Spells.class_ids().size() == Defs.class_ids().size() and Spells.race_ids().size() == Defs.race_ids().size())
+    _check("the demon reads Incubus male, Succubus female",
+        Defs.display_name("incubus", "male") == "Incubus" and Defs.display_name("incubus", "female") == "Succubus")
     var hex1: Dictionary = Spells.class_cast("hexer", 1)
     var hex5: Dictionary = Spells.class_cast("hexer", 5)
     _check("Void Lance rank 5 is stronger and faster (%.0f dmg/%.2fs vs %.0f dmg/%.2fs)" % [float(hex5["dmg"]), float(hex5["cd"]), float(hex1["dmg"]), float(hex1["cd"])],
@@ -3422,14 +3455,32 @@ func _selftest() -> void:
     _play("hit")
     _play("nonsense")
     _check("playing an unknown sound is ignored, not a crash", true)
+    var bank_size := Sfx.sound_names().size()
     Sfx.muted = true
     _play("hit")
     Sfx.muted = false
-    _check("mute silences without unloading the bank", Sfx.sound_names().size() == want_sounds.size())
+    _check("mute silences without unloading the bank", Sfx.sound_names().size() == bank_size)
     Sfx.muted = true
     GameState.sound_off = false
     _check("mute survives a mute toggle round-trip", Sfx.muted and not GameState.sound_off)
     Sfx.muted = false
+
+    ## --- the music: synthesized, deterministic, loopable, cached ---
+    var m_title: AudioStreamWAV = Sfx.music("title")
+    _check("title track exists and loops", m_title != null and m_title.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+    var m_floor: AudioStreamWAV = Sfx.music("floor", 1)
+    _check("floor 1 track exists and loops", m_floor != null and m_floor.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+    _check("same depth reuses the cached track", Sfx.music("floor", 1) == m_floor)
+    _check("a deeper floor is its own track", Sfx.music("floor", 7) != m_floor)
+    _check("boss and stings build", Sfx.music("boss") != null and Sfx.sting("victory") != null and Sfx.sting("defeat") != null)
+    var pk := 0.0
+    for mtrk: AudioStreamWAV in [m_title, m_floor, Sfx.music("boss")]:
+        var mdat: PackedByteArray = mtrk.data
+        for mi in mdat.size() / 2:
+            pk = maxf(pk, absf(mdat.decode_s16(mi * 2)) / 32767.0)
+    _check("the music is not silent", pk > 0.05)
+    Sfx.music("")
+    _check("an empty tag stops the music", Sfx._music_wanted == "")
 
     # --- The sound: the room itself ---
     var bed1: AudioStreamWAV = Sfx._bed(1)

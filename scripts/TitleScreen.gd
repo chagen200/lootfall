@@ -46,6 +46,7 @@ func _ready() -> void:
     _fade.modulate.a = 0.0
     _fade.mouse_filter = Control.MOUSE_FILTER_STOP
     root.add_child(_fade)
+    Sfx.music("title")
 
 ## The gate itself: stretched over the frame, dimmed so the mark reads first.
 func _backdrop(root: Control) -> void:

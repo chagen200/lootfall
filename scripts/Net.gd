@@ -170,13 +170,14 @@ func my_id() -> int:
 ## The wire shape of one crawler. Game fills this in every frame; the tests
 ## round-trip it to prove nothing drawable is lost in serialisation.
 func state_of(pos: Vector2, facing: Vector2, look: Dictionary, hp: int, max_hp: int,
-		race_id: String, class_id: String, name: String, floor: int = 1, team: int = 0) -> Dictionary:
+		race_id: String, class_id: String, name: String, floor: int = 1, team: int = 0, gender: String = "male") -> Dictionary:
 	return {
 		"x": snappedf(pos.x, 0.5), "y": snappedf(pos.y, 0.5),
 		"fx": snappedf(facing.x, 0.01), "fy": snappedf(facing.y, 0.01),
 		"look": look.duplicate(),
 		"hp": hp, "mhp": max_hp,
 		"race": race_id, "cls": class_id, "name": name, "floor": floor, "team": team,
+		"gender": gender,
 	}
 
 func _process(delta: float) -> void:

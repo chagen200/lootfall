@@ -217,4 +217,5 @@ func _buy(i: int) -> void:
 	_msg = "Equipped %s%s" % [String(it["name"]), "" if cost == 0 else "  (-%dg)" % cost]
 	_msg_t = 2.0
 	_refresh()
+	Sfx.play("buy", -4.0)
 	bought.emit(id, cost)

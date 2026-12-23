@@ -50,12 +50,14 @@ static func _read_spec(dir: String) -> Dictionary:
 	return spec
 
 ## One layered hero: { "slot": {tex, cell, cols, rows} }, empty when no art.
-static func hero_layers(race: String) -> Dictionary:
+## gender picks the body kit: "<race>_f" art when present, else the base kit.
+static func hero_layers(race: String, gender: String = "male") -> Dictionary:
 	if race == "" or race == "none":
 		return {}
-	if _cache.has(race):
-		return _cache[race]
-	var dir: String = HERO_DIR + race + "/"
+	var key: String = race + ("_f" if gender == "female" else "")
+	if _cache.has(key):
+		return _cache[key]
+	var dir: String = HERO_DIR + key + "/"
 	var spec := _read_spec(dir)
 	var layers := {}
 	for slot in SLOTS:
@@ -73,7 +75,7 @@ static func hero_layers(race: String) -> Dictionary:
 					"tint": spec.tint,
 				}
 			break
-	_cache[race] = layers
+	_cache[key] = layers
 	return layers
 
 ## Any single-file sheet outside the hero grid: assets/sprites/<key>.png

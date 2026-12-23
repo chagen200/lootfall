@@ -28,6 +28,7 @@ var weapon_family := "sword"
 var facing := Vector2.RIGHT
 var anim_phase := 0.0   # sprite-sheet walk clock (unused by the vector doll)
 var look: Dictionary = {}   # cosmetic slots, see Looks.gd
+var gender := "male"        # cosmetic body kit: male | female (never gameplay)
 var invuln := false
 ## Safehouse state, written by Game._house_tick every frame.
 var sheltered := false          # standing in any house doorway: nothing lands
@@ -463,7 +464,7 @@ func _draw() -> void:
         var t := 1.0 - mimic_time / MIMIC_FORM_TIME
         draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t * 12.0)), 2.0)
         return
-    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase)
+    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase, gender)
     if mimic_time > 0.0:
         var t2 := 1.0 - mimic_time / MIMIC_FORM_TIME
         draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t2 * 12.0)), 2.0)
