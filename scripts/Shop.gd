@@ -7,6 +7,7 @@ extends CanvasLayer
 
 const Items := preload("res://scripts/Items.gd")
 const Chrome := preload("res://scripts/Chrome.gd")
+const ICON_DIR := "res://assets/art/icons/"
 
 signal bought(item_id: String, cost: int)
 signal closed
@@ -27,6 +28,8 @@ var _rows: Array[Label] = []
 var _rowbgs: Array[ColorRect] = []
 var _detail: Label
 var _hint: Label
+var _icons: Array[TextureRect] = []
+var _icon_cache := {}
 
 func _ready() -> void:
 	layer = 25
@@ -82,7 +85,17 @@ func _build() -> void:
 		rb.color = Color(0.075, 0.075, 0.095, 1.0)
 		panel.add_child(rb)
 		_rowbgs.append(rb)
-		var l := _mk(Vector2(26, 108 + i * 62), Vector2(1060, 56), 20, Color(0.88, 0.88, 0.92))
+		# item icon (assets/art/icons/<item id>.png) - a missing icon just leaves the gap
+		var ic := TextureRect.new()
+		ic.position = Vector2(24, 104 + i * 62 + 3)
+		ic.size = Vector2(52, 52)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(ic)
+		_icons.append(ic)
+		var l := _mk(Vector2(86, 108 + i * 62), Vector2(1000, 56), 20, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
 
@@ -99,6 +112,14 @@ func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
 	return l
+
+func _icon(id: String) -> Texture2D:
+	if _icon_cache.has(id):
+		return _icon_cache[id]
+	var p := ICON_DIR + id + ".png"
+	var tx: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_icon_cache[id] = tx
+	return tx
 
 func _pad(s: String, n: int) -> String:
 	while s.length() < n:
@@ -173,9 +194,14 @@ func _refresh() -> void:
 				rb.color = Color(0.075, 0.075, 0.095, 1.0)
 		if i >= _offers.size():
 			l.text = ""
+			if i < _icons.size():
+				_icons[i].texture = null
 			continue
 		l.text = _line(i)
 		var id: String = _offers[i]
+		if i < _icons.size():
+			_icons[i].texture = _icon(id)
+			_icons[i].modulate = Color(1, 1, 1, 1) if (i == _sel or _owns(id)) else Color(0.82, 0.82, 0.88, 1)
 		var col := Color(0.88, 0.88, 0.92)
 		if i == _sel:
 			col = Color(1.0, 0.92, 0.55)

@@ -1,0 +1,56 @@
+[
+ {
+  "key": "vitality",
+  "prompt": "a bright red heart-shaped amulet of health set in a steel frame",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "edge",
+  "prompt": "a sharp steel sword blade crossed with a second smaller blade, glowing edge",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "greed",
+  "prompt": "a pile of shiny gold coins spilling from a small sack",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "hide",
+  "prompt": "a round iron-bound wooden shield",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "tempo",
+  "prompt": "a winged iron boot, sprinting",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "headstart",
+  "prompt": "a bulging leather coin pouch with gold coins at its mouth",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ }
+]

@@ -17,6 +17,8 @@ var _head_r: Label
 var _rows: Array[Label] = []
 var _detail: Label
 var _totals: Label
+var _icons: Array[TextureRect] = []
+var _icon_cache := {}
 
 func _ready() -> void:
 	layer = 26
@@ -60,7 +62,17 @@ func _build() -> void:
 	panel.add_child(sub)
 
 	for i in VaultData.count():
-		var l := _mk(Vector2(26, 96 + i * 46), Vector2(1060, 42), 19, Color(0.88, 0.88, 0.92))
+		# upgrade icon (assets/art/icons/<id>.png) - a missing icon just leaves the gap
+		var ic := TextureRect.new()
+		ic.position = Vector2(24, 96 + i * 46 + 2)
+		ic.size = Vector2(38, 38)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(ic)
+		_icons.append(ic)
+		var l := _mk(Vector2(72, 96 + i * 46), Vector2(1014, 42), 19, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
 
@@ -94,6 +106,14 @@ func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
 	l.add_theme_color_override("font_color", col)
 	return l
 
+func _icon(id: String) -> Texture2D:
+	if _icon_cache.has(id):
+		return _icon_cache[id]
+	var p := "res://assets/art/icons/" + id + ".png"
+	var tx: Texture2D = load(p) if ResourceLoader.exists(p) else null
+	_icon_cache[id] = tx
+	return tx
+
 func _pad(s: String, n: int) -> String:
 	while s.length() < n:
 		s += " "
@@ -122,6 +142,8 @@ func _refresh() -> void:
 	for i in _rows.size():
 		var e: Dictionary = VaultData.LIST[i]
 		var id := String(e["id"])
+		if i < _icons.size():
+			_icons[i].texture = _icon(id)
 		var rank := GameState.vault_rank(id)
 		var maxed := GameState.vault_maxed(id)
 		var cost := GameState.vault_cost(id)

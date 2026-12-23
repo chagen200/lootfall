@@ -1,0 +1,209 @@
+[
+ {
+  "key": "scrap_blade",
+  "prompt": "a jagged scrap-metal short sword with a taped grip and a notched dark iron blade",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "warcleaver",
+  "prompt": "a heavy brutal war cleaver with a wide notched blade and a leather-wrapped handle",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "pipe_pistol",
+  "prompt": "a crude homemade pipe pistol welded from iron plumbing pipes",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "hand_cannon",
+  "prompt": "a chunky heavy hand cannon revolver with a flared muzzle and brass fittings",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "hex_focus",
+  "prompt": "a witch's hex focus: a gnarled bone wand with a glowing purple crystal bound to its tip",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "void_lens",
+  "prompt": "a dark void lens: an obsidian ring holding a swirling purple-black eye",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "toothpicker",
+  "prompt": "a long rifle decorated with a row of sharp teeth, bone stock and dark iron barrel",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "grave_morse",
+  "prompt": "a necromancer's staff: a coiled bone spiral topped with a glowing green skull",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "world_breaker",
+  "prompt": "a colossal two-handed stone hammer with glowing orange runes cracked across its head",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "padded_vest",
+  "prompt": "a worn leather padded vest with stitched cloth panels",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "carapace",
+  "prompt": "a chitin insect-shell chest armor with layered dark green plates",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "spiked_plate",
+  "prompt": "a dark steel breastplate with long iron spikes on the shoulders",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "jinx_plate",
+  "prompt": "a black cuirass with glowing purple runes along the collar",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "void_aegis",
+  "prompt": "a black obsidian round shield with a glowing violet rim",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "lucky_coin",
+  "prompt": "a worn gold coin stamped with a skull",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "blood_charm",
+  "prompt": "a glass vial pendant of red blood hanging from a chain",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "quickstep_boots",
+  "prompt": "a pair of light leather boots with small feathers tied at the heels",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "spore_sac",
+  "prompt": "a bulging green mushroom spore sac with glowing spots",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "vanguard_badge",
+  "prompt": "a bronze shield-shaped military badge with a chevron",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "executioner_sigil",
+  "prompt": "an executioner's iron sigil: a black axe-head medallion hanging from a chain",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "hair_trigger",
+  "prompt": "a small brass mechanical trigger device with a spring and hammer",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "graves_lantern",
+  "prompt": "a rusty iron lantern holding a pale green ghost light",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ },
+ {
+  "key": "midas_core",
+  "prompt": "a glowing golden orb with molten gold veins",
+  "style": "rd_plus__topdown_item",
+  "w": 64,
+  "h": 64,
+  "n": 2,
+  "remove_bg": true
+ }
+]
