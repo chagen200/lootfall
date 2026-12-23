@@ -1782,7 +1782,10 @@ func _banner_floor() -> void:
 ## The floor's opening line names the PLACE, not just the number: the six themes are
 ## only variety if the player is told which one they walked into.
 func _floor_banner(f: int, theme_id: String, ways: int, open_n: int, hint: String) -> String:
-    return "FLOOR %d - %s. %d ways down (%d open). %s" % [f, THEMES.label(theme_id), ways, open_n, hint]
+    ## A floor with one stair is not "1 ways down" - the banner is the first thing
+    ## every dive says out loud, so it has to be grammatical. (Floor 12, 2026-12-23.)
+    return "FLOOR %d - %s. %d %s down (%d open). %s" % [f, THEMES.label(theme_id), ways,
+        "way" if ways == 1 else "ways", open_n, hint]
 
 func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
     var s = get_node_or_null("/root/Sfx")     # safe after shutdown, unlike the bare autoload name
@@ -2585,7 +2588,7 @@ func _advance_floor() -> void:
         hud.floor_mgr = fm
         hud.boss = null
         hud.carried = carried
-        hud.show_message("FLOOR %d - %s. %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, THEMES.label(THEMES.for_floor(next)), exits.size(), exits_ready(), carried], 3.5)
+        hud.show_message("FLOOR %d - %s. %d %s down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, THEMES.label(THEMES.for_floor(next)), exits.size(), "way" if exits.size() == 1 else "ways", exits_ready(), carried], 3.5)
     _spawn_wave(4)
 
 func _try_descend() -> void:
@@ -4667,6 +4670,11 @@ func _selftest() -> void:
     _check("a different floor says a different place (%s)" % line4, line4.contains(THEMES.label("desert")) and not line4.contains(THEMES.label("crypt")))
     _check("the opening line still carries the way-down count and the hint",
         line1.contains("5 ways down") and line1.contains("(0 open)") and line1.ends_with("hint"))
+    ## Floor 12 can roll a single stair, and the banner used to announce "1 ways down".
+    var line1way := _floor_banner(12, "foundry", 1, 0, "hint")
+    _check("a single stair is announced as one way down (%s)" % line1way,
+        line1way.contains("1 way down") and not line1way.contains("1 ways"))
+    _check("two stairs still read as ways", _floor_banner(3, "crypt", 2, 0, "hint").contains("2 ways down"))
 
     ## --- the air: every theme has weather, and it is honest about it ----
     var bad_air := ""

@@ -155,6 +155,10 @@ func _ready() -> void:
     _msg.add_theme_font_size_override("font_size", 22)
     _msg.text = ""
     _shadow(_msg)
+    ## The banner crosses the busiest band of a floor, so it gets an outline the
+    ## other labels do not need - it has to stay readable over torchlight and bone.
+    _msg.add_theme_constant_override("outline_size", 5)
+    _msg.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.92))
     add_child(_msg)
 
     _gate = Label.new()
@@ -314,6 +318,8 @@ func _process(delta: float) -> void:
             _party.text = "[P] party  %d crawler%s" % [Net.peer_count(), "" if Net.peer_count() == 1 else "s"]
         else:
             _party.text = "[P] the muster"
+        ## The banner sits on the same line as this prompt; step aside while it speaks.
+        _party.visible = _msg_t <= 0.0
 
     if player and is_instance_valid(player):
         var frac := 0.0

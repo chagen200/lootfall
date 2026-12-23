@@ -124,11 +124,18 @@ func _draw_puddles(_t: float) -> void:
             continue
         var c: Vector2 = p["pos"]
         var s: float = p["s"]
+        ## A wet rim under the body of the pool: without it a dark decal on dark
+        ## stone reads as a hole in the floor, which is the one thing a puddle must
+        ## never be mistaken for. (Seen on floor 6, 2026-12-23.)
+        draw_circle(c + Vector2(0, 3), 18.0 * s, Color(0.16, 0.15, 0.17, 0.30))
+        draw_circle(c + Vector2(-9.0 * s, 5.0 * s), 10.5 * s, Color(0.16, 0.15, 0.17, 0.26))
+        draw_circle(c + Vector2(10.0 * s, -2.0 * s), 9.5 * s, Color(0.16, 0.15, 0.17, 0.26))
         draw_circle(c + Vector2(0, 2), 16.0 * s, Color(0.05, 0.06, 0.09, 0.55))
         draw_circle(c + Vector2(-9.0 * s, 4.0 * s), 9.0 * s, Color(0.05, 0.06, 0.09, 0.5))
         draw_circle(c + Vector2(10.0 * s, -3.0 * s), 8.0 * s, Color(0.05, 0.06, 0.09, 0.5))
         # a cold sheen so it reads as liquid, not a stain
-        draw_arc(c + Vector2(-3.0 * s, -2.0 * s), 10.0 * s, -2.4, -1.2, 10, Color(0.35, 0.42, 0.55, 0.18), 1.5)
+        draw_arc(c + Vector2(-3.0 * s, -2.0 * s), 10.0 * s, -2.4, -1.2, 10, Color(0.42, 0.50, 0.64, 0.26), 1.8)
+        draw_arc(c + Vector2(1.0 * s, 0.0), 6.5 * s, -0.6, 0.5, 8, Color(0.42, 0.50, 0.64, 0.16), 1.4)
 
 
 func _draw_props(t: float) -> void:
