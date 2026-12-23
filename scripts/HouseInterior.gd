@@ -5,6 +5,8 @@ extends Node2D
 ## one a real station you stand at and use (E). Veterans wait along the right
 ## wall. Everything is code-drawn; nothing here is an asset.
 
+const Safehouse := preload("res://scripts/Safehouse.gd")
+
 const ROOM := Rect2(-190.0, -150.0, 380.0, 290.0)  # local walkable area
 const DOOR_POS := Vector2(0.0, 140.0)              # bottom-center door
 const ENTER_POS := Vector2(0.0, 112.0)             # where you step in
@@ -43,7 +45,7 @@ func hotspot_at(gpos: Vector2) -> String:
 	if lp.distance_to(DOOR_POS) < 46.0:
 		return "door"
 	for id in STATIONS:
-		if not SAFEHOUSE.has(GameState.safehouse_addons, String(id)):
+		if not Safehouse.has(GameState.safehouse_addons, String(id)):
 			continue
 		if lp.distance_to(STATIONS[id]) < 48.0:
 			return String(id)
@@ -92,38 +94,38 @@ func _draw() -> void:
 	draw_rect(Rect2(-26.0, ROOM.position.y - t + 9.0, 52.0, 8.0), Color(0.16, 0.21, 0.34))
 	# --- door mat + threshold
 	draw_rect(Rect2(DOOR_POS.x - 26.0, ROOM.end.y - 18.0, 52.0, 16.0), Color(0.24, 0.18, 0.12))
-	draw_string(f, Vector2(DOOR_POS.x - 30.0, ROOM.end.y + 18.0), "DOOR", 13, Color(0.55, 0.50, 0.42), HORIZONTAL_ALIGNMENT_LEFT)
+	draw_string(f, Vector2(DOOR_POS.x - 30.0, ROOM.end.y + 18.0), "DOOR", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(0.55, 0.50, 0.42))
 
 	# --- stations (only the owned ones exist as furniture)
 	var flick := 0.5 + 0.5 * sin(_t * 7.0)
 	for id in STATIONS:
-		if not SAFEHOUSE.has(GameState.safehouse_addons, String(id)):
+		if not Safehouse.has(GameState.safehouse_addons, String(id)):
 			continue
 		var p: Vector2 = STATIONS[id]
 		var focused: bool = _focus == String(id)
 		var col := Color(0.85, 0.78, 0.55) if focused else Color(0.45, 0.42, 0.38)
 		_draw_station(String(id), p, flick)
-		draw_string(f, p + Vector2(-40.0, 34.0), String(STATION_NAMES[id]), 12, col, HORIZONTAL_ALIGNMENT_LEFT)
+		draw_string(f, p + Vector2(-40.0, 34.0), String(STATION_NAMES[id]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, col)
 		if focused:
-			draw_string(f, p + Vector2(-8.0, -44.0), "E", 15, Color(1.0, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+			draw_string(f, p + Vector2(-8.0, -44.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, Color(1.0, 0.92, 0.55))
 
 	# --- veterans along the right wall
 	var vi := 0
 	for v in GameState.veterans:
 		var vp := Vector2(70.0 + float(vi) * 34.0, VET_ANCHOR.y)
-		var hue := float(vi * 0.21) % 1.0
+		var hue: float = fposmod(float(vi) * 0.21, 1.0)
 		var body := Color.from_hsv(hue, 0.45, 0.55)
 		draw_circle(vp + Vector2(0, -14.0), 5.0, Color(0.85, 0.70, 0.55))     # head
 		draw_rect(Rect2(vp - Vector2(5.0, 8.0), Vector2(10.0, 14.0)), body)   # torso
 		if _focus == "veteran":
-			draw_string(f, vp + Vector2(-6.0, -28.0), "E", 13, Color(1.0, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+			draw_string(f, vp + Vector2(-6.0, -28.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(1.0, 0.92, 0.55))
 		vi += 1
 		if vi >= 6:
 			break
 
 	# --- door focus hint
 	if _focus == "door":
-		draw_string(f, DOOR_POS + Vector2(-10.0, -34.0), "E", 15, Color(1.0, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+		draw_string(f, DOOR_POS + Vector2(-10.0, -34.0), "E", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, Color(1.0, 0.92, 0.55))
 
 ## One piece of furniture, drawn in local space around its anchor.
 func _draw_station(id: String, p: Vector2, flick: float) -> void:

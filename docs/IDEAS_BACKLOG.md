@@ -21,3 +21,8 @@
 - **Ability trees:** per-class skill trees layered on top of ranked abilities — cap complexity for non-RPG players.
 - **Loot rarity/mod system:** affixes, uniques, silly legendary abilities (LootForge-style).
 - **In-floor merchant variety:** gamble merchant, black market, repair stations.
+
+## Parked 2026-12-23 (session 3, Chase's stream-of-consciousness)
+- **Shiny-tier loot ("1 in 2000").** Ultra-rare variant drops: shiny palette swap + a signature perk, one-in-two-thousand odds, so a caught one is a story. Brag object + collector hook. Extends the rarity/mod seed above.
+- **Pets & familiars.** Open design question, both branches parked: (a) combat help — little ally that fights/covers you; (b) loot collector — vacuum that hauls drops to the strongbox. Possibly a perk-slot or safehouse-station unlock. Decide when the slice proves fun.
+- **Hidden rare classes.** Secret unlockable classes with genuinely special, SCALABLE powers (grow with use/depth/rank, HHFWM-style). Discovery should feel like a hunt, not a menu.

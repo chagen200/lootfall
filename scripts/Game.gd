@@ -93,6 +93,7 @@ var _house_inside := false       # standing inside its radius right now
 var _house_interior = null       # the walkable room behind the front door (E)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
+var _house_shot := false         # QA: --house-shot walks into the fitted interior and captures it
 var _late_reveal := false        # last-quarter mercy reveal
 const FLOOR_ART := preload("res://scripts/FloorArt.gd")
 const PURSE := preload("res://scripts/Purse.gd")
@@ -180,6 +181,11 @@ func _ready() -> void:
         elif s == "--own-house":
             _own_house = true
             _at_house = true
+        elif s == "--house-shot":
+            # QA: claimed + fully fitted house, then walk straight in the front door
+            _own_house = true
+            _at_house = true
+            _house_shot = true
         elif s.begins_with("--safe="):
             _safe = int(s.substr(7))
         elif s == "--party-demo":
@@ -220,6 +226,16 @@ func _ready() -> void:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
         _build_scene()
+        if _house_shot:
+            # QA: let the doorstep placement settle, step inside, let the room render
+            await get_tree().create_timer(0.9).timeout
+            _enter_house()
+            if is_instance_valid(player):
+                player.global_position = _house_interior.position + Vector2(0.0, 24.0)
+                player.z_index = 5            # QA: draw over the room's canvas art
+                if player._cam:
+                    player._cam.zoom = Vector2(1.7, 1.7)   # QA: fill the frame with the room
+            await get_tree().create_timer(0.8).timeout
         if _dev_gold > 0:
             carried = _dev_gold           # demo gold in hand for shop captures
             if is_instance_valid(hud):
@@ -588,6 +604,11 @@ func _on_intake_started(r: String, c: String, g := "male") -> void:
     gender = g if Defs.GENDERS.has(g) else "male"
     _intake = null
     _build_scene()
+    if _house_shot:
+        await get_tree().create_timer(0.8).timeout
+        if is_instance_valid(_house):
+            _enter_house()
+            await get_tree().create_timer(0.6).timeout
     if _shot_path != "":
         _capture_after(0.9)
 
@@ -624,6 +645,12 @@ func _build_scene() -> void:
     GameState.load_game()
     if _own_house:                    # QA: survive load_game() overwriting the claim
         GameState.safehouse_owned = true
+    if _house_shot:
+        # The interior screenshot wants a furnished house: buy every fitting.
+        for a in SAFEHOUSE.ADDONS:
+            if not SAFEHOUSE.has(GameState.safehouse_addons, String(a["id"])):
+                GameState.safehouse_addons[String(a["id"])] = 1
+        GameState.veterans = [{"name": "Ash", "race": "human", "cls": "hexer", "gender": "female", "crawls": 1}, {"name": "Brik", "race": "dwarf", "cls": "warden", "gender": "male", "crawls": 2}, {"name": "Mira", "race": "elf", "cls": "gunner", "gender": "female", "crawls": 1}]
     _run_snap = GameState.stats.duplicate()
     _run_ap0 = GameState.achievement_points
     _run_achs.clear()
@@ -1220,7 +1247,7 @@ func _house_tick() -> void:
             player.sheltered = true
             player.in_sanctuary = true
             player.sanctuary_pos = _house_interior.position
-            player.sanctuary_ward = null
+            player.sanctuary_ward = 0.0
             player.rest_tick(SAFEHOUSE.REST_HP * get_process_delta_time())
             _house_interior.set_focus(_house_interior.hotspot_at(player.global_position))
         return

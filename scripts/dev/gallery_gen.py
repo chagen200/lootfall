@@ -52,6 +52,8 @@ CARDS = [
      "Four seats, host or join, pick your body, your form and your trade before the lift goes down. Sworn fours are the classic shape - the same roster drops into squads, lone wolves or a full 64-crawler floor when the host seats it."),
     ("33_crew", "The crew", "systems",
      "Solo, but never alone - three named crawlers fill the empty seats: they follow, they cover you, they keep their word. Flatten one with your own hand and it remembers your name."),
+    ("34_house_interior", "The safehouse", "systems",
+     "Home between descents: the hearth burns, the bunk waits, the strongbox keeps the haul, and three veterans keep their own counsel by the forge. Walk up to any station for its panel - the floor outside only gets meaner from here."),
     ("19_party", "Co-op, four seats", "systems",
      "Two party members ghosted in beside the player - the classic sworn four on one floor. Those same seats scale: fireteams, squads of eight, lone wolves or a mixed drop seating up to 64 crawlers, host-seated at the lift."),
     ("29_switchboard", "The switchboard", "systems",
