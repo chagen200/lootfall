@@ -74,6 +74,7 @@ var _shot_bounties := false
 var _shot_vault := false
 var _shot_ticker := false
 var _shot_look := false
+var _shot_opts := false
 var _shot_locked := false        # QA: `--locked` paints the lobby with a body already in the save
 var _demo := ""
 var _hud_force := ""
@@ -191,6 +192,8 @@ func _ready() -> void:
             _shot_shop = true
         elif s == "--bounties":
             _shot_bounties = true
+        elif s == "--opts":
+            _shot_opts = true
         elif s == "--look":
             _shot_look = true
         elif s == "--vault":
@@ -291,6 +294,8 @@ func _ready() -> void:
             ## QA: load_game() owns hud_layout, so a forced preset has to land after it
             GameState.set_hud_layout(_hud_force)
             hud.apply_layout(_hud_force, false)
+        if _shot_opts:
+            _open_options()              # QA: capture the options sheet itself
         if _shot_shop:
             _open_shop()
         if _shot_ticker:

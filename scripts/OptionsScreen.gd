@@ -72,11 +72,11 @@ func _build() -> void:
 
 	var div := ColorRect.new()
 	div.color = Color(0.22, 0.22, 0.26, 0.8)
-	div.position = Vector2(26, 332)
+	div.position = Vector2(26, 362)
 	div.size = Vector2(940, 1)
 	panel.add_child(div)
 
-	_detail = _mk(Vector2(26, 342), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
+	_detail = _mk(Vector2(26, 374), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(_detail)
 
