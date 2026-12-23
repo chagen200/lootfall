@@ -249,11 +249,19 @@ func sound_names() -> Array:
 	_bank["pact"] = _wav(_gain(_mix([_tone(110.0, 110.0, 0.9, 0.03, 1.5, "tri"), _tone(165.0, 165.0, 0.9, 0.03, 1.5, "tri"), _tone(220.0, 220.0, 0.9, 0.05, 1.5, "sine")]), 0.5))
 	## the horde horn: a distant war horn before a wave
 	_bank["horde"] = _wav(_gain(_mix([_tone(110.0, 147.0, 1.0, 0.08, 1.2, "saw"), _tone(220.0, 294.0, 1.0, 0.08, 1.2, "saw")]), 0.35))
+	## the descent bell: the only thing on a floor that points at a stair you have not
+	## found yet. Bronze, low, and it rings long enough to hear which way it came from.
+	_bank["toll"] = _wav(_gain(_echo(_mix([
+		_tone(174.0, 171.0, 1.5, 0.004, 1.15, "sin"),
+		_tone(348.0, 342.0, 1.1, 0.004, 1.5, "sin"),
+		_tone(521.0, 515.0, 0.7, 0.004, 1.9, "sin"),
+		_noise(0.05, 0.002, 3.0, 0.7),
+	]), 0.21, 0.34), 0.5))
 	return _bank.keys()
 
 ## Fire a synth by name. Pitch wobble keeps repeated swings from machine-gunning
 ## into one flat tone.
-func play(name: String, db := 0.0, pitch := 0.06) -> void:
+func play(name: String, db := 0.0, pitch := 0.06, center := 1.0) -> void:
 	if muted or not _bank.has(name):
 		return
 	if _pool.is_empty():
@@ -262,7 +270,7 @@ func play(name: String, db := 0.0, pitch := 0.06) -> void:
 	_next = (_next + 1) % _pool.size()
 	p.stream = _bank[name]
 	p.volume_db = -6.0 + db
-	p.pitch_scale = clampf(1.0 + randf_range(-pitch, pitch), 0.5, 2.0)
+	p.pitch_scale = clampf(center + randf_range(-pitch, pitch), 0.5, 2.0)
 	p.play()
 
 func peak_time(name: String) -> float:

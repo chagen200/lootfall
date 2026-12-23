@@ -11,6 +11,8 @@ var player: Node2D = null
 var boss: Node2D = null
 var gate_open := false
 var exits: Array = []      # floor pads, set by the game each frame
+var hint_dir := Vector2.ZERO   # direction of the nearest stair you have not found
+var hint_on := false           # only while the descent window is burning down
 var _pulse := 0.0
 
 func _ready() -> void:
@@ -63,6 +65,16 @@ func _draw() -> void:
             _dot(at, 4.2, Color(1.0, 0.82, 0.25))
         else:
             _dot(_to_map(e.global_position), 2.4, Color(0.95, 0.32, 0.3, 0.9))
+
+    ## the last-minute bearing: while the window burns, a stair you have never stood
+    ## near pulls a dim chevron at the rim. Which way - never how far.
+    if hint_on and hint_dir.length() > 0.001:
+        var dir := hint_dir.normalized()
+        var per := Vector2(-dir.y, dir.x)
+        var base := half + dir * (r + 1.5)
+        var glow := Color(0.45, 0.95, 0.62, 0.30 + 0.40 * absf(sin(_pulse * 3.4)))
+        draw_line(base - dir * 3.0 + per * 3.4, base + dir * 4.5, glow, 1.7, true)
+        draw_line(base - dir * 3.0 - per * 3.4, base + dir * 4.5, glow, 1.7, true)
 
     ## ways down: filled = ready, hollow = locked, diamond = the main stair
     for ex in exits:

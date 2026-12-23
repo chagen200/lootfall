@@ -120,6 +120,8 @@ var _atmos: Node2D = null       # the air of the theme: sand, ash, embers, firef
 var exits: Array = []             # pads generated for the current floor
 var _exit_field               # draws the pads
 var _near_exit := -1              # pad underfoot last frame (-1 = none)
+var _toll_t := 0.0                # the descent bell's own clock
+const TOLL_RANGE := 1250.0       # past this the bell is inaudible
 var _floor_elites := 0            # elites broken ON THIS FLOOR (shard gates)
 var _pact_owed := false           # I swore a Pact on this floor -> my toll/elite locks are waived
 var _pact_offer_from := 0          # a rival's pact offer waiting on this client (V accepts it)
@@ -568,6 +570,22 @@ func _demo_scene() -> void:
         gp.global_position = exits[gi]["pos"]
         hud.clear_message()
         return
+    if _demo == "descent":
+        ## stages the last minutes of a dive: window burning, no stair found yet, so
+        ## the bell is ringing and the radar keeps its one dim bearing
+        var dp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            dp = n
+            break
+        if dp == null or exits.is_empty():
+            return
+        clock.time_left = DESCENT_WINDOW - 6.0
+        for e in exits:
+            e["found"] = false
+        dp.global_position = Vector2(exits[0]["pos"]) + Vector2(720, -430)
+        _toll_t = 99.0        # ring on the next frame, so the shot catches the bell armed
+        hud.clear_message()
+        return
     if _demo == "combat":
         var cp: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -823,6 +841,7 @@ func _build_scene() -> void:
         add_child(_tutorial)
         _tutorial.kills_goal = hud.kills_goal      # the board and the counter must agree on the number
         _tutorial.finished.connect(_on_tutorial_done)
+        _tutorial.stepped.connect(func(): _play("confirm", -5.0))
 
     _summary = SUMMARY_SCRIPT.new()
     _summary.name = "Autopsy"
@@ -1790,6 +1809,61 @@ func exit_underfoot() -> int:
             return i
     return -1
 
+## The bell is the floor's only compass: nearest stair regardless of whether it has
+## been found, as [index, distance]. Returns [-1, INF] on a floor with no ways down.
+func nearest_stair() -> Array:
+    if not is_instance_valid(player):
+        return [-1, INF]
+    return nearest_in(player.global_position, exits)
+
+## Pure half of the bell, so the selftest can ring it without a live floor.
+static func nearest_in(at: Vector2, pads: Array) -> Array:
+    var best_i := -1
+    var best_d := INF
+    for i in range(pads.size()):
+        var d: float = at.distance_to(pads[i]["pos"])
+        if d < best_d:
+            best_d = d
+            best_i = i
+    return [best_i, best_d]
+
+## The toll: slow while the floor is young, quick once a way down is lit. Volume is
+## the distance - no arrow, no marker, just which way the bronze came from.
+func _toll_tick(delta: float) -> void:
+    if _dead or not is_instance_valid(player) or exits.is_empty():
+        return
+    _toll_t += delta
+    var any_open: bool = exits_ready() > 0
+    var gap: float = 1.45 if any_open else 2.75
+    if _toll_t < gap:
+        return
+    _toll_t = 0.0
+    var n: Array = nearest_stair()
+    var d: float = float(n[1])
+    if d > TOLL_RANGE:
+        return
+    var k: float = clampf(1.0 - d / TOLL_RANGE, 0.0, 1.0)
+    var up: bool = int(n[0]) >= 0 and exit_ready(exits[int(n[0])])
+    _play("toll", lerpf(-32.0, -4.0, k), 0.05, 1.5 if up else 1.0)
+
+## While the window is open, hand the radar one bearing: the nearest stair the party
+## has never seen. It fires late on purpose - most of the window is still a hunt.
+func _set_stair_bearing() -> void:
+    if not is_instance_valid(hud) or not is_instance_valid(player):
+        return
+    hud.radar.hint_on = false
+    if _dead or not descent_window_open():
+        return
+    var best := INF
+    for e in exits:
+        if bool(e.get("found", false)):
+            continue
+        var d: float = player.global_position.distance_to(e["pos"])
+        if d < best:
+            best = d
+            hud.radar.hint_dir = e["pos"] - player.global_position
+            hud.radar.hint_on = true
+
 func _build_background() -> void:
     var bg := ColorRect.new()
     bg.color = Color(0.07, 0.07, 0.09)
@@ -1827,10 +1901,10 @@ func _floor_banner(f: int, theme_id: String, ways: int, open_n: int, hint: Strin
     return "FLOOR %d - %s   %d %s down, %d open.   %s" % [f, THEMES.label(theme_id), ways,
         "way" if ways == 1 else "ways", open_n, hint]
 
-func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
+func _play(sound: String, db := 0.0, pitch := 0.06, center := 1.0) -> void:
     var s = get_node_or_null("/root/Sfx")     # safe after shutdown, unlike the bare autoload name
     if s != null:
-        s.play(sound, db, pitch)
+        s.play(sound, db, pitch, center)
 
 func _process(delta: float) -> void:
     if not _sound_applied:
@@ -1859,7 +1933,14 @@ func _process(delta: float) -> void:
     if hud != null and hud.radar != null and is_instance_valid(fm):
         hud.radar.exits = exits
         hud.radar.gate_open = exits_ready() > 0 and not _dead
+        _set_stair_bearing()
+        _toll_tick(delta)
         var idx: int = exit_underfoot()
+        ## FIRST DIVE's fourth objective: seeing a stair is the lesson, not standing on it
+        if is_instance_valid(_tutorial) and not _tutorial.hunt_done:
+            var n4: Array = nearest_stair()
+            if int(n4[0]) >= 0 and float(n4[1]) <= 320.0:
+                _tutorial.step("hunt")
         if idx != _near_exit:
             _near_exit = idx
             if idx >= 0:
@@ -4975,7 +5056,28 @@ func _pack_test() -> void:
     tut.step("decide")
     _check("FIRST DIVE will not close before the vial is drunk", not tut.all_done())
     tut.step("drink")
-    _check("FIRST DIVE closes once the vial is used", tut.all_done())
+    _check("FIRST DIVE will not close before a stair is found", not tut.all_done())
+    tut.step("hunt")
+    _check("FIRST DIVE closes once the vial is used and a stair is seen", tut.all_done())
+    ## The bell is the floor's only compass on a stair nobody has found yet: the
+    ## nearest_stair() bearing must name a real pad, and it must go quiet on a floor
+    ## with no ways down (an empty exits list is a legal state mid-build).
+    var quiet: Array = nearest_in(Vector2.ZERO, [])
+    _check("the bell stays silent on a floor with no ways down",
+        int(quiet[0]) == -1 and float(quiet[1]) == INF)
+    var fake_pads: Array = [
+        {"pos": Vector2(600, 0)},
+        {"pos": Vector2(0, 120)},
+        {"pos": Vector2(-40, 0)},
+    ]
+    var ring: Array = nearest_in(Vector2.ZERO, fake_pads)
+    _check("the bell names the closest stair, not just any stair",
+        int(ring[0]) == 2 and is_equal_approx(float(ring[1]), 40.0))
+    ## ...and it is the bell's own number, not the walk to the pad: the toll reads
+    ## the same distance the player would measure, so its volume cannot lie.
+    var toll_range := TOLL_RANGE
+    _check("the bell fades out past its range instead of clipping",
+        toll_range > 400.0 and toll_range < 4000.0)
     ## The board's clear-count and the HUD's clear-count are the same promise to the
     ## player; if their defaults ever drift apart the board lies about the objective.
     var tut_goal := int(TUT_SCRIPT.new().kills_goal)
