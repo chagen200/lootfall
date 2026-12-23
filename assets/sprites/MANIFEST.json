@@ -1127,6 +1127,66 @@
     "front": 2,
     "back": 2
    }
+  },
+  {
+   "name": "herogen/undead",
+   "tag": "undead",
+   "prompt": "a shambling undead crawler wrapped in rotting burial bandages, grey-green skin, sunken hollow eyes, a tattered shroud hanging off one shoulder, dragging a rusted cleaver, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herogen\\undead.png"
+   ],
+   "request_id": "88550afd-be86-4452-bce9-4fb0868c0802",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 47
+   },
+   "seconds": 9.2,
+   "created": "2026-12-23T09:23:03"
+  },
+  {
+   "name": "herogen/mimic",
+   "tag": "mimic",
+   "prompt": "a mimic wearing a hero shape: a banded wooden treasure chest split open into a hunched body, huge toothy maw across the chest, two clawed wooden arms, iron bands and gold trim, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herogen\\mimic.png"
+   ],
+   "request_id": "6424857c-f3bf-444a-8868-cfe4bb9d9900",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 47
+   },
+   "seconds": 13.4,
+   "created": "2026-12-23T09:23:16"
+  },
+  {
+   "ingested": "undead.png",
+   "as": "undead",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-23T09:23:27"
+  },
+  {
+   "ingested": "mimic.png",
+   "as": "mimic",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-23T09:23:28"
   }
  ]
 }

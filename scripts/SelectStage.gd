@@ -35,9 +35,9 @@ func _draw() -> void:
 		draw_circle(mid, rad, Color(accent.r, accent.g, accent.b, a))
 	_draw_pedestal(w, h)
 	_draw_motes(w, h)
-	var feet := Vector2(w * 0.5, h * 0.80 + sin(_t * 1.4) * 1.6)
+	var feet := Vector2(w * 0.5, h * 0.79 + sin(_t * 1.4) * 1.6)
 	var facing := Vector2.RIGHT.rotated(sin(_t * 0.55) * 1.15)
-	LooksData.draw_hero(self, feet, 4.4, look, facing, race, 0.0, gender)
+	LooksData.draw_hero(self, feet, 4.8, look, facing, race, 0.0, gender)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.17, 0.21, 0.25), false, 1.0)
 
 ## Three stacked stone plates. Squashed with a transform so they read as discs

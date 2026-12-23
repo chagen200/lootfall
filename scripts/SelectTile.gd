@@ -83,11 +83,13 @@ func _draw_race(r: Rect2) -> void:
 	# alcove light behind the doll, in the race's own colour
 	for i in 4:
 		draw_circle(mid, 34.0 - float(i) * 7.0, Color(accent.r, accent.g, accent.b, 0.05))
-	# the doll itself: full-colour race art, feet planted above the name
-	var feet := Vector2(mid.x, r.size.y - 20.0)
-	LooksData.draw_hero(self, feet, 1.30, look, Vector2.DOWN, id, 0.0, gender, false)
-	_draw_label(title, r.size.y - 7.0, 13, r.size.x,
-		accent.lightened(0.45) if sel else Color(0.64, 0.64, 0.7))
+	# the doll itself: full-colour race art, feet planted above the name plate
+	var feet := Vector2(mid.x, r.size.y - 22.0)
+	LooksData.draw_hero(self, feet, 1.26, look, Vector2.DOWN, id, 0.0, gender, false)
+	# name plate: a scrim under the name so no doll's legs fight the letters
+	draw_rect(Rect2(1, r.size.y - 18.0, r.size.x - 2, 17.0), Color(0.0, 0.0, 0.0, 0.55), true)
+	_draw_label(title, r.size.y - 5.0, 13, r.size.x,
+		accent.lightened(0.45) if sel else Color(0.68, 0.68, 0.74))
 
 func _draw_class(r: Rect2) -> void:
 	var cx := r.size.x * 0.5
