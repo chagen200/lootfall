@@ -70,6 +70,9 @@ var _shot_vault := false
 var _shot_ticker := false
 var _shot_look := false
 var _demo := ""
+const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
+const CREW_SCRIPT := preload("res://scripts/Crew.gd")
+var _crew_nodes: Array = []               # [{node, brain, entry}] -- the offline crew
 var _dev_look: Dictionary = {}
 var _devour_kind := ""             # --devour=<kind>: QA hook, wear a form at floor start
 var _remotes: Dictionary = {}      # peer_id -> RemoteHero (the rest of the party)
@@ -629,6 +632,8 @@ func _build_scene() -> void:
     player.global_position = Vector2.ZERO
     Defs.build_player(player, race_id, class_id, gender)
     player.look = GameState.look
+    player.hero_name = "CRAWLER"
+    _boot_crew()
     var meta_hp: int = GameState.level_hp_bonus()   # meta level pays a body bonus
     if meta_hp > 0:
         player.max_health += meta_hp
@@ -1920,6 +1925,7 @@ func _try_descend() -> void:
         player.global_position = Vector2.ZERO
         player.health = player.max_health
         player.health_changed.emit(player.health, player.max_health)
+    _crew_floor_start()
     if Net.mode == "host":
         Net.floor_num = next
         Net.rpc("welcome", Net.floor_seed, next)
@@ -3801,6 +3807,7 @@ func _selftest() -> void:
     GameState.reset()
     GameState.save_game()
     _pact_test()
+    _crew_test()
     _selftest_complete = true
     print("=== selftest done ===")
 
@@ -3904,3 +3911,106 @@ class ExitField extends Node2D:
             if not ready:
                 ## a lock bar across the mouth
                 draw_line(at + Vector2(-13, 4), at + Vector2(13, 4), LOCK_C, 2.0, true)
+
+
+# ---------------------------------------------------------------------------
+# THE CREW -- AI crawlers that fill an empty roster offline. Same bodies, same
+# input path as a human: a Crew brain writes the owner's ai dictionary and the
+# player script walks, swings and casts from it. No new subsystem.
+# ---------------------------------------------------------------------------
+func _boot_crew() -> void:
+    if Net.is_online():
+        return                                  # real crawlers fill the roster online
+    for i in range(CREW_MAX):
+        var cname := String(Defs.CREW_NAMES[i % Defs.CREW_NAMES.size()])
+        var entry := {"name": cname, "crawls": 0, "grudge": {}, "outlaw": false}
+        var bot: Node = PLAYER_SCRIPT.new()
+        bot.is_bot = true                       # set before add_child: _ready reads it
+        bot.hero_name = cname
+        var rid := String(Defs.RACE_ORDER[randi() % Defs.RACE_ORDER.size()])
+        var cid := String(Defs.CLASS_ORDER[randi() % Defs.CLASS_ORDER.size()])
+        Defs.build_player(bot, rid, cid, "female" if randf() < 0.5 else "male")
+        bot.look = GameState.look
+        add_child(bot)
+        bot.global_position = player.global_position + Vector2(randf_range(-46.0, 46.0), randf_range(-46.0, 46.0))
+        var brain: Node = CREW_SCRIPT.new()
+        add_child(brain)
+        brain.brain(bot, entry)
+        var rec := {"node": bot, "brain": brain, "entry": entry}
+        bot.died.connect(_on_bot_died.bind(rec))
+        _crew_nodes.append(rec)
+
+
+func _on_bot_died(rec: Dictionary) -> void:
+    var bot: Node = rec["node"]
+    if not is_instance_valid(bot):
+        return
+    bot.visible = false                         # the fallen wait for the next floor
+    var human := String(player.hero_name) if is_instance_valid(player) else ""
+    if human != "" and String(bot.last_hit_by) == human:
+        var grudge: Dictionary = rec["entry"]["grudge"]
+        grudge[human] = true
+        Juice.number(self, bot.global_position + Vector2(0, -30), "GRUDGE", Color(1.0, 0.35, 0.3), 18)
+        if is_instance_valid(hud):
+            hud.show_message("%s will remember that." % String(rec["entry"]["name"]), 2.2)
+
+
+func _crew_floor_start() -> void:
+    if _crew_nodes.is_empty():
+        return
+    for rec in _crew_nodes:
+        var bot: Node = rec["node"]
+        var brain: Node = rec["brain"]
+        var entry: Dictionary = rec["entry"]
+        if not is_instance_valid(bot) or not is_instance_valid(brain):
+            continue
+        entry["crawls"] = int(entry.get("crawls", 0)) + 1
+        bot.health = bot.max_health             # the fallen rise with the floor
+        bot.visible = true
+        # a grudge earns one floor of hostility, then the debt is paid
+        var grudge: Dictionary = entry.get("grudge", {})
+        var outlaw := not grudge.is_empty() or randf() < 0.12
+        entry["grudge"] = {}
+        brain.outlaw = outlaw
+        bot.global_position = player.global_position + Vector2(randf_range(-46.0, 46.0), randf_range(-46.0, 46.0))
+        if outlaw:
+            Juice.number(self, bot.global_position + Vector2(0, -34), "OUTLAW", Color(1.0, 0.3, 0.3), 18)
+
+
+func _crew_test() -> void:
+    if not is_instance_valid(player):
+        player = PLAYER_SCRIPT.new()
+        player.name = "Player"
+        add_child(player)
+        player.global_position = Vector2.ZERO
+        Defs.build_player(player, String(Defs.RACE_ORDER[0]), String(Defs.CLASS_ORDER[0]), "male")
+        player.hero_name = "CRAWLER"
+    _boot_crew()
+    var crew: Array = []
+    for n in get_tree().get_nodes_in_group("player"):
+        if n.is_bot:
+            crew.append(n)
+    _check("an empty roster gets a crew of three", crew.size() == CREW_MAX)
+    var crewed := true
+    for b in crew:
+        crewed = crewed and String(b.hero_name) != "" and b.health == b.max_health
+    _check("every crawler has a name and a full bar", crewed)
+    crew[0].health = 0
+    _crew_floor_start()
+    var risen := true
+    for b in crew:
+        risen = risen and b.health > 0 and b.visible
+    _check("the fallen rise with the floor", risen)
+    var rec: Dictionary = _crew_nodes[0]
+    var bot0: Node = rec["node"]
+    bot0.last_hit_by = String(player.hero_name)
+    _on_bot_died(rec)
+    _check("a flattened crawler remembers its killer", not (rec["entry"]["grudge"] as Dictionary).is_empty())
+    _crew_floor_start()
+    _check("the grudge earns one floor of hostility", bool(rec["brain"].outlaw))
+    for r in _crew_nodes:
+        if is_instance_valid(r["node"]):
+            r["node"].free()
+        if is_instance_valid(r["brain"]):
+            r["brain"].free()
+    _crew_nodes.clear()

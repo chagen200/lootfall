@@ -532,3 +532,29 @@ Midas Core), all riding existing stat keys.
 QA: the gate now prints **262 ok-lines** (switchboard/campaign/floor/juice/chrome
 assertions included), and an aborted `_selftest` can no longer read as a pass
 (`_selftest_complete` guard - a runtime error mid-test exits 1, loudly).
+
+## The Crew (built 2026-12-22) — solo crawlers who fill the empty chairs
+
+Offline, the dungeon never feels empty: three NPC crawlers spawn beside you and
+crawl with you. They are **real players** — the same `Player.gd`, the same
+loot/pack/damage code paths — flagged `is_bot` so the roster, save and netcode
+never confuse them for humans.
+
+- **Crew of three**, named from `Defs.CREW_NAMES`, random race/class/look so the
+  party reads as a party, not mannequins.
+- **Brains** (`scripts/Crew.gd`, one Node per crawler): follow-the-leader
+  drift, opportunistic attacks on whatever the leader is shooting, pact
+  discipline (they never hit you, they honour sworn pacts), and a **grudge
+  memory** — if you flatten one with your own hand, it remembers your name.
+- **Outlaw floors**: a grudge-bearing crawler comes back next floor hostile —
+  it hunts you instead of following you. One floor of hostility, then the
+  grudge is spent. Friendly fire between crawlers stays off; the dungeon is
+  still the enemy.
+- **The fallen rise**: crew members who die wait one floor and respawn at the
+  stair with full bars — no permadeath griefing a solo run.
+- **Online, the crew never spawns** — real crawlers fill the roster; the feature
+  is strictly additive and touches nothing in the net path.
+
+QA: five new selftest assertions (roster size, names+bars, floor-rise revival,
+grudge memory, outlaw enforcement) — gate now **294 ok-lines, ALL CHECKS PASSED**.
+

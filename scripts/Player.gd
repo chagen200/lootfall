@@ -15,6 +15,14 @@ signal health_changed(current: int, maximum: int)
 signal hurt
 signal ranked_up(rank: int)
 
+var is_bot := false                  # true when a Crew brain drives this body
+var ai := {                          # the bot's voice -- the same actions the keyboard feeds
+    "dir": Vector2.ZERO, "face": Vector2.RIGHT,
+    "atk": false, "dash": false, "spell": false, "race": false,
+}
+var hero_name := ""                  # display name: chat, kill feed, the grudge ledger
+var last_hit_by := ""                # who last swung at this body
+
 const FAMILY_STATS := {
     "sword": {"range": 46.0, "arc_deg": 110.0, "damage": 12, "cooldown": 0.32},
     "gun":   {"range": 260.0, "arc_deg": 18.0,  "damage": 9,  "cooldown": 0.22},
@@ -93,6 +101,8 @@ var _race_latch := false
 
 func _ready() -> void:
     add_to_group("player")
+    if is_bot:
+        return                      # the crew borrows the human's camera
     _cam = Camera2D.new()
     add_child(_cam)
     _cam.make_current()
@@ -120,40 +130,40 @@ func _physics_process(delta: float) -> void:
             _buff_speed = 0.0
             _apply_ranks()
 
-    if use_mouse_aim:
+    if use_mouse_aim and not is_bot:
         var to_mouse := get_global_mouse_position() - global_position
         if to_mouse.length() > 8.0:
             facing = to_mouse.normalized()
 
     # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
     # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
-    var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    var dir: Vector2 = ai.dir if is_bot else Input.get_vector("move_left", "move_right", "move_up", "move_down")
     if dir != Vector2.ZERO and not use_mouse_aim:
-        facing = dir.normalized()
+        facing = ai.face if is_bot else dir.normalized()
     anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
 
-    var atk := Input.is_action_pressed("attack")
+    var atk: bool = ai.atk if is_bot else Input.is_action_pressed("attack")
     if atk and not _atk_latch:
         _atk_latch = true
         attack()
     elif not atk:
         _atk_latch = false
 
-    var dsh := Input.is_action_pressed("dash")
+    var dsh: bool = ai.dash if is_bot else Input.is_action_pressed("dash")
     if dsh and not _dash_latch:
         _dash_latch = true
         dash()
     elif not dsh:
         _dash_latch = false
 
-    var cst := Input.is_action_pressed("cast")
+    var cst: bool = ai.spell if is_bot else Input.is_action_pressed("cast")
     if cst and not _cast_latch:
         _cast_latch = true
         cast_class_spell()
     elif not cst:
         _cast_latch = false
 
-    var rct := Input.is_action_pressed("race_active")
+    var rct: bool = ai.race if is_bot else Input.is_action_pressed("race_active")
     if rct and not _race_latch:
         _race_latch = true
         cast_race_active()
@@ -199,6 +209,15 @@ func attack() -> int:
             else:
                 e.take_damage(dmg, global_position)
             hits += 1
+    # Local crew: friendly fire is ON -- a stray swing lands on a teammate, and a
+    # crewmate you flatten remembers it. The grudge ledger is real.
+    if not is_bot:
+        for h in get_tree().get_nodes_in_group("player"):
+            if h == self or not h.is_bot or h.health <= 0:
+                continue
+            if attack_hits(h.global_position, 16.0):
+                h.take_damage(dmg, global_position, hero_name)
+                hits += 1
     # rival crawlers: same arc, but the swing is only a request - the host vets the
     # team table, and a fireteam can never be split by a stray swing
     for h in get_tree().get_nodes_in_group("party_hero"):
@@ -441,7 +460,9 @@ func join_drop(team: int, grace: float = 3.0) -> void:
     team_id = team
     _pvp_grace = maxf(_pvp_grace, grace)
 
-func take_damage(amount: int, _from: Vector2 = Vector2.ZERO) -> void:
+func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "") -> void:
+    if by_name != "":
+        last_hit_by = by_name
     if invuln or sheltered:
         return                # a doorway is a doorway: nothing reaches you here
     var board: float = Rules.mult("damage_taken") if Rules != null else 1.0

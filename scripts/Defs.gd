@@ -239,3 +239,15 @@ static func roman(r: int) -> String:
             out += String(pair[1])
             n -= int(pair[0])
     return out
+
+# ---------------------------------------------------------------- the crew
+# Named AI crawlers that fill an empty roster (see scripts/Crew.gd). The lines
+# they speak are data, not code: a crew should feel like a party, not a turret.
+const CREW_NAMES := ["RAT", "MOLE", "WISP", "ECHO", "BRACK", "SIXX", "MOTE", "VEX"]
+const CREW_CHAT := {
+	"idle": ["keep moving", "gold finds us", "stay sharp", "this floor smells funny"],
+	"assist": ["nice shot", "got your back", "one more", "yes - keep them coming"],
+	"memory": ["another floor with you?", "we've done this before", "the crew remembers", "same deep, same gold"],
+	"outlaw": ["outlaw", "the gold is mine now", "nothing personal", "run while you can"],
+	"grudge": ["you again?", "remember me?", "this one's for the gold you took"],
+}
