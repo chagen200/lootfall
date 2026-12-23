@@ -7,13 +7,13 @@ const PRESTIGE_MAX := 18   # prestige dive, once floor 10 falls
 
 var floor_num: int = 1
 var room_count: int = 0
-var biome: String = ""
+var theme: String = Themes.DEFAULT
 var boss_name: String = ""
 var boss_defeated: bool = false
 var special_exit_met: bool = false
 
-const BIOMES := ["Sewer", "Mall", "Suburbs", "Trainyard", "Asylum",
-	"Casino", "Cathedral", "Foundry", "Void", "Throne"]
+## Themes.gd owns what a floor LOOKS like; this line only names the place.
+const Themes := preload("res://scripts/Themes.gd")
 
 ## Floors that offer an alternate, harder "back door" to the next floor.
 const SPECIAL_EXITS := {
@@ -34,7 +34,7 @@ static func arena_extent(floor_num: int) -> float:
 func generate_floor(n: int) -> void:
 	floor_num = clampi(n, 1, PRESTIGE_MAX)
 	room_count = 6 + int(round(1.4 * (floor_num - 1)))
-	biome = BIOMES[(floor_num - 1) % BIOMES.size()]
+	theme = Themes.for_floor(floor_num)
 	boss_name = "Gatekeeper of Floor %d" % floor_num
 	boss_defeated = false
 	special_exit_met = false

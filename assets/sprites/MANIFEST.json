@@ -1187,6 +1187,156 @@
    "cell": 48,
    "tint": "color",
    "created": "2026-12-23T09:23:28"
+  },
+  {
+   "name": "props/desert/rock_spire",
+   "tag": "rock_spire",
+   "prompt": "a jagged sandstone rock spire, wind-eroded, sun-bleached, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\desert\\rock_spire.png",
+    "assets\\sprites\\props\\desert\\rock_spire_1.png",
+    "assets\\sprites\\props\\desert\\rock_spire_2.png",
+    "assets\\sprites\\props\\desert\\rock_spire_3.png"
+   ],
+   "request_id": "1f35b52c-75db-4b5a-8b18-44087a43d91a",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 45
+   },
+   "seconds": 16.3,
+   "created": "2026-12-23T09:38:15"
+  },
+  {
+   "name": "props/desert/skull_ribs",
+   "tag": "skull_ribs",
+   "prompt": "a bleached animal ribcage half-buried in sand, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\desert\\skull_ribs.png",
+    "assets\\sprites\\props\\desert\\skull_ribs_1.png",
+    "assets\\sprites\\props\\desert\\skull_ribs_2.png",
+    "assets\\sprites\\props\\desert\\skull_ribs_3.png"
+   ],
+   "request_id": "39d20e6e-c5ea-4455-aa7c-d91894bbaa45",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 43
+   },
+   "seconds": 13.6,
+   "created": "2026-12-23T09:38:28"
+  },
+  {
+   "name": "props/jungle/fern_clump",
+   "tag": "fern_clump",
+   "prompt": "a dense clump of broad-leaf jungle ferns, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\jungle\\fern_clump.png",
+    "assets\\sprites\\props\\jungle\\fern_clump_1.png",
+    "assets\\sprites\\props\\jungle\\fern_clump_2.png",
+    "assets\\sprites\\props\\jungle\\fern_clump_3.png"
+   ],
+   "request_id": "c1f03d13-8762-4c70-be03-396093637b8f",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 42
+   },
+   "seconds": 17.9,
+   "created": "2026-12-23T09:38:46"
+  },
+  {
+   "name": "props/jungle/fallen_log",
+   "tag": "fallen_log",
+   "prompt": "a mossy fallen tree trunk with shelf fungus, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\jungle\\fallen_log.png",
+    "assets\\sprites\\props\\jungle\\fallen_log_1.png",
+    "assets\\sprites\\props\\jungle\\fallen_log_2.png",
+    "assets\\sprites\\props\\jungle\\fallen_log_3.png"
+   ],
+   "request_id": "967e4cea-fc7a-43fb-8a55-1fa08882633f",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 40
+   },
+   "seconds": 18.2,
+   "created": "2026-12-23T09:39:05"
+  },
+  {
+   "name": "props/urban/concrete_pile",
+   "tag": "concrete_pile",
+   "prompt": "a broken concrete slab pile with bent rebar, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\urban\\concrete_pile.png",
+    "assets\\sprites\\props\\urban\\concrete_pile_1.png",
+    "assets\\sprites\\props\\urban\\concrete_pile_2.png",
+    "assets\\sprites\\props\\urban\\concrete_pile_3.png"
+   ],
+   "request_id": "daca201e-9ce9-41d3-8049-6381804a40b4",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 39
+   },
+   "seconds": 15.7,
+   "created": "2026-12-23T09:39:21"
+  },
+  {
+   "name": "props/urban/barricade",
+   "tag": "barricade",
+   "prompt": "a rusted steel street barricade, dented, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+   "style": "rd_tile__tile_object",
+   "size": 64,
+   "files": [
+    "assets\\sprites\\props\\urban\\barricade.png",
+    "assets\\sprites\\props\\urban\\barricade_1.png",
+    "assets\\sprites\\props\\urban\\barricade_2.png",
+    "assets\\sprites\\props\\urban\\barricade_3.png"
+   ],
+   "request_id": "9dd84b2c-3888-4112-893a-c0a9fadc4bb0",
+   "model": "rd_fast",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 37
+   },
+   "seconds": 15.9,
+   "created": "2026-12-23T09:39:37"
   }
  ]
 }

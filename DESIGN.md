@@ -558,6 +558,12 @@ scale)`, the wave spawn ring (`ring_k`) and the radar rim all scale off that one
 The pure functions keep their historical defaults, so seeded layouts outside the game
 are byte-identical.
 
+**Floor themes (built 2026-12-23)** - `scripts/Themes.gd` + `docs/THEMES.md`: six places
+(crypt, urban ruin, jungle, desert with cliff massifs, asylum, foundry) rotate every
+floor, six floors without a repeat. A theme is palette + block profile + 64px prop set
+only - it never touches a stat, a drop or a rule. FloorArt reads the dictionary, so a new
+place is one entry in `ORDER`/`THEMES`.
+
 **Chrome** - `Chrome.gd` is the shared menu language: dark panels, thin bright
 borders, header rules, accent buttons/fields and flat code-drawn glyphs
 (blade/diamond/coin/chevron/house/spark). Intake, Muster, Shop and the Switchboard

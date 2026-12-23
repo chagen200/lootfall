@@ -1,40 +1,34 @@
 extends Node2D
 ## Procedural "set dressing" for a LOOTFALL floor: stone tiles, cracks, rubble and
-## chunky wall blocks with a top face, a highlight and a cast shadow. No art assets.
-## Every mark is hashed off the tile index, so the same floor always looks the same
-## and a reshuffled floor only costs one _draw().
+## chunky wall blocks with a top face, a highlight and a cast shadow. No art
+## assets for the ground itself.
+##
+## THEMED (2026-12-23): the palette, the block layout profile (city grid, cliff
+## massif, jungle thicket) and which 64px props grow out of the ground all come
+## from Themes.gd. One renderer, six places. Every mark is hashed off the tile
+## index, so the same floor always looks the same and a reshuffle costs one _draw().
 
 const TILE := 64.0
-var extent := 1100.0            # arena half-width; the game sets it per floor (FloorManager.arena_extent)
-const BLOCKS := 30
+const Themes := preload("res://scripts/Themes.gd")
 
-## Art kit (Retro Diffusion, assets/art/floor): a 4-variant 32 px flagstone atlas and a
-## 64 px tiling wall-block top. Both are drawn nearest-filtered at 2x under the pixel
-## sprites; missing textures fall back to the old flat fills so the headless gate and
-## any art-less checkout still draw a floor.
+## Art kit (Retro Diffusion): a 4-variant 32 px flagstone atlas and a 64 px tiling
+## wall-block top. Both are drawn nearest-filtered under the pixel sprites; missing
+## textures fall back to the flat theme fills so a headless gate and any art-less
+## checkout still draw a floor.
 const FLOOR_KIT_PATH := "res://assets/art/floor/floor_kit.png"
 const BLOCK_TOP_PATH := "res://assets/art/floor/block_top.png"
 const KIT_TILE := 32.0
-const FLOOR_TINT := Color(0.36, 0.38, 0.46)
-const BLOCK_TOP_TINT := Color(0.50, 0.52, 0.60)
+
+var extent := 1100.0            # arena half-width; the game sets it per floor
+var theme_id := Themes.DEFAULT
+var blocks: Array = []          # [Rect2, seed]
+var props: Array = []           # [asset key, ground pos, scale]
+
+var _seed_v := 1337
 var _floor_tex: Texture2D
 var _block_tex: Texture2D
 var _floor_variants := 1
-
-const C_FLOOR_A := Color(0.128, 0.134, 0.158)
-const C_FLOOR_B := Color(0.148, 0.155, 0.182)
-const C_SEAM := Color(0.074, 0.078, 0.094)
-const C_CRACK := Color(0.062, 0.065, 0.080)
-const C_RUBBLE := Color(0.215, 0.224, 0.258)
-const C_EDGE := Color(0.20, 0.18, 0.14)
-
-const C_WALL_FACE := Color(0.150, 0.158, 0.186)
-const C_WALL_TOP := Color(0.238, 0.248, 0.288)
-const C_WALL_HI := Color(0.345, 0.360, 0.412)
-const C_WALL_LIP := Color(0.092, 0.097, 0.118)
-const C_SHADOW := Color(0.0, 0.0, 0.0, 0.42)
-
-var blocks: Array = []          # [Rect2, seed] so the layout only rolls once
+static var _prop_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -49,16 +43,62 @@ func _ready() -> void:
         roll(1337)
 
 
+## The theme dictionary this floor is drawn from.
+func th() -> Dictionary:
+    return Themes.get_theme(theme_id)
+
+
+## Switch the place and re-roll the layout that depends on it.
+func apply_theme(id: String) -> void:
+    theme_id = id
+    roll(_seed_v)
+
+
 ## Rebuild the layout from a seed (floors with a shared seed look shared).
+## The draw order of the RNG is deliberate: crypt's numbers reproduce the layout
+## this renderer has always produced, so seeded floors outside the game are stable.
 func roll(seed_v: int) -> void:
+    _seed_v = seed_v
+    var t := th()
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v
     blocks.clear()
-    for i in range(BLOCKS):
-        var w := rng.randf_range(44.0, 104.0)
-        var h := rng.randf_range(44.0, 96.0)
-        var r := Rect2(Vector2(rng.randf_range(-extent * 0.89, extent * 0.89 - w), rng.randf_range(-extent * 0.63, extent * 0.63 - h)), Vector2(w, h))
+    props.clear()
+    var count := int(t["blocks"])
+    var bw: Vector2 = t["block_w"]
+    var bh: Vector2 = t["block_h"]
+    var sx := float(t["spread_x"])
+    var sy := float(t["spread_y"])
+    var align := float(t["align"])
+    var cluster := float(t["cluster"])
+    # massif anchors: cliffs and city blocks grow around a few seeds, not evenly
+    var anchors: Array = []
+    if cluster > 0.0:
+        var n_anchor: int = 2 + int(round(4.0 * cluster))
+        for i in range(n_anchor):
+            anchors.append(Vector2(
+                rng.randf_range(-extent * sx * 0.8, extent * sx * 0.8),
+                rng.randf_range(-extent * sy * 0.8, extent * sy * 0.8)))
+    for i in range(count):
+        var w := rng.randf_range(bw.x, bw.y)
+        var h := rng.randf_range(bh.x, bh.y)
+        var r := Rect2(Vector2(rng.randf_range(-extent * sx, extent * sx - w), rng.randf_range(-extent * sy, extent * sy - h)), Vector2(w, h))
+        if align > 0.0 and rng.randf() < align:
+            r.position = Vector2(round(r.position.x / TILE) * TILE, round(r.position.y / TILE) * TILE)
+        if cluster > 0.0 and anchors.size() > 0 and rng.randf() < cluster:
+            var a: Vector2 = anchors[rng.randi() % anchors.size()]
+            r.position = a + Vector2(rng.randf_range(-170.0, 170.0), rng.randf_range(-130.0, 130.0))
+        r.position.x = clampf(r.position.x, -extent * sx, extent * sx - r.size.x)
+        r.position.y = clampf(r.position.y, -extent * sy, extent * sy - r.size.y)
         blocks.append([r, rng.randi()])
+    var plist: Array = t["props"]
+    var pn := int(t["prop_n"])
+    if not plist.is_empty():
+        for i in range(pn):
+            var nm := String(plist[rng.randi() % plist.size()])
+            props.append([theme_id + "/" + nm,
+                Vector2(rng.randf_range(-extent * sx, extent * sx), rng.randf_range(-extent * sy, extent * sy)),
+                rng.randf_range(0.85, 1.15)])
     queue_redraw()
 
 
@@ -70,17 +110,32 @@ func _hash2(x: int, y: int) -> float:
 
 
 func _draw() -> void:
-    _draw_tiles()
-    _draw_rubble()
-    _draw_blocks()
-    _draw_vignette()
+    var t := th()
+    _draw_tiles(t)
+    _draw_rubble(t)
+    # props and blocks in one y-sorted pass, so a fern in front of a slab covers it
+    var order: Array = []
+    for entry in blocks:
+        order.append([entry[0].position.y + entry[0].size.y, 0, entry])
+    for entry in props:
+        order.append([entry[1].y, 1, entry])
+    order.sort_custom(func(a, b): return a[0] < b[0])
+    for o in order:
+        if int(o[1]) == 1:
+            _draw_prop(o[2], t)
+        else:
+            _draw_block(o[2], t)
+    _draw_vignette(t)
     # the outer edge of the arena, read as a wall band rather than a fence line
-    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_WALL_FACE, false, 26.0)
-    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_WALL_TOP, false, 8.0)
-    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), C_EDGE, false, 1.5)
+    var face: Color = t["wall_face"]
+    var top: Color = t["wall_top"]
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), face, false, 26.0)
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), top, false, 8.0)
+    draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), t["edge"], false, 1.5)
 
 
-func _draw_tiles() -> void:
+func _draw_tiles(t: Dictionary) -> void:
+    var tint: Color = t["floor_tint"]
     var n: int = int(extent / TILE) + 1
     for ty in range(-n, n + 1):
         for tx in range(-n, n + 1):
@@ -92,69 +147,96 @@ func _draw_tiles() -> void:
                 var k: float = 0.90 + 0.20 * _hash2(tx + 91, ty - 17)
                 draw_texture_rect_region(_floor_tex, r,
                     Rect2(v * KIT_TILE, 0.0, KIT_TILE, KIT_TILE),
-                    Color(FLOOR_TINT.r * k, FLOOR_TINT.g * k, FLOOR_TINT.b * k, 1.0))
+                    Color(tint.r * k, tint.g * k, tint.b * k, 1.0))
                 if h > 0.975:
                     # occasional dark stain so the grid never reads as perfectly regular
                     draw_rect(r, Color(0.0, 0.0, 0.0, 0.12), true)
                 continue
-            var base: Color = C_FLOOR_A.lerp(C_FLOOR_B, h)
+            var base: Color = (t["floor_a"] as Color).lerp(t["floor_b"], h)
             draw_rect(r, base, true)
             # seam: right + bottom edge, so tiles read as laid stone
-            draw_line(Vector2(r.position.x + TILE, r.position.y), Vector2(r.position.x + TILE, r.position.y + TILE), C_SEAM, 1.0)
-            draw_line(Vector2(r.position.x, r.position.y + TILE), Vector2(r.position.x + TILE, r.position.y + TILE), C_SEAM, 1.0)
+            draw_line(Vector2(r.position.x + TILE, r.position.y), Vector2(r.position.x + TILE, r.position.y + TILE), t["seam"], 1.0)
+            draw_line(Vector2(r.position.x, r.position.y + TILE), Vector2(r.position.x + TILE, r.position.y + TILE), t["seam"], 1.0)
             # a few cracked / chipped tiles
             if h > 0.90:
                 var ox: float = r.position.x
                 var oy: float = r.position.y
-                draw_line(Vector2(ox + 8.0, oy + 6.0), Vector2(ox + TILE * 0.55, oy + TILE * 0.62), C_CRACK, 1.6)
-                draw_line(Vector2(ox + TILE * 0.55, oy + TILE * 0.62), Vector2(ox + TILE - 10.0, oy + TILE - 8.0), C_CRACK, 1.6)
+                draw_line(Vector2(ox + 8.0, oy + 6.0), Vector2(ox + TILE * 0.55, oy + TILE * 0.62), t["crack"], 1.6)
+                draw_line(Vector2(ox + TILE * 0.55, oy + TILE * 0.62), Vector2(ox + TILE - 10.0, oy + TILE - 8.0), t["crack"], 1.6)
             elif h < 0.06:
-                draw_rect(Rect2(r.position + Vector2(14.0, 18.0), Vector2(20.0, 12.0)), C_SEAM, true)
+                draw_rect(Rect2(r.position + Vector2(14.0, 18.0), Vector2(20.0, 12.0)), t["seam"], true)
 
 
-func _draw_rubble() -> void:
+## Ground litter: leaf fall, grit, slag chips. Count, size and colour are the
+## theme's, so a desert floor is 55 grains and a jungle floor is 240 leaves.
+func _draw_rubble(t: Dictionary) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = 991
-    for i in range(140):
+    var rs: Vector2 = t["rubble_size"]
+    var col: Color = t["rubble"]
+    for i in range(int(t["rubble_n"])):
         var p := Vector2(rng.randf_range(-extent, extent), rng.randf_range(-extent, extent))
-        var s: float = rng.randf_range(2.0, 4.5)
-        draw_circle(p, s, C_RUBBLE)
+        var s: float = rng.randf_range(rs.x, rs.y)
+        draw_circle(p, s, col)
 
 
-func _draw_blocks() -> void:
-    ## Sorted by y so a nearer block covers the one behind it, like a top-down set.
-    var order: Array = blocks.duplicate()
-    order.sort_custom(func(a, b): return a[0].position.y + a[0].size.y < b[0].position.y + b[0].size.y)
-    for entry in order:
-        var r: Rect2 = entry[0]
-        var lift: float = 10.0            # how tall the block reads
-        var shadow := Rect2(r.position + Vector2(7.0, 9.0), r.size)
-        draw_rect(shadow, C_SHADOW, true)
-        # side face
-        var face := Rect2(r.position, r.size + Vector2(0.0, lift))
-        draw_rect(face, C_WALL_FACE, true)
-        draw_rect(face, C_WALL_LIP, false, 2.0)
-        # top face: tiled stone when the block kit is present
-        if _block_tex != null:
-            draw_texture_rect(_block_tex, Rect2(r.position, r.size), true, BLOCK_TOP_TINT)
-        else:
-            draw_rect(Rect2(r.position + Vector2(0.0, 0.0), r.size), C_WALL_TOP, true)
-        # lit edges: top + left, so light reads as coming from above-left
-        draw_line(r.position, r.position + Vector2(r.size.x, 0.0), C_WALL_HI, 2.0)
-        draw_line(r.position, r.position + Vector2(0.0, r.size.y), C_WALL_HI, 1.5)
-        # a seam across the top so big blocks don't read as one grey slab
-        var h: float = _hash2(int(r.position.x), int(r.position.y))
-        if r.size.x > 70.0:
-            var mx: float = r.position.x + r.size.x * (0.35 + 0.3 * h)
-            draw_line(Vector2(mx, r.position.y + 3.0), Vector2(mx, r.position.y + r.size.y - 3.0), C_WALL_LIP, 1.0)
+func _prop_tex(key: String) -> Texture2D:
+    if _prop_cache.has(key):
+        return _prop_cache[key]
+    var tex: Texture2D = null
+    var path: String = "res://assets/sprites/props/" + key + ".png"
+    if ResourceLoader.exists(path):
+        tex = load(path)
+    _prop_cache[key] = tex
+    return tex
 
 
-func _draw_vignette() -> void:
+## A 64px prop sprite anchored on its ground point, with its own contact shadow.
+func _draw_prop(entry: Array, t: Dictionary) -> void:
+    var tex: Texture2D = _prop_tex(String(entry[0]))
+    if tex == null:
+        return                       # art not cut yet: the theme still renders
+    var at: Vector2 = entry[1]
+    var s: float = float(entry[2])
+    var side := 64.0 * s
+    var shadow_col: Color = t["shadow"]
+    draw_set_transform(at + Vector2(2.0, 3.0), 0.0, Vector2(1.0, 0.42))
+    draw_circle(Vector2.ZERO, side * 0.34, Color(shadow_col.r, shadow_col.g, shadow_col.b, 0.5))
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    draw_texture_rect(tex, Rect2(at - Vector2(side * 0.5, side * 0.82), Vector2(side, side)), false)
+
+
+func _draw_block(entry: Array, t: Dictionary) -> void:
+    var r: Rect2 = entry[0]
+    var lift: float = 10.0            # how tall the block reads
+    var shadow_col: Color = t["shadow"]
+    draw_rect(Rect2(r.position + Vector2(7.0, 9.0), r.size), shadow_col, true)
+    # side face
+    var face := Rect2(r.position, r.size + Vector2(0.0, lift))
+    draw_rect(face, t["wall_face"], true)
+    draw_rect(face, t["wall_lip"], false, 2.0)
+    # top face: tiled stone when the block kit is present
+    if _block_tex != null:
+        draw_texture_rect(_block_tex, Rect2(r.position, r.size), true, t["block_tint"])
+    else:
+        draw_rect(Rect2(r.position, r.size), t["wall_top"], true)
+    # lit edges: top + left, so light reads as coming from above-left
+    draw_line(r.position, r.position + Vector2(r.size.x, 0.0), t["wall_hi"], 2.0)
+    draw_line(r.position, r.position + Vector2(0.0, r.size.y), t["wall_hi"], 1.5)
+    # a seam across the top so big blocks don't read as one grey slab
+    var h: float = _hash2(int(r.position.x), int(r.position.y))
+    if r.size.x > 70.0:
+        var mx: float = r.position.x + r.size.x * (0.35 + 0.3 * h)
+        draw_line(Vector2(mx, r.position.y + 3.0), Vector2(mx, r.position.y + r.size.y - 3.0), t["wall_lip"], 1.0)
+
+
+func _draw_vignette(t: Dictionary) -> void:
     ## Cheap radial-ish falloff: nested frames, brightest in the middle of the arena.
+    var vig: Color = t["vignette"]
     var steps := 26
     for i in range(steps):
         var f: float = float(i) / float(steps)
         var inset: float = f * minf(260.0, extent * 0.24)
         var a: float = 0.011 * (1.0 - f)
         draw_rect(Rect2(-extent + inset, -extent + inset, (extent - inset) * 2.0, (extent - inset) * 2.0),
-            Color(0.0, 0.0, 0.0, a), false, 26.0)
+            Color(vig.r, vig.g, vig.b, a), false, 26.0)

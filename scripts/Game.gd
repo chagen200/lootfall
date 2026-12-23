@@ -13,6 +13,7 @@ const HUD_SCRIPT := preload("res://scripts/Hud.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 const PICKUP_SCRIPT := preload("res://scripts/Pickup.gd")
 const Defs := preload("res://scripts/Defs.gd")
+const THEMES := preload("res://scripts/Themes.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
 const TITLE_SCRIPT := preload("res://scripts/TitleScreen.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
@@ -1157,6 +1158,7 @@ func _rebuild_exits() -> void:
 ## keep-outs this floor actually has - the spawn ring, the house, the pads.
 func _relayout_dressing() -> void:
     if is_instance_valid(_floor_art) and is_instance_valid(fm):
+        _floor_art.theme_id = String(fm.theme)
         _floor_art.roll(int(fm.floor_num) * 9283 + 77)
     if is_instance_valid(_dressing):
         _dressing.queue_free()
@@ -1535,6 +1537,7 @@ func _build_background() -> void:
     art.z_index = -15
     if is_instance_valid(fm):
         art.extent = fm.arena_extent(int(fm.floor_num))
+        art.theme_id = String(fm.theme)
     art.roll(int(fm.floor_num) * 7717 + 1337 if is_instance_valid(fm) else 1337)
     add_child(art)
     _floor_art = art
@@ -4160,6 +4163,35 @@ func _selftest() -> void:
     _check("...and floor 10 is still a huge floor (%d)" % int(FLOOR_SCRIPT.arena_extent(10)),
         FLOOR_SCRIPT.arena_extent(10) <= 1250.0 and FLOOR_SCRIPT.arena_extent(10) >= 1200.0)
     _check("prestige floors stop shrinking", FLOOR_SCRIPT.arena_extent(18) == FLOOR_SCRIPT.arena_extent(11))
+
+    # ---- floor themes: six places, one renderer ----
+    var first_six: Array = []
+    for tf in range(1, 7):
+        first_six.append(THEMES.for_floor(tf))
+    var seen_ids: Array = first_six.duplicate()
+    seen_ids.sort()
+    var want_ids: Array = THEMES.ORDER.duplicate()
+    want_ids.sort()
+    _check("floors 1-6 are all six places, no repeats (%s)" % ", ".join(first_six), seen_ids == want_ids)
+    _check("a theme never repeats back to back", THEMES.for_floor(6) != THEMES.for_floor(7) and THEMES.for_floor(12) != THEMES.for_floor(13))
+    var theme_keys := ["label", "blurb", "floor_a", "floor_b", "seam", "crack", "rubble",
+        "floor_tint", "block_tint", "wall_face", "wall_top", "wall_hi", "wall_lip",
+        "shadow", "edge", "vignette", "blocks", "block_w", "block_h", "spread_x",
+        "spread_y", "align", "cluster", "rubble_n", "rubble_size", "props", "prop_n"]
+    var missing_keys := ""
+    for tid in THEMES.all():
+        var tdict: Dictionary = THEMES.get_theme(String(tid))
+        for k in theme_keys:
+            if not tdict.has(k):
+                missing_keys += "%s.%s " % [tid, k]
+    _check("every theme carries every key the renderer reads (%s)" % ("ok" if missing_keys == "" else missing_keys), missing_keys == "")
+    _check("desert is cliffs, not pebbles (%d blocks, up to %dpx)" % [int(THEMES.get_theme("desert")["blocks"]), int(THEMES.get_theme("desert")["block_w"].y)],
+        int(THEMES.get_theme("desert")["blocks"]) <= 32 and float(THEMES.get_theme("desert")["block_w"].y) >= 200.0)
+    _check("the jungle is thick (%d blocks)" % int(THEMES.get_theme("jungle")["blocks"]),
+        int(THEMES.get_theme("jungle")["blocks"]) >= 36)
+    _check("only themes with art ask for props",
+        int(THEMES.get_theme("crypt")["prop_n"]) == 0 and int(THEMES.get_theme("desert")["prop_n"]) > 0)
+    _check("an unknown theme falls back to the house look", String(THEMES.get_theme("nope")["id"]) == THEMES.DEFAULT)
     var deep_k: float = FLOOR_SCRIPT.arena_extent(10) / 1100.0
     var deep_out := 0.0
     for dp in EXITS_SCRIPT.plan(10, 1337, deep_k):
