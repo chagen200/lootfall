@@ -625,3 +625,22 @@ Android export now stops at "Could not find release keystore" AFTER writing the 
 sign it by hand as the skill describes (`zipalign -p -f 4` then `apksigner sign` with the
 debug keystore, then `apksigner verify`). Web and Android are solo+crew only (no ENet
 multiplayer); Windows hosts and joins.
+
+## The floor clock, stasis and the gear rule (2026-12-23)
+
+- **Descent window**: every exit is shut until the last 5 real minutes of the floor
+  (`DESCENT_WINDOW = 300`, measured in real seconds via `clock.time_left / rate`).
+  `exit_ready` / `exit_block_reason` carry the gate; the banner names the time left.
+- **Stasis + the bell**: stepping on a ready exit in the window parks the crawler
+  (`_stasis`, player hidden + `Player.stasis` so nothing lands). At 0:00 `_bell()` drops
+  everyone parked - or home inside their own safehouse - to the next floor together via
+  `_advance_floor()`; anyone still out in the hall is taken by the collapse. The
+  safehouse only pauses the clock until the window opens (`_house_tick`, `_enter_house`).
+- **Gear rule**: gear only fits in your safehouse room or the lobby. Black Market
+  purchases mid-floor are STOWED (`_stowed[slot]`), never equipped; `_enter_house` calls
+  `_fit_stowed()`. No swapping in the middle of a boss fight.
+- **Next slice (Chase's design, not built yet)**: the wait happens in a shared
+  out-of-dungeon player-house/town lobby queue - chat, craft, sell, trade while the
+  crawl clock runs down, then everyone teleports to race/class selection together.
+  Race/class locked to the character after its first descent; a race change is a new
+  character (vault/level meta is account-wide so nothing banked is lost).

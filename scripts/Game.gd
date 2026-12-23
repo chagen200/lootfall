@@ -36,6 +36,7 @@ const MAX_ALIVE := 14
 const BOSS_XP := 120
 const FLOOR_MAX := 10
 const FLOOR_SECONDS := 60.0 * 20.0
+const DESCENT_WINDOW := 300.0    # the way down opens with the last five minutes on the floor clock
 
 var fm
 var clock
@@ -90,6 +91,8 @@ var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarante
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
 var _house_inside := false       # standing inside its radius right now
+var _stasis := false             # parked on the way down until the floor's bell
+var _stowed := {}                # slot -> item id bought mid-floor, waits for the safe room
 var _house_interior = null       # the walkable room behind the front door (E)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
@@ -491,6 +494,7 @@ func _demo_scene() -> void:
         carried = 120
         hud.carried = carried
         _floor_elites = 99
+        clock.time_left = 150.0        # the demo stages the last five minutes
         ## pick a ready exit away from the safehouse door, or its proximity message
         ## lands on top of the gate line
         var gi := -1
@@ -829,28 +833,43 @@ func _exitplay() -> void:
             print("  FAIL " + label)
 
     say.call("floor 1 has five ways down", exits.size() == 5)
+    ## the floor clock: every exit is shut until the last five minutes
+    clock.time_left = FLOOR_SECONDS
+    clock.rate = 1.0
+    say.call("exits stay shut while the floor clock is fresh", not exit_ready(exits[1]))
+    say.call("and the reason names the window", exit_block_reason(exits[1]).find("opens in") >= 0)
+    clock.time_left = 150.0
+    say.call("the last five minutes open the exits", exit_ready(exits[1]))
     say.call("main stair sealed while the Gatekeeper lives", not exit_ready(exits[0]))
     ## stand on a free side route and take it
     player.global_position = exits[1]["pos"]
     say.call("feet on a side route = pad found", exit_underfoot() == 1)
     say.call("free side route on floor 1 is open", exit_ready(exits[1]))
     _try_descend()
-    say.call("descended to floor 2 (%d)" % int(fm.floor_num), int(fm.floor_num) == 2)
+    say.call("a ready exit parks you in stasis until the bell", _stasis and int(fm.floor_num) == 1)
+    clock.time_left = 0.0
+    _bell()
+    say.call("the bell drops the parked crawler to floor 2 (%d)" % int(fm.floor_num), int(fm.floor_num) == 2 and not _stasis)
+    clock.time_left = 150.0
     say.call("floor 2 rebuilt its own routes", exits.size() == 5 and not bool(exits[0]["found"] == false) )
 
     ## floor 3 charges a toll: 45g. carry 100, land on the side route.
     fm.generate_floor(3)
     _rebuild_exits()
+    clock.time_left = 150.0
     carried = 100
     player.global_position = exits[1]["pos"]
     var before := carried
     var toll := int(exits[1]["gold"])
     _try_descend()
+    _advance_floor()
     say.call("floor 3 took the %dg toll (%d -> %d, floor %d)" % [toll, before, carried, int(fm.floor_num)], int(fm.floor_num) == 4 and carried == before - toll)
+    clock.time_left = 150.0
 
     ## floor 7 side routes want two elites broken here
     fm.generate_floor(7)
     _rebuild_exits()
+    clock.time_left = 150.0
     carried = 400
     _floor_elites = 0
     player.global_position = exits[1]["pos"]
@@ -858,12 +877,15 @@ func _exitplay() -> void:
     _floor_elites = 2
     say.call("floor 7 side route opens at 2 elites", exit_ready(exits[1]))
     _try_descend()
+    _advance_floor()
     say.call("elite-gated route descends (%d)" % int(fm.floor_num), int(fm.floor_num) == 8)
+    clock.time_left = 150.0
 
     ## floor 10: multiple ways down, main stair wants the boss AND 3 elites,
     ## and clearing it unlocks prestige instead of ending the game forever.
     fm.generate_floor(10)
     _rebuild_exits()
+    clock.time_left = 150.0
     GameState.prestige_unlocked = false
     carried = 5000
     _floor_elites = 0
@@ -946,6 +968,7 @@ func _partyplay() -> void:
     _floor_elites = 3
     fm.boss_defeated = true
     carried = 9999
+    clock.time_left = 150.0
     player.global_position = exits[0]["pos"]
     say.call("floor 10 main stair is open for a party", exit_ready(exits[0]))
     _try_descend()
@@ -1019,7 +1042,7 @@ func _houseplay() -> void:
     say.call("the floor is dressed live", is_instance_valid(_dressing))
 
     carried = 500
-    clock.time_left = 40.0
+    clock.time_left = 600.0
     clock.running = true
     player.global_position = _house.position
     _house_tick()
@@ -1029,6 +1052,11 @@ func _houseplay() -> void:
     say.call("H claims the house for 300g (500 -> %d)" % carried, bool(GameState.safehouse_owned) and carried == 200)
     _house_tick()
     say.call("inside your own house the collapse waits", not clock.running)
+    ## in the last five minutes even home only waits for the bell
+    clock.time_left = 120.0
+    _house_tick()
+    say.call("in the last five minutes the house stops pausing the clock", clock.running)
+    clock.time_left = 600.0
     say.call("the claim is permanent in the save", bool(GameState.safehouse_owned))
 
     ## --- hearth heals, and the purchase is shared --------------------
@@ -1132,8 +1160,30 @@ func _relayout_dressing() -> void:
         keep.append(Vector2(e["pos"]))
     d.relayout(f * 7919 + seed_v, ext, keep)
 
+## --- the floor clock: the way down opens in the last five minutes ---------------
+## One clock per floor (FLOOR_SECONDS, scaled by the Switchboard's collapse_rate).
+## Before the last five real minutes every exit is shut, so a floor cannot be skipped
+## by whoever gets lucky first. In the last five minutes a ready exit parks you in
+## STASIS until the bell (see _enter_stasis); at 0:00 everyone parked - or home in
+## their own safehouse - drops to the next floor together. A crawler still out in the
+## hall at the bell is taken by the collapse. Gear follows the same rule: it only fits
+## in your safehouse room or back in the lobby, never mid-fight (_gear_fits_here).
+func real_time_left() -> float:
+    if not is_instance_valid(clock):
+        return 0.0
+    return clock.time_left / maxf(0.05, clock.rate)
+
+func descent_window_open() -> bool:
+    return real_time_left() <= DESCENT_WINDOW
+
+static func mmss(secs: float) -> String:
+    var t: int = maxi(0, int(ceil(secs)))
+    return "%d:%02d" % [t / 60, t % 60]
+
 ## Can the player take this route right now?
 func exit_ready(e: Dictionary) -> bool:
+    if not descent_window_open():
+        return false
     if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
         return false
     if not _pact_waives_locks():
@@ -1145,6 +1195,8 @@ func exit_ready(e: Dictionary) -> bool:
 
 ## Why not, in words.
 func exit_block_reason(e: Dictionary) -> String:
+    if not descent_window_open():
+        return "the way down opens in %s - the last 5:00 of the floor" % mmss(real_time_left() - DESCENT_WINDOW)
     if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
         return "sealed - kill the Gatekeeper"
     if not _pact_waives_locks():
@@ -1240,9 +1292,10 @@ func _place_house() -> void:
 ## Per frame: am I inside, does the clock stop, what does the HUD say.
 func _house_tick() -> void:
     if is_instance_valid(_house_interior):
-        # In the room: the collapse is paused, the door is the exit.
+        # In the room: the collapse is paused until the last five minutes; after
+        # that the room is just a waiting room for the bell.
         if is_instance_valid(clock):
-            clock.running = false
+            clock.running = not descent_window_open()
         if is_instance_valid(player):
             player.sheltered = true
             player.in_sanctuary = true
@@ -1262,7 +1315,7 @@ func _house_tick() -> void:
             elif inside:
                 hud.show_message("A locked safehouse - %dg claims it for good. Press H." % SAFEHOUSE.claim_price(), 4.0)
     if is_instance_valid(clock):
-        var pause: bool = SAFEHOUSE.clock_paused(_house_inside, bool(GameState.safehouse_owned))
+        var pause: bool = SAFEHOUSE.clock_paused(_house_inside, bool(GameState.safehouse_owned)) and not descent_window_open()
         if pause and clock.running:
             clock.running = false
         elif not pause and not clock.running and clock.time_left > 0.0 and not _dead:
@@ -1351,7 +1404,8 @@ func _enter_house() -> void:
         player.room_rect = _house_interior.room_rect_global()
         player.global_position = _house_interior.position + HOUSE_INTERIOR.ENTER_POS
     if is_instance_valid(clock):
-        clock.running = false
+        clock.running = not descent_window_open()
+    _fit_stowed()
     if is_instance_valid(hud):
         hud.show_message("HOME - E leaves, walk to a station for its panel", 3.0)
 
@@ -1447,7 +1501,9 @@ func _banner_floor() -> void:
     if not is_instance_valid(hud) or not is_instance_valid(fm) or exits.is_empty():
         return
     var hint := "Kill the Gatekeeper to unseal the main stair."
-    if exit_ready(exits[0]):
+    if not descent_window_open():
+        hint = "The way down opens in the last 5:00 (%s left on the floor clock)." % mmss(real_time_left())
+    elif exit_ready(exits[0]):
         hint = "The main stair is open."
     elif bool(exits[0].get("special", false)):
         hint = "This floor's stair answers to nothing but the event."
@@ -1529,7 +1585,7 @@ func _process(delta: float) -> void:
         return
     _house_tick()
     if clock and clock.time_left <= 0.0:
-        _on_player_died()
+        _bell()
         return
     _wave_t += delta
     if _wave_t >= WAVE_INTERVAL:
@@ -1877,17 +1933,27 @@ func _on_shop_bought(item_id: String, cost: int) -> void:
     if not run_owned.has(item_id):
         run_owned.append(item_id)
     var bought := Items.get_item(item_id)
-    if not bought.is_empty():
-        run_gear[String(bought["slot"])] = item_id
-    if is_instance_valid(player):
-        player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
-        if is_instance_valid(_shop):
-            _shop.sync(run_owned, run_gear)
-            _shop.set_purse(carried)
+    var slot := String(bought.get("slot", ""))
+    var fitted: bool = _gear_fits_here()
+    if fitted:
+        if not bought.is_empty():
+            run_gear[slot] = item_id
+        if is_instance_valid(player):
+            player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
+    elif slot != "":
+        # the rule: nobody swaps gear in the middle of a fight. Bought mid-floor the
+        # item is STOWED in the pack; it fits when you step inside your safehouse.
+        _stowed[slot] = item_id
+    if is_instance_valid(_shop):
+        _shop.sync(run_owned, run_gear)
+        _shop.set_purse(carried)
     if is_instance_valid(hud):
         hud.carried = carried
         hud.ranks = _rank_line()
-        hud.show_message("EQUIPPED  %s" % String(bought.get("name", item_id)), 2.0)
+        if fitted:
+            hud.show_message("EQUIPPED  %s" % String(bought.get("name", item_id)), 2.0)
+        else:
+            hud.show_message("STOWED  %s - gear fits in your safehouse, not mid-fight" % String(bought.get("name", item_id)), 3.0)
 
 func _on_shop_closed() -> void:
     get_tree().paused = false
@@ -2091,6 +2157,118 @@ func _open_forge() -> void:
     add_child(_forge)
     _forge.closed.connect(func(): _forge = null)
 
+
+## Parked on the way down: the floor is in its last five minutes and you stepped on a
+## ready exit. You are untouchable and out of the fight until the bell, then everyone
+## parked drops to the next floor together (see _bell / _advance_floor).
+func _enter_stasis() -> void:
+    if _stasis:
+        return
+    _stasis = true
+    if is_instance_valid(player):
+        player.stasis = true
+        player.visible = false
+        player.velocity = Vector2.ZERO
+    if is_instance_valid(hud):
+        hud.hide_gate()
+        hud.show_message("STASIS - the floor closes in %s. Everyone drops to the next floor together." % mmss(real_time_left()), 6.0)
+    _play("descend", -6.0)
+
+func _leave_stasis() -> void:
+    if not _stasis:
+        return
+    _stasis = false
+    if is_instance_valid(player):
+        player.stasis = false
+        player.visible = true
+
+## The bell: the floor clock hit 0:00. Anyone parked on the way down, or home inside
+## their own safehouse, rides the floor down together; anyone still out in the hall is
+## taken by the collapse.
+func _bell() -> void:
+    if _dead:
+        return
+    var parked: bool = _stasis or is_instance_valid(_house_interior) \
+        or (_house_inside and bool(GameState.safehouse_owned))
+    if not parked:
+        _on_player_died()
+        return
+    _advance_floor()
+
+## Gear rule: it only fits in your safehouse room (or back in the lobby). The Black
+## Market mid-floor STOWS what you buy there; stepping inside your house fits it.
+func _gear_fits_here() -> bool:
+    return is_instance_valid(_house_interior)
+
+func _fit_stowed() -> void:
+    if _stowed.is_empty():
+        return
+    for slot in _stowed:
+        run_gear[String(slot)] = String(_stowed[slot])
+    _stowed = {}
+    if is_instance_valid(player):
+        player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
+        player.health = mini(player.health, player.max_health)
+        player.health_changed.emit(player.health, player.max_health)
+    if is_instance_valid(hud):
+        hud.ranks = _rank_line()
+        hud.show_message("STOWED GEAR FITTED - your pack is on you", 2.5)
+    _play("level", 0.0)
+
+## Take the next floor at the bell: same code the old instant descend ran, now only
+## ever called by _bell (or QA). `_stasis` / the safehouse are already cleared.
+func _advance_floor() -> void:
+    if not is_instance_valid(fm) or _dead:
+        return
+    if is_instance_valid(_house_interior):
+        _exit_house()                   # the room steps aside; you wake on the next floor
+    _leave_stasis()
+    var next: int = int(fm.floor_num) + 1
+    for e in get_tree().get_nodes_in_group("enemies"):
+        e.queue_free()
+    fm.generate_floor(next)
+    var s = get_node_or_null("/root/Sfx")
+    if s != null:
+        s.ambience(next)
+        s.music("floor", next)
+        s.play("descend", -3.0)
+    fm.boss_defeated = false
+    kills = 0
+    _floor_elites = 0
+    _boss_spawned = false
+    _wave_t = 0.0
+    _pact_owed = false          # a new floor: the previous floor's promise is spent
+    _pact_offer_from = 0
+    _rebuild_exits()
+    GameState.floors_cleared += 1
+    GameState.best_floor = maxi(GameState.best_floor, next)
+    Achievements.note("floors")
+    if _run_kills == 0:
+        Achievements.unlock("pacifist")
+    Achievements.note("depth", next, true)
+    if clock and real_time_left() >= DESCENT_WINDOW - 30.0:
+        Achievements.unlock("fast_one")     # on a ready pad as the window opened
+    _bounty_book("depth", next, true)
+    GameState.save_game()
+    if clock:
+        clock.start(FLOOR_SECONDS)
+    if is_instance_valid(player):
+        player.global_position = Vector2.ZERO
+        player.health = player.max_health
+        player.health_changed.emit(player.health, player.max_health)
+    _crew_floor_start()
+    _fill_floor()
+    if Net.mode == "host":
+        Net.floor_num = next
+        Net.rpc("welcome", Net.floor_seed, next)
+    if is_instance_valid(hud):
+        hud.kills = 0
+        hud.floor_mgr = fm
+        hud.boss = null
+        hud.carried = carried
+        hud.show_message("FLOOR %d - %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, exits.size(), exits_ready(), carried], 3.5)
+    _spawn_wave(4)
+
 func _try_descend() -> void:
     if not is_instance_valid(fm):
         return
@@ -2131,50 +2309,7 @@ func _try_descend() -> void:
             _vs.sting("victory")
         _dead = true
         return
-    for e in get_tree().get_nodes_in_group("enemies"):
-        e.queue_free()
-    fm.generate_floor(next)
-    var s = get_node_or_null("/root/Sfx")
-    if s != null:
-        s.ambience(next)
-        s.music("floor", next)
-        s.play("descend", -3.0)
-    fm.boss_defeated = false
-    kills = 0
-    _floor_elites = 0
-    _boss_spawned = false
-    _wave_t = 0.0
-    _pact_owed = false          # a new floor: the previous floor's promise is spent
-    _pact_offer_from = 0
-    _rebuild_exits()
-    GameState.floors_cleared += 1
-    GameState.best_floor = maxi(GameState.best_floor, next)
-    Achievements.note("floors")
-    if _run_kills == 0:
-        Achievements.unlock("pacifist")
-    Achievements.note("depth", next, true)
-    if clock and clock.time_left > FLOOR_SECONDS * 0.5:
-        Achievements.unlock("fast_one")
-    _bounty_book("depth", next, true)
-    GameState.save_game()
-    if clock:
-        clock.start(FLOOR_SECONDS)
-    if is_instance_valid(player):
-        player.global_position = Vector2.ZERO
-        player.health = player.max_health
-        player.health_changed.emit(player.health, player.max_health)
-    _crew_floor_start()
-    _fill_floor()
-    if Net.mode == "host":
-        Net.floor_num = next
-        Net.rpc("welcome", Net.floor_seed, next)
-    if is_instance_valid(hud):
-        hud.kills = 0
-        hud.floor_mgr = fm
-        hud.boss = null
-        hud.carried = carried
-        hud.show_message("FLOOR %d - %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, exits.size(), exits_ready(), carried], 3.5)
-    _spawn_wave(4)
+    _enter_stasis()
 
 func _spawn_party_demo() -> void:
     var mk := func(id: int, at: Vector2, look: Dictionary, hp: int):
@@ -2462,6 +2597,8 @@ func _pact_test() -> void:
     _check("a live pact holds fire (no friendly fire)", Pact.harmless(1, 2, [sworn]))
     _check("no pact -> blades are free", not Pact.harmless(1, 2, []))
     _check("a crawler is never pacted with itself", not Pact.pacted(1, 1, [sworn]))
+    clock.running = false
+    clock.time_left = 150.0        # inside the descent window, so only the locks decide
     var toll_exit := {"gold": 999, "elites": 0, "need_boss": false}
     carried = 0
     _pact_owed = false
@@ -2487,6 +2624,7 @@ func _pact_test() -> void:
     fm.special_exit_met = false
     _floor_elites = 0
     carried = 0
+    clock.time_left = FLOOR_SECONDS
 
 func _pactplay() -> void:
     _pact_test()

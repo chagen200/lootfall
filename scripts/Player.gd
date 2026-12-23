@@ -47,6 +47,7 @@ var gender := "male"        # cosmetic body kit: male | female (never gameplay)
 var invuln := false
 ## Safehouse state, written by Game._house_tick every frame.
 var sheltered := false          # standing in any house doorway: nothing lands
+var stasis := false             # parked on the way down until the floor's bell: untouchable
 var in_sanctuary := false       # inside a house you own: warded + resting
 var sanctuary_pos := Vector2.ZERO
 var sanctuary_ward := 0.0
@@ -614,7 +615,7 @@ func join_drop(team: int, grace: float = 3.0) -> void:
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "") -> void:
     if by_name != "":
         last_hit_by = by_name
-    if invuln or sheltered:
+    if invuln or sheltered or stasis:
         return                # a doorway is a doorway: nothing reaches you here
     var board: float = Rules.mult("damage_taken") if Rules != null else 1.0
     amount = int(round(float(amount) * dmg_taken_mult * board))
