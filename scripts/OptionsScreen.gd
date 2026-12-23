@@ -7,11 +7,16 @@ extends CanvasLayer
 signal closed
 
 const ROWS := [
+	{"id": "layout", "name": "HUD LAYOUT", "desc": "spread / focus / cinema - cycle it here or press F1"},
 	{"id": "shake", "name": "SCREEN SHAKE", "desc": "camera punch on hits and kills"},
 	{"id": "numbers", "name": "FLOATING NUMBERS", "desc": "damage and gain text in the world"},
 	{"id": "dressing", "name": "FLOOR DRESSING", "desc": "props, torches and dust motes"},
+	{"id": "tracker", "name": "QUEST ARROW", "desc": "edge chevron pointing at whatever you already know about"},
 	{"id": "sound", "name": "SOUND", "desc": "all game audio (M mutes too)"},
 ]
+
+## The three presets, in cycle order. Hud.gd owns the names; this is just the picker.
+const LAYOUTS := ["spread", "focus", "cinema"]
 
 var _sel := 0
 var _msg := ""
@@ -61,17 +66,17 @@ func _build() -> void:
 	panel.add_child(sub)
 
 	for i in ROWS.size():
-		var l := _mk(Vector2(26, 104 + i * 56), Vector2(940, 44), 19, Color(0.88, 0.88, 0.92))
+		var l := _mk(Vector2(26, 96 + i * 44), Vector2(940, 40), 19, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
 
 	var div := ColorRect.new()
 	div.color = Color(0.22, 0.22, 0.26, 0.8)
-	div.position = Vector2(26, 344)
+	div.position = Vector2(26, 332)
 	div.size = Vector2(940, 1)
 	panel.add_child(div)
 
-	_detail = _mk(Vector2(26, 358), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
+	_detail = _mk(Vector2(26, 342), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(_detail)
 
@@ -87,15 +92,35 @@ func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
 	l.add_theme_color_override("font_color", col)
 	return l
 
-## Current on/off state of row i. Sound mirrors the live Sfx mute.
+## Current on/off state of row i. Sound mirrors the live Sfx mute; layout is a choice,
+## not a switch, so it always reads as set and shows its name in the value slot.
 func _state(i: int) -> bool:
 	var id := String(ROWS[i]["id"])
 	if id == "sound":
 		return not Sfx.muted
+	if id == "layout":
+		return true
 	return GameState.setting(id)
+
+func _value_text(i: int) -> String:
+	if String(ROWS[i]["id"]) == "layout":
+		return "%s " % String(GameState.hud_layout).to_upper()
+	return "ON " if _state(i) else "OFF"
 
 func _toggle(i: int) -> void:
 	var id := String(ROWS[i]["id"])
+	if id == "layout":
+		var idx: int = LAYOUTS.find(String(GameState.hud_layout))
+		var nxt: String = LAYOUTS[(idx + 1) % LAYOUTS.size()]
+		GameState.set_hud_layout(nxt)
+		GameState.save_game()
+		for h in get_tree().get_nodes_in_group("hud"):
+			if h.has_method("apply_layout"):
+				h.apply_layout(nxt)
+		_msg = "HUD layout: %s" % nxt.to_upper()
+		_msg_t = 2.0
+		_refresh()
+		return
 	if id == "sound":
 		Sfx.muted = not Sfx.muted
 		GameState.sound_off = Sfx.muted
@@ -112,7 +137,7 @@ func _refresh() -> void:
 		var mark := ">" if i == _sel else " "
 		_rows[i].text = "%s  %s  [%s]  -  %s" % [
 			mark, String(ROWS[i]["name"]),
-			"ON " if on else "OFF", String(ROWS[i]["desc"])]
+			_value_text(i), String(ROWS[i]["desc"])]
 		var col := Color(0.88, 0.88, 0.92)
 		if i == _sel:
 			col = Color(1.0, 0.92, 0.55)
@@ -123,9 +148,12 @@ func _refresh() -> void:
 		_detail.text = _msg
 		_detail.add_theme_color_override("font_color", Color(0.95, 0.72, 0.45))
 	elif _sel < ROWS.size():
-		_detail.text = "%s - %s. Currently %s." % [
-			String(ROWS[_sel]["name"]), String(ROWS[_sel]["desc"]),
-			"ON" if _state(_sel) else "OFF"]
+		if String(ROWS[_sel]["id"]) == "layout":
+			_detail.text = "HUD LAYOUT - three presets: spread (corners), focus (quiet frame), cinema (world only). Currently %s. F1 cycles too." % String(GameState.hud_layout).to_upper()
+		else:
+			_detail.text = "%s - %s. Currently %s." % [
+				String(ROWS[_sel]["name"]), String(ROWS[_sel]["desc"]),
+				"ON" if _state(_sel) else "OFF"]
 		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
 
 func _unhandled_input(event: InputEvent) -> void:

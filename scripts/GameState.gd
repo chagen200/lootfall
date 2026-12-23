@@ -42,7 +42,7 @@ var sound_off := false         # audio preference, survives death and save reloa
 ## Player-facing feel options (O key). Lives in the save so the rig's preferences
 ## outlive the run. reset() deliberately leaves it alone - these belong to the
 ## player's machine, not to their progress.
-var settings := {"shake": true, "numbers": true, "dressing": true}
+var settings := {"shake": true, "numbers": true, "dressing": true, "tracker": true}
 
 ## The rig flipped a feel switch - live listeners (floor dressing, the air) rebuild.
 signal settings_changed(key: String, value: bool)
@@ -289,6 +289,16 @@ func vault_buy(id: String) -> int:
 func gear() -> Dictionary:
 	return Items.gear_from(equipped, gear_levels)
 
+var hud_layout := "spread"       # HUD preset: spread / focus / cinema (Hud.gd owns the names)
+
+## Which of the pre-made arrangements the HUD uses. Saved, so a crawler who moves
+## their cards once keeps them where they put them.
+func set_hud_layout(n: String) -> void:
+	if n == hud_layout:
+		return
+	hud_layout = n
+	save_game()
+
 func save_game() -> void:
 	var d := {
 		"credits": credits,
@@ -320,6 +330,7 @@ func save_game() -> void:
 		"sound_off": sound_off,
 		"settings": settings,
 		"first_run_done": first_run_done,
+		"hud_layout": hud_layout,
 		"veterans": veterans,
 		"gear_levels": gear_levels,
 	}
@@ -363,6 +374,7 @@ func load_game() -> bool:
 		for k in saved_settings:
 			settings[String(k)] = bool(saved_settings[k])
 	first_run_done = bool(d.get("first_run_done", false))
+	hud_layout = String(d.get("hud_layout", "spread"))
 	vault = d.get("vault", {})
 	stash = d.get("stash", {})
 	char_race = String(d.get("char_race", ""))

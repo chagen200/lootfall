@@ -76,6 +76,7 @@ var _shot_ticker := false
 var _shot_look := false
 var _shot_locked := false        # QA: `--locked` paints the lobby with a body already in the save
 var _demo := ""
+var _hud_force := ""
 var _demo_shop_page := 0        # QA: which shop page a demo screenshot should open on
 const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
 const CREW_SCRIPT := preload("res://scripts/Crew.gd")
@@ -243,6 +244,9 @@ func _ready() -> void:
             _party_test = s.substr(13)
         elif s.begins_with("--demo="):
             _demo = s.substr(7)
+        elif s.begins_with("--hud="):
+            ## QA: force one of the pre-made readout layouts for a capture
+            _hud_force = s.substr(6)
         elif s == "--fill":
             ## host-side NPC fill: pad the roster to the cap with AI crawlers
             Net.set_npc_fill(true)
@@ -283,6 +287,10 @@ func _ready() -> void:
                 hud.carried = carried
         if _demo != "":
             _demo_scene()
+        if _hud_force != "" and is_instance_valid(hud):
+            ## QA: load_game() owns hud_layout, so a forced preset has to land after it
+            GameState.set_hud_layout(_hud_force)
+            hud.apply_layout(_hud_force, false)
         if _shot_shop:
             _open_shop()
         if _shot_ticker:
@@ -1014,6 +1022,47 @@ func _exitplay() -> void:
     fm.generate_floor(19)
     say.call("nothing generates past 18 (%d)" % int(fm.floor_num), int(fm.floor_num) == 18)
 
+    ## --- the quest arrow only points at what the crawler already knows ----
+    fm.generate_floor(4)
+    _rebuild_exits()
+    clock.time_left = 1200.0        # far outside the 5:00 descent window
+    _floor_elites = 0
+    fm.boss_defeated = false
+    carried = 0
+    _dead = false
+    for n in get_tree().get_nodes_in_group("objective"):
+        n.remove_from_group("objective")        # isolate the arrow from parcel pickups
+    for e in exits:
+        e["found"] = false
+    player.global_position = exits[0]["pos"] + Vector2(600, 400)
+    var blind: Dictionary = tracker_target()
+    say.call("an unfound stair gets no arrow", blind.is_empty())
+    exits[1]["found"] = true
+    var lit: Dictionary = tracker_target()
+    say.call("a discovered stair earns an arrow", not lit.is_empty())
+    say.call("and it points at that stair",
+        not lit.is_empty() and Vector2(lit["pos"]).distance_to(Vector2(exits[1]["pos"])) < 1.0)
+    say.call("with a caption and a distance",
+        not lit.is_empty() and String(lit["caption"]) == "WAY DOWN" and String(lit["detail"]).find("m") >= 0)
+    var shut_tag: String = exit_short_tag(exits[1])
+    say.call("a shut stair says so on the tag (%s)" % shut_tag, shut_tag == "shut")
+    clock.time_left = 150.0
+    fm.boss_defeated = true
+    exits[1]["need_boss"] = false
+    exits[1]["gold"] = 0
+    exits[1]["elites"] = 0
+    var open_tag: String = exit_short_tag(exits[1])
+    say.call("an open stair needs no tag (%s)" % open_tag, open_tag == "")
+    exits[1]["elites"] = 4
+    _floor_elites = 0
+    var elite_tag: String = exit_short_tag(exits[1])
+    say.call("an elite-locked stair spells the toll out (%s)" % elite_tag, elite_tag.find("elites") >= 0)
+    exits[1]["elites"] = 0
+    exits[1]["gold"] = 250
+    var gold_tag: String = exit_short_tag(exits[1])
+    say.call("a gold toll reads as gold (%s)" % gold_tag, gold_tag.find("toll") >= 0)
+    exits[1]["gold"] = 0
+
     GameState.reset()
     GameState.save_game()
     if tally[1] == 0:
@@ -1507,6 +1556,19 @@ func exit_block_reason(e: Dictionary) -> String:
             return "needs %d elites broken here (%d/%d)" % [int(e.get("elites", 0)), _floor_elites, int(e.get("elites", 0))]
     return "open"
 
+## Why not, in a couple of words - the arrow's caption has no room for a sentence.
+func exit_short_tag(e: Dictionary) -> String:
+    if not descent_window_open():
+        return "shut"
+    if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
+        return "sealed"
+    if not _pact_waives_locks():
+        if int(e.get("gold", 0)) > carried:
+            return "toll %dg" % int(e.get("gold", 0))
+        if int(e.get("elites", 0)) > _floor_elites:
+            return "%d elites" % int(e.get("elites", 0))
+    return ""
+
 ## The Pact's promise, made physical: while a truce stands on this floor (and for the
 ## rest of the floor AFTER it shatters), the rival-locks that could strand a sworn
 ## crawler - gold tolls, elite requirements - are waived for that crawler. The boss seal
@@ -1785,6 +1847,46 @@ func _house_station_used(station_id: String) -> void:
         _:
             if is_instance_valid(hud):
                 hud.show_message("nothing happens", 1.2)
+
+## What the HUD arrow should point at, if anything. Deliberately narrow sight: only
+## things the crawler already knows. A found stair, or an objective lying in the dark.
+## An undiscovered exit returns nothing - finding those is the floor's whole job, and a
+## permanent pointer would quietly delete it.
+func tracker_target() -> Dictionary:
+    if not is_instance_valid(player) or _dead:
+        return {}
+    var me: Vector2 = player.global_position
+    var best := {}
+    var best_d := INF
+    # delivering beats fetching: once a parcel is in hand the stair is the objective
+    var delivering: bool = parcels > 0
+    if not delivering:
+        var tints := {"parcel": Color(0.55, 0.86, 1.0), "cache": Color(0.66, 1.0, 0.62),
+            "box": Color(1.0, 0.80, 0.34), "draught": Color(0.42, 0.92, 0.52)}
+        for n in get_tree().get_nodes_in_group("objective"):
+            if not is_instance_valid(n):
+                continue
+            var d: float = me.distance_to(n.global_position)
+            if d < best_d:
+                best_d = d
+                var tint: Color = tints.get(String(n.get("kind")), Color(0.66, 1.0, 0.62))
+                best = {"pos": n.global_position, "caption": String(n.get("label")),
+                    "detail": "%dm" % int(d / 10.0), "tint": tint.lightened(0.2)}
+    for e in exits:
+        if not bool(e.get("found", false)):
+            continue
+        var ep: Vector2 = e["pos"]
+        var ed: float = me.distance_to(ep)
+        if ed < best_d:
+            best_d = ed
+            var cap := "DELIVER" if delivering else "WAY DOWN"
+            var det := "%dm" % int(ed / 10.0)
+            var tag := exit_short_tag(e)
+            if tag != "":
+                det = "%s - %s" % [det, tag]
+            best = {"pos": ep, "caption": cap, "detail": det,
+                "tint": Color(0.98, 0.78, 0.36)}
+    return best
 
 func exits_found() -> int:
     var n := 0
@@ -2502,6 +2604,11 @@ func _unhandled_input(event: InputEvent) -> void:
         return
     if k == KEY_O:
         _open_options()              # options work even while the world is paused
+        get_viewport().set_input_as_handled()
+        return
+    if k == KEY_F1:
+        if is_instance_valid(hud):
+            hud.cycle_layout()       # spread / focus / cinema; the pick is saved
         get_viewport().set_input_as_handled()
         return
     if k >= KEY_1 and k <= KEY_4:
@@ -4975,6 +5082,7 @@ func _selftest() -> void:
     _pact_test()
     _crew_test()
     _pack_test()
+    _theme_test()
     _selftest_complete = true
     print("=== selftest done ===")
 
@@ -5107,13 +5215,49 @@ func _pack_test() -> void:
         not hud_probe._pack_line().contains("BOX") and not hud_probe._pack_line().contains("GATEKEEPER"))
     ## Each readout line owns its label: a shared label let the last colour override
     ## paint the whole block, which is how the gold went green.
+    ## Each readout piece owns its own node: a shared label let the last colour
+    ## override paint the whole block, which is how the gold went green. The readout
+    ## is now a top strip plus three cards (vitals, quest, carried rail), so the
+    ## check walks the card contract instead of a flat list of lines.
     var hprops: Array = []
     for pr in hud_probe.get_property_list():
         hprops.append(String(pr.get("name", "")))
     _check("every readout line has its own label",
-        hprops.has("_gold") and hprops.has("_ranks") and hprops.has("_contracts")
-        and hprops.has("_pack") and hprops.has("_boxes")
-        and hud_probe.has_method("_stack_label") and hud_probe.has_method("_line"))
+        hprops.has("_gold_lbl") and hprops.has("_ranks_lbl") and hprops.has("_pack_lbl")
+        and hprops.has("_box_lbl") and hprops.has("_quest_rows")
+        and hud_probe.has_method("_quest_lines") and hud_probe.has_method("_fit_cards"))
+    ## Three pre-made layouts, cycled with F1 and remembered between runs: a preset
+    ## may only move whole cards, never resize one into clipping a line.
+    _check("the readout offers three whole-card layouts (%s)" % str(HUD_SCRIPT.LAYOUTS),
+        HUD_SCRIPT.LAYOUTS.size() == 3 and HUD_SCRIPT.LAYOUTS.has("spread") and HUD_SCRIPT.LAYOUTS.has("focus") and HUD_SCRIPT.LAYOUTS.has("cinema")
+        and hud_probe.has_method("apply_layout") and hud_probe.has_method("cycle_layout"))
+    var saved_layout := String(GameState.hud_layout)
+    _check("the chosen layout is saved with the run (%s)" % saved_layout, saved_layout == "spread")
+    ## The quest log is derived, not authored: it reads the same numbers the strip
+    ## prints, so the objective and the counter can never disagree.
+    hud_probe.kills = 3
+    hud_probe.kills_goal = 10
+    hud_probe.carried = 240
+    hud_probe.boxes = 2
+    hud_probe.contracts = "CONTRACT: 6 hounds"
+    hud_probe.next_step = "OPEN THE VAULT"
+    var qlines: Array = hud_probe._quest_lines()
+    var qtext := ""
+    for q in qlines:
+        qtext += String(q["t"]) + "\n"
+    _check("the quest log echoes the strip's own count (%s)" % qtext.split("\n")[0],
+        qtext.contains("SLAY THE FLOOR   3 / 10") and qtext.contains("FIND THE STAIR DOWN"))
+    _check("the quest log names the gold in hand, the boxes, the contract and the nudge",
+        qtext.contains("BANK 240g") and qtext.contains("2 GATEKEEPER'S BOXES")
+        and qtext.contains("CONTRACT: 6 hounds") and qtext.contains("OPEN THE VAULT"))
+    hud_probe.kills = 10
+    hud_probe.carried = 0
+    hud_probe.boxes = 0
+    hud_probe.contracts = ""
+    hud_probe.next_step = ""
+    var done_row: Dictionary = hud_probe._quest_lines()[0]
+    _check("a finished objective strikes itself out instead of vanishing",
+        bool(done_row.get("done", false)) == true)
     hud_probe.boxes = 0
     if is_instance_valid(tut):
         tut.queue_free()
@@ -5163,6 +5307,76 @@ func _pack_test() -> void:
         voice._chat_lines.size() == 6 and voice._chat_lines[5] == "line 8")
     _check("a solo crawl refuses to pretend it was heard", not Net.say("anyone there"))
     voice.free()
+
+## VISUAL VARIETY, ASSERTED. A theme is data, so it can be checked like data: every
+## renderer key present, every prop it names actually on disk, and no two palettes
+## close enough to read as the same place. The old failure mode was silent - a typo
+## in a prop name just drew nothing, and nobody noticed until a screenshot months
+## later (2026-12-23).
+func _theme_test() -> void:
+    print("--- themes ---")
+    var required := [
+        "id", "label", "blurb", "floor_a", "floor_b", "seam", "crack", "rubble",
+        "floor_tint", "block_tint", "wall_face", "wall_top", "wall_hi", "wall_lip",
+        "shadow", "edge", "vignette", "blocks", "block_w", "block_h",
+        "spread_x", "spread_y", "align", "cluster", "rubble_n", "rubble_size",
+        "props", "prop_n", "atmos",
+    ]
+    var missing: Array = []
+    var prop_missing: Array = []
+    var palettes: Array = []
+    for id in THEMES.ORDER:
+        var t: Dictionary = THEMES.get_theme(id)
+        for k in required:
+            if not t.has(k):
+                missing.append("%s.%s" % [id, k])
+        # renderer contract: a theme names its own props under its own folder
+        for pn in t.get("props", []):
+            var path: String = "res://assets/sprites/props/%s/%s.png" % [id, String(pn)]
+            if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+                prop_missing.append("%s/%s" % [id, pn])
+        if int(t.get("prop_n", 0)) > 0 and (t.get("props", []) as Array).is_empty():
+            prop_missing.append("%s: prop_n with no props" % id)
+        palettes.append({"id": id, "c": (t["floor_a"] + t["floor_b"] + t["wall_face"]) / 3.0})
+    _check("all six themes carry every renderer key%s" % ("" if missing.is_empty() else " -> %s" % ", ".join(missing)),
+        missing.is_empty())
+    _check("every prop a theme names is on disk%s" % ("" if prop_missing.is_empty() else " -> %s" % ", ".join(prop_missing)),
+        prop_missing.is_empty())
+
+    # Distinct places: the closest pair of average palettes still has to be far
+    # enough apart to read as a different room under the same lighting.
+    var closest := 999.0
+    var pair := ""
+    for i in palettes.size():
+        for j in range(i + 1, palettes.size()):
+            var a: Color = palettes[i]["c"]
+            var b: Color = palettes[j]["c"]
+            var d: float = Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+            if d < closest:
+                closest = d
+                pair = "%s/%s" % [palettes[i]["id"], palettes[j]["id"]]
+    _check("no two floor palettes collapse into one (closest %.3f, %s)" % [closest, pair], closest > 0.055)
+
+    # The rotation has to actually rotate: floor N and N+6 are the same place, N and
+    # N+1 never are, and the first six floors are all six themes, once each.
+    var seen: Array = []
+    var rotated := true
+    for f in range(1, 7):
+        var id: String = String(THEMES.for_floor(f))
+        if seen.has(id):
+            rotated = false
+        seen.append(id)
+        if THEMES.for_floor(f + 6) != id:
+            rotated = false
+    _check("the first six floors are six different places, in a six-floor rotation", rotated and seen.size() == 6)
+
+    var bad_atmos: Array = []
+    for id in THEMES.ORDER:
+        var a: Dictionary = THEMES.get_theme(id).get("atmos", {})
+        if String(a.get("kind", "")) == "" or int(a.get("n", 0)) <= 0:
+            bad_atmos.append(id)
+    _check("every theme has air of its own%s" % ("" if bad_atmos.is_empty() else " -> %s" % ", ".join(bad_atmos)),
+        bad_atmos.is_empty())
 
 func _check(label: String, cond: bool) -> void:
     if cond:
