@@ -55,6 +55,8 @@ SHOT_ARGS = {
     "27_skins": "--pick=human,warden --floor=4 --demo=skins",
     "28_contract": "--pick=human,wretch --floor=4 --demo=contract",
     "29_switchboard": "--pick=human,wretch --floor=2 --demo=switchboard",
+    "35_jungle": "--pick=human,warden --floor=3",
+    "36_desert": "--pick=human,warden --floor=4",
     "30_doors": "--title",
 }
 
