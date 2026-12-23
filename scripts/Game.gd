@@ -19,6 +19,7 @@ const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
 const AOI_SCRIPT := preload("res://scripts/AOI.gd")
 const Teams := preload("res://scripts/Teams.gd")
+const Pact := preload("res://scripts/Pact.gd")
 const Quests := preload("res://scripts/Quests.gd")
 const Spells := preload("res://scripts/Spells.gd")
 const ELITE_MODS := ["swift", "armored", "volatile", "vampiric"]
@@ -80,6 +81,7 @@ var _start_floor := 1            # QA: --floor=7 drops straight in
 var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
+var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
 var _house_inside := false       # standing inside its radius right now
@@ -94,6 +96,8 @@ var exits: Array = []             # pads generated for the current floor
 var _exit_field               # draws the pads
 var _near_exit := -1              # pad underfoot last frame (-1 = none)
 var _floor_elites := 0            # elites broken ON THIS FLOOR (shard gates)
+var _pact_owed := false           # I swore a Pact on this floor -> my toll/elite locks are waived
+var _pact_offer_from := 0          # a rival's pact offer waiting on this client (V accepts it)
 
 func _ready() -> void:
     var args := OS.get_cmdline_user_args()
@@ -122,6 +126,10 @@ func _ready() -> void:
                 _pick = "human,wretch"
         elif s == "--houseplay":
             _want_houseplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s == "--pactplay":
+            _want_pactplay = true
             if _pick == "":
                 _pick = "human,wretch"
         elif s.begins_with("--devour="):
@@ -598,6 +606,8 @@ func _build_scene() -> void:
         _partyplay.call_deferred()
     if _want_houseplay:
         _houseplay.call_deferred()
+    if _want_pactplay:
+        _pactplay.call_deferred()
     if _start_floor > 1:
         fm.generate_floor(_start_floor)
         _rebuild_exits()
@@ -666,6 +676,9 @@ func _build_scene() -> void:
         Net.pvp_hit_received.connect(_on_pvp_hit)
         Net.spoils_received.connect(_on_spoils)
         Net.teams_changed.connect(_on_teams_changed)
+        Net.pact_offer.connect(_on_pact_offer)
+        Net.pact_formed.connect(_on_pact_formed)
+        Net.pact_broken.connect(_on_pact_broken)
     if Rules != null and not Rules.rules_changed.is_connected(_on_rules_changed):
         Rules.rules_changed.connect(_on_rules_changed)
     if _party_demo:
@@ -1008,25 +1021,35 @@ func _rebuild_exits() -> void:
     if is_instance_valid(_exit_field):
         _exit_field.queue_redraw()
 
-## Can the player take THIS route right now?
+## Can the player take this route right now?
 func exit_ready(e: Dictionary) -> bool:
     if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
         return false
-    if int(e.get("gold", 0)) > carried:
-        return false
-    if int(e.get("elites", 0)) > _floor_elites:
-        return false
+    if not _pact_waives_locks():
+        if int(e.get("gold", 0)) > carried:
+            return false
+        if int(e.get("elites", 0)) > _floor_elites:
+            return false
     return true
 
 ## Why not, in words.
 func exit_block_reason(e: Dictionary) -> String:
     if bool(e.get("need_boss", false)) and not fm.boss_defeated and not fm.special_exit_met:
         return "sealed - kill the Gatekeeper"
-    if int(e.get("gold", 0)) > carried:
-        return "needs %dg toll (carrying %dg)" % [int(e.get("gold", 0)), carried]
-    if int(e.get("elites", 0)) > _floor_elites:
-        return "needs %d elites broken here (%d/%d)" % [int(e.get("elites", 0)), _floor_elites, int(e.get("elites", 0))]
+    if not _pact_waives_locks():
+        if int(e.get("gold", 0)) > carried:
+            return "needs %dg toll (carrying %dg)" % [int(e.get("gold", 0)), carried]
+        if int(e.get("elites", 0)) > _floor_elites:
+            return "needs %d elites broken here (%d/%d)" % [int(e.get("elites", 0)), _floor_elites, int(e.get("elites", 0))]
     return "open"
+
+## The Pact's promise, made physical: while a truce stands on this floor (and for the
+## rest of the floor AFTER it shatters), the rival-locks that could strand a sworn
+## crawler - gold tolls, elite requirements - are waived for that crawler. The boss seal
+## still holds (a pact cannot skip the Gatekeeper), but when the Gatekeeper falls and the
+## truce shatters, every sworn crawler has a route out. Enough exits, for all in the pact.
+func _pact_waives_locks() -> bool:
+    return Net.pact_partner(Net.my_id()) != 0 or _pact_owed
 
 ## Floors that exist this run: 10, or 18 once prestige is open.
 func floor_cap() -> int:
@@ -1685,6 +1708,10 @@ func _on_boss_died(b: Node) -> void:
         var party_xp := BOSS_XP
         var party_gold := int(round(float(_loot_value(true)) * 0.35))
         Net.announce_boss_down(int(fm.floor_num), party_xp, party_gold)
+        ## The truce was only ever a pause between rivals. When the Gatekeeper falls it
+        ## shatters for the whole floor - and the floor keeps its promise: every sworn
+        ## crawler's toll/elite locks stay waived, so there are enough exits for all.
+        Net.expire_pacts("the Gatekeeper fell")
         if is_instance_valid(hud) and Net.peer_count() > 1:
             hud.show_message("PARTY CREDIT: +%d xp, +%dg each (%d crawlers)" % [party_xp, party_gold, Net.peer_count()], 4.0)
     Achievements.unlock("boss_hunter")
@@ -1762,6 +1789,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_ticker()
     elif k == KEY_P:
         _open_muster()
+    elif k == KEY_V and not _dead:
+        _pact_key()                      # swear / accept / break a truce with the nearest rival
     elif k == KEY_M:
         Sfx.muted = not Sfx.muted
         GameState.sound_off = Sfx.muted
@@ -1806,7 +1835,7 @@ func _try_descend() -> void:
             hud.show_message("This way down is locked - %s" % exit_block_reason(here), 2.5)
         return
     var toll := int(here.get("gold", 0))
-    if toll > 0:
+    if toll > 0 and not _pact_waives_locks():
         _purse_take(toll)
         if is_instance_valid(hud):
             hud.carried = carried
@@ -1839,6 +1868,8 @@ func _try_descend() -> void:
     _floor_elites = 0
     _boss_spawned = false
     _wave_t = 0.0
+    _pact_owed = false          # a new floor: the previous floor's promise is spent
+    _pact_offer_from = 0
     _rebuild_exits()
     GameState.floors_cleared += 1
     GameState.best_floor = maxi(GameState.best_floor, next)
@@ -2134,6 +2165,128 @@ func _on_party_boss_down(fnum: int, xp: int, gold: int) -> void:
         hud.show_message("PARTY KILL - the Gatekeeper is down. +%d xp, +%dg, EXIT OPEN (E banks, Q descends)" % [xp, gold], 5.0)
     Achievements.unlock("boss_hunter")
 
+## ---- THE PACT: rivals swear a truce, and the floor keeps its promise ----
+## "Make there enough exit for all in pact." A truce is only a pause between rivals; when
+## the Gatekeeper falls it shatters for the whole floor, and the floor WAIVES the
+## rival-locks (gold tolls, elite gates) that could strand a sworn crawler - so every sworn
+## crawler has a route out. The boss seal is not a rival-lock: a pact cannot skip the
+## Gatekeeper. V is the whole Pact verb: swear with the nearest rival, accept a rival's
+## offer, or break the truce you already swore.
+
+func _pact_test() -> void:
+    print("--- PACT: enough exits for all in the pact ---")
+    _check("1 route covers a 1-pact", Pact.enough_exits(1, 1))
+    _check("2 routes cover a 2-pact", Pact.enough_exits(2, 2))
+    _check("1 route strands a 2-pact (NOT enough exits)", not Pact.enough_exits(1, 2))
+    _check("0 routes strands any pact", not Pact.enough_exits(0, 3))
+    var sworn: Dictionary = Pact.form([], 1, 2, 0.0, 1, 1)
+    _check("a live pact holds fire (no friendly fire)", Pact.harmless(1, 2, [sworn]))
+    _check("no pact -> blades are free", not Pact.harmless(1, 2, []))
+    _check("a crawler is never pacted with itself", not Pact.pacted(1, 1, [sworn]))
+    var toll_exit := {"gold": 999, "elites": 0, "need_boss": false}
+    carried = 0
+    _pact_owed = false
+    _check("broke, no promise: a 999g toll route is locked", not exit_ready(toll_exit))
+    _check("and it names the toll", exit_block_reason(toll_exit) != "open")
+    _pact_owed = true
+    _check("sworn: the toll route opens on an EMPTY purse", exit_ready(toll_exit))
+    _check("and reads open", exit_block_reason(toll_exit) == "open")
+    var boss_exit := {"gold": 0, "elites": 0, "need_boss": true}
+    fm.boss_defeated = false
+    fm.special_exit_met = false
+    _check("the pact cannot skip a living Gatekeeper", not exit_ready(boss_exit))
+    fm.boss_defeated = true
+    _check("once the Gatekeeper falls, the main stair opens for all", exit_ready(boss_exit))
+    var elite_exit := {"gold": 0, "elites": 2, "need_boss": false}
+    _floor_elites = 0
+    _pact_owed = false
+    _check("no elites broken, no promise: the shard gate holds", not exit_ready(elite_exit))
+    _pact_owed = true
+    _check("sworn: the shard gate opens even unbroken", exit_ready(elite_exit))
+    _pact_owed = false
+    fm.boss_defeated = false
+    fm.special_exit_met = false
+    _floor_elites = 0
+    carried = 0
+
+func _pactplay() -> void:
+    _pact_test()
+    if _fails > 0:
+        print("PACT PLAY: %d assertion(s) FAILED" % _fails)
+    else:
+        print("PACT PLAY: all passed - enough exits for all in the pact")
+    get_tree().quit(1 if _fails > 0 else 0)
+
+## The nearest rival crawler to this one (ally teams are skipped - a pact is between
+## rivals, the ones who would rather stab the Gatekeeper than each other).
+func _nearest_rival_id() -> int:
+    var best := 0
+    var best_d := 1e18
+    if not is_instance_valid(player):
+        return 0
+    for h in get_tree().get_nodes_in_group("party_hero"):
+        if not is_instance_valid(h):
+            continue
+        if int(h.team) == player.team_id:
+            continue
+        var d: float = h.global_position.distance_to(player.global_position)
+        if d < best_d:
+            best_d = d
+            best = int(h.net_id)
+    return best
+
+## V is the whole Pact verb: swear with the nearest rival, accept a rival's offer, or
+## break the truce you already swore. One key, because a pact should be a quick decision.
+func _pact_key() -> void:
+    if not Net.is_online():
+        if is_instance_valid(hud):
+            hud.show_message("the Pact needs a party - host or join first", 2.5)
+        return
+    var me := Net.my_id()
+    if Net.pact_partner(me) != 0:
+        Net.break_my_pact("I broke my word")
+        return
+    if _pact_offer_from != 0:
+        var from := _pact_offer_from
+        _pact_offer_from = 0
+        Net.accept_pact(from)
+        return
+    var rival := _nearest_rival_id()
+    if rival == 0:
+        if is_instance_valid(hud):
+            hud.show_message("no rival close enough to swear a Pact with", 2.5)
+        return
+    Net.propose_pact(rival)
+    if is_instance_valid(hud):
+        hud.show_message("Pact offered to crawler %d - hold your blade" % rival, 2.5)
+
+func _on_pact_offer(from: int) -> void:
+    _pact_offer_from = from
+    if is_instance_valid(hud):
+        hud.show_message("crawler %d swears a PACT - press V to accept, or let it lapse" % from, 4.0)
+
+func _on_pact_formed(a: int, b: int) -> void:
+    _pact_offer_from = 0
+    var me := Net.my_id()
+    if a == me or b == me:
+        _pact_owed = true
+        if is_instance_valid(hud):
+            hud.show_message("PACT SWORN - no blood until the Gatekeeper falls; every route is yours", 5.0)
+    elif is_instance_valid(hud):
+        hud.show_message("crawler %d and %d swear a PACT" % [a, b], 3.0)
+    if is_instance_valid(_exit_field):
+        _exit_field.queue_redraw()
+
+func _on_pact_broken(a: int, b: int, reason: String) -> void:
+    _pact_offer_from = 0
+    var me := Net.my_id()
+    if a == me or b == me:
+        _pact_owed = true
+    if is_instance_valid(hud):
+        hud.show_message("PACT BROKEN (%s) - the truce is over, blades drawn" % reason, 4.0)
+    if is_instance_valid(_exit_field):
+        _exit_field.queue_redraw()
+
 func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
     if Net.mode != "client" or not is_instance_valid(fm):
         return
@@ -2147,6 +2300,8 @@ func _on_net_welcomed(_seed_value: int, fnum: int) -> void:
     _floor_elites = 0
     _boss_spawned = false
     _wave_t = 0.0
+    _pact_owed = false          # a new floor: the previous floor's promise is spent
+    _pact_offer_from = 0
     _rebuild_exits()
     if is_instance_valid(player):
         player.global_position = Vector2.ZERO
@@ -3586,6 +3741,7 @@ func _selftest() -> void:
 
     GameState.reset()
     GameState.save_game()
+    _pact_test()
     _selftest_complete = true
     print("=== selftest done ===")
 

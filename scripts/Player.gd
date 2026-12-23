@@ -205,6 +205,8 @@ func attack() -> int:
             continue
         if not Teams.can_hurt(team_id, int(h.team)):
             continue
+        if Net.pact_harmless(Net.my_id(), int(h.net_id)):
+            continue                                   # a sworn truce: the swing passes through
         if attack_hits(h.global_position, 14.0):
             Net.pvp_hit(int(h.net_id), dmg, global_position.x, global_position.y)
             hits += 1

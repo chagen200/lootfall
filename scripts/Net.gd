@@ -1,6 +1,7 @@
 extends Node
 const Boot := preload("res://scripts/Boot.gd")
 const Teams := preload("res://scripts/Teams.gd")
+const Pact := preload("res://scripts/Pact.gd")
 const AOI_SCRIPT := preload("res://scripts/AOI.gd")
 ## THE PARTY - the co-op spine.
 ##
@@ -21,6 +22,10 @@ signal bank_received(amount: int)
 signal enemies_changed(table: Dictionary)
 signal boss_down(fnum: int, xp: int, gold: int)
 signal teams_changed()
+signal pact_offer(from: int)             # a rival wants a truce with YOU
+signal pact_formed(a: int, b: int)       # the vow is sworn
+signal pact_broken(a: int, b: int, reason: String)
+signal pacts_changed()
 ## The host vetted a swing at this crawler and says it lands. Game applies it.
 signal pvp_hit_received(dmg: int, from_team: int, from_id: int, fx: float, fy: float)
 ## A rival we dropped: the host says what spills out of their pack.
@@ -57,6 +62,9 @@ var _pvp_relayed := 0               # swings the host has passed on, for the sco
 var _aoi = AOI_SCRIPT.new()         # host: where the crawlers are, 256u cells
 var _eaoi = AOI_SCRIPT.new()        # host: and where the horde is
 var _vis: Array = []                # reused query buffer, so 20 Hz allocates nothing
+var pacts: Array = []               # THE PACT: host truth, mirrored by clients (Pact.gd dicts)
+var pending_pact: Dictionary = {}   # proposer_id -> target_id awaiting a yes
+var _pact_next_id := 1
 
 func _ready() -> void:
 	if Boot.skipped("Net"): return
@@ -345,11 +353,158 @@ func vet_pvp(sender: int, target_id: int, dmg: int) -> bool:
 		return false                       # not on this floor
 	if not peers.has(target_id) and target_id != 1:
 		return false
+	if Pact.pacted(sender, target_id, pacts):
+		return false                       # a sworn truce: the swing passes through
 	return Teams.can_hurt(team_of(sender), team_of(target_id))
 
 @rpc("authority", "call_remote", "reliable")
 func recv_pvp_hit(dmg: int, from_team: int, from_id: int, fx: float, fy: float) -> void:
 	pvp_hit_received.emit(dmg, from_team, from_id, fx, fy)
+
+# ---- THE PACT: a temporary truce between two rivals -------------------------
+##
+## Two crawlers who would rather stab the Gatekeeper than each other can swear a
+## PACT while they stand close. It is hold-fire only - no XP, no bank, no shared
+## loot - and it snaps the instant the prize is gone, they drift apart, or either
+## breaks it. The HOST is the sole authority on who is pacted to whom (same as the
+## team table): a client can ASK for a truce, but only the host's pacts table makes
+## one real, and only the host's table says a swing may pass through.
+##
+## THE EXIT GUARANTEE lives in Game.gd: while a pact is sworn the floor waives its
+## toll and elite locks for the pact, and when the pact breaks every route opens, so
+## all N members leave by N doors. Pact.gd holds the pure rule; this is the wire.
+
+## Where a crawler stands, as the host sees it (the host's own body is local_state).
+func peer_pos(id: int) -> Vector2:
+	if id == my_id():
+		var ls: Dictionary = local_state
+		return Vector2(float(ls.get("x", 0.0)), float(ls.get("y", 0.0)))
+	var st: Dictionary = peers.get(id, {})
+	return Vector2(float(st.get("x", 0.0)), float(st.get("y", 0.0)))
+
+## The truce needs two bodies close enough to mean it. The host double-checks the
+## range the client claimed; unknown positions (offline, a demo ghost) are trusted.
+func _pact_in_range(a: int, b: int) -> bool:
+	var pa := peer_pos(a)
+	var pb := peer_pos(b)
+	if pa == Vector2.ZERO and pb == Vector2.ZERO:
+		return true
+	return pa.distance_to(pb) <= Pact.PACT_RANGE * 1.6
+
+## --- queries (any peer, against the mirrored table) ---
+func pact_partner(id: int) -> int:
+	return Pact.partner(id, pacts)
+
+func pact_harmless(a: int, b: int) -> bool:
+	return Pact.harmless(a, b, pacts)
+
+## --- the local verbs Game.gd calls; a client routes them to the host ---
+func propose_pact(target: int) -> void:
+	if target <= 0 or target == my_id():
+		return
+	if mode == "host":
+		_host_pact_propose(my_id(), target)
+	elif mode == "client" and connected:
+		_pact_propose.rpc_id(1, target)
+
+func accept_pact(proposer: int) -> void:
+	if mode == "host":
+		_host_pact_accept(my_id(), proposer)
+	elif mode == "client" and connected:
+		_pact_accept.rpc_id(1, proposer)
+
+func break_my_pact(reason: String) -> void:
+	var other := pact_partner(my_id())
+	if other == 0:
+		return
+	if mode == "host":
+		_host_pact_break(my_id(), other, reason)
+	elif mode == "client" and connected:
+		_pact_break.rpc_id(1, reason)
+
+## --- the host settles every vow ---
+@rpc("any_peer", "call_remote", "reliable")
+func _pact_propose(target: int) -> void:
+	if mode != "host":
+		return
+	_host_pact_propose(multiplayer.get_remote_sender_id(), target)
+
+func _host_pact_propose(proposer: int, target: int) -> void:
+	if target <= 0 or target == proposer:
+		return
+	if Pact.partner(proposer, pacts) != 0 or Pact.partner(target, pacts) != 0:
+		return                                   # both already sworn to someone else
+	if not _pact_in_range(proposer, target):
+		return                                   # drifted apart; the vow needs them near
+	pending_pact[proposer] = target
+	recv_pact_offer.rpc_id(target, proposer)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pact_accept(proposer: int) -> void:
+	if mode != "host":
+		return
+	_host_pact_accept(multiplayer.get_remote_sender_id(), proposer)
+
+func _host_pact_accept(accepter: int, proposer: int) -> void:
+	if pending_pact.get(proposer) != accepter:
+		return                                   # no such offer on the table
+	pending_pact.erase(proposer)
+	if Pact.partner(proposer, pacts) != 0 or Pact.partner(accepter, pacts) != 0:
+		return
+	if not _pact_in_range(proposer, accepter):
+		return
+	var p := Pact.form(pacts, proposer, accepter, 0.0, floor_num, _pact_next_id)
+	_pact_next_id += 1
+	recv_pact_formed.rpc(proposer, accepter)     # tell every crawler on the floor
+	pact_formed.emit(proposer, accepter)
+	pacts_changed.emit()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _pact_break(reason: String) -> void:
+	if mode != "host":
+		return
+	var breaker := multiplayer.get_remote_sender_id()
+	_host_pact_break(breaker, pact_partner(breaker), reason)
+
+func _host_pact_break(breaker: int, other: int, reason: String) -> void:
+	if other == 0:
+		return
+	var p := Pact.break_pair(pacts, breaker, other)
+	if p.is_empty():
+		return
+	pending_pact.erase(breaker)
+	recv_pact_broken.rpc(breaker, other, reason)
+	pact_broken.emit(breaker, other, reason)
+	pacts_changed.emit()
+
+## The Gatekeeper fell: every truce on the floor expires at once and the guaranteed
+## exits open. Host-only; clients hear it through recv_pact_broken.
+func expire_pacts(reason: String) -> void:
+	if mode != "host" or pacts.is_empty():
+		return
+	var all := Pact.break_all(pacts)
+	for p in all:
+		var m: Array = p.get("members", [])
+		if m.size() == 2:
+			recv_pact_broken.rpc(int(m[0]), int(m[1]), reason)
+			pact_broken.emit(int(m[0]), int(m[1]), reason)
+	pacts.clear()
+	pending_pact.clear()
+	pacts_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func recv_pact_offer(from: int) -> void:
+	pact_offer.emit(from)
+
+@rpc("authority", "call_remote", "reliable")
+func recv_pact_formed(a: int, b: int) -> void:
+	pact_formed.emit(a, b)
+	pacts_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func recv_pact_broken(a: int, b: int, reason: String) -> void:
+	pact_broken.emit(a, b, reason)
+	pacts_changed.emit()
 
 ## The crawler that was just dropped was ours to know about: their own client reports
 ## the death (health is client-owned), the host checks the killer was really on the
