@@ -9,6 +9,11 @@ const Boot := preload("res://scripts/Boot.gd")
 
 func _ready() -> void:
 	if Boot.skipped("Touch"): return
+	# Web on a phone: without these the browser treats a drag on the canvas as a scroll/
+	# pull-to-refresh and fires pointercancel mid-gesture, so the stick never sees a move.
+	if OS.has_feature("web"):
+		var js_code := "(function(){var c=document.getElementById('canvas');if(c){c.style.touchAction='none';}document.documentElement.style.touchAction='none';document.body.style.touchAction='none';document.body.style.overscrollBehavior='none';document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});document.addEventListener('gesturestart',function(e){e.preventDefault();});})();"
+		JavaScriptBridge.eval(js_code, true)
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var forced := OS.get_cmdline_user_args().has("--touch") or OS.get_cmdline_args().has("--touch")
