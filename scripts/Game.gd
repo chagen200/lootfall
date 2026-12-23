@@ -14,6 +14,7 @@ const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 const PICKUP_SCRIPT := preload("res://scripts/Pickup.gd")
 const Defs := preload("res://scripts/Defs.gd")
 const INTAKE_SCRIPT := preload("res://scripts/Intake.gd")
+const TITLE_SCRIPT := preload("res://scripts/TitleScreen.gd")
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const Items := preload("res://scripts/Items.gd")
 const AOI_SCRIPT := preload("res://scripts/AOI.gd")
@@ -54,8 +55,10 @@ var _dead := false
 var _boss_spawned := false
 var _shot_path := ""
 var _shot_shop := false
+var _shot_title := false
 var _pick := ""
 var _intake
+var _title
 var _shop
 var _fails := 0
 var _selftest_complete := false   # an aborted run must never read as a pass
@@ -139,6 +142,8 @@ func _ready() -> void:
             _shot_vault = true
         elif s == "--ticker":
             _shot_ticker = true
+        elif s == "--title":
+            _shot_title = true
         elif s == "--autopsy":
             _shot_autopsy = true
         elif s == "--autopsy=death":
@@ -212,9 +217,18 @@ func _ready() -> void:
     else:
         if _dev_gold > 0:
             GameState.credits = _dev_gold
-        _show_intake()
-        if _shot_path != "":
-            _capture_after(0.9)      # QA: `--shot=x.png` with no --pick grabs the front end
+        if _shot_title:
+            # `--title` (with or without `--shot=`) grabs the opening screen itself
+            _show_title()
+            if _shot_path != "":
+                _capture_after(0.7)
+        elif _shot_path == "":
+            # normal play: the doors open on the title, and the title yields to the muster
+            _show_title()
+        else:
+            _show_intake()
+            if _shot_path != "":
+                _capture_after(0.9)      # QA: `--shot=x.png` with no --pick grabs the front end
 
 ## Seed a plausible mid-career save so the ticker screenshot shows the whole
 ## spread - unlocked, half-done and untouched, one per column.
@@ -507,6 +521,17 @@ func _show_intake() -> void:
         _intake._open_look()
     if _shot_path != "":
         _capture_after(0.8)
+
+## The doors: every run opens on the title, and the title yields to the muster.
+func _show_title() -> void:
+    _title = TITLE_SCRIPT.new()
+    _title.name = "Title"
+    add_child(_title)
+    _title.done.connect(_on_title_done)
+
+func _on_title_done() -> void:
+    _title = null
+    _show_intake()
 
 func _on_intake_started(r: String, c: String) -> void:
     race_id = r
@@ -3399,6 +3424,16 @@ func _selftest() -> void:
     door.queue_free()
     _net_host = false
     _net_join = ""
+
+    # --- The doors: the opening screen yields to the muster ---
+    var ts = TITLE_SCRIPT.new()
+    add_child(ts)
+    _check("the opening screen is a menu layer over the world", ts is CanvasLayer and ts.get_parent() == self)
+    _check("the opening screen carries its art", ts.BACKDROP != null and ts.EMBLEM != null)
+    _check("the opening screen promises a way out", ts.has_signal("done"))
+    ts._dismiss()
+    _check("the curtain marks itself closing", ts._closing == true)
+    ts.queue_free()
 
     # --- The Muster: the party sheet ---
     Net.mode = "solo"
