@@ -96,7 +96,9 @@ var _late_reveal := false        # last-quarter mercy reveal
 const FLOOR_ART := preload("res://scripts/FloorArt.gd")
 const PURSE := preload("res://scripts/Purse.gd")
 const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
+const DRESSING := preload("res://scripts/Dressing.gd")
 var _floor_art: Node2D = null
+var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
 var exits: Array = []             # pads generated for the current floor
 var _exit_field               # draws the pads
 var _near_exit := -1              # pad underfoot last frame (-1 = none)
@@ -953,7 +955,7 @@ func _houseplay() -> void:
     say.call("floor 4 and floor 5 do not share a spot", SAFEHOUSE.spot(4, 1337) != SAFEHOUSE.spot(5, 1337))
     say.call("the door never lands on the spawn ring (%.0f away)" % a1.length(), a1.length() >= 210.0)
     say.call("claims cost %dg" % SAFEHOUSE.claim_price(), SAFEHOUSE.claim_price() == 300)
-    say.call("five fittings to buy (%d)" % SAFEHOUSE.ADDONS.size(), SAFEHOUSE.ADDONS.size() == 5)
+    say.call("six fittings to buy (%d)" % SAFEHOUSE.ADDONS.size(), SAFEHOUSE.ADDONS.size() == 6)
 
     ## --- buying rules -------------------------------------------------
     say.call("no house yet = no fittings", SAFEHOUSE.can_buy({}, "hearth", 9999, false) != "")
@@ -961,6 +963,18 @@ func _houseplay() -> void:
     say.call("a fitting you cannot afford is refused", SAFEHOUSE.can_buy({}, "hearth", 10, true) != "")
     say.call("a fitting you can afford is allowed", SAFEHOUSE.can_buy({}, "hearth", 150, true) == "")
     say.call("the hearth costs 150g (%d)" % SAFEHOUSE.price_of("hearth"), SAFEHOUSE.price_of("hearth") == 150)
+
+    ## --- dressing: the floor is never bare -----------------------------
+    var dl := DRESSING.layout(4242, 900.0, [Vector2(300, 300)])
+    var dn: int = (dl["props"] as Array).size()
+    var dt: int = (dl["torches"] as Array).size()
+    say.call("the floor gets dressed (%d props, %d torches)" % [dn, dt], dn >= 18 and dt >= 6)
+    say.call("the same floor dresses the same", DRESSING.layout(4242, 900.0, [Vector2(300, 300)]) == dl)
+    var in_keep := false
+    for p in dl["props"]:
+        if (p["pos"] as Vector2).distance_to(Vector2(300, 300)) < 110.0:
+            in_keep = true
+    say.call("nothing grows inside a keep-out", not in_keep)
 
     ## --- the clock only stops in a house you own ----------------------
     say.call("a locked house does not stop the collapse", SAFEHOUSE.clock_paused(true, false) == false)
@@ -973,6 +987,7 @@ func _houseplay() -> void:
     _rebuild_exits()
     say.call("every floor spawns exactly one door", is_instance_valid(_house))
     say.call("the door is somewhere real (%s)" % str(_house.position if _house else Vector2.ZERO), is_instance_valid(_house) and _house.position != Vector2.ZERO)
+    say.call("the floor is dressed live", is_instance_valid(_dressing))
 
     carried = 500
     clock.time_left = 40.0
@@ -1056,10 +1071,37 @@ func _rebuild_exits() -> void:
     var ext_k: float = (fm.arena_extent(f) if is_instance_valid(fm) else 1100.0) / 1100.0
     exits = EXITS_SCRIPT.plan(f, seed_v, ext_k)
     _place_house()
+    _relayout_dressing()
     _late_reveal = false
     _near_exit = -1
     if is_instance_valid(_exit_field):
         _exit_field.queue_redraw()
+
+## Dressing follows the floor: every rebuild re-rolls the wall art (a fresh
+## rubble/moss/wall layout per floor) and re-seeds the props around whatever
+## keep-outs this floor actually has - the spawn ring, the house, the pads.
+func _relayout_dressing() -> void:
+    if is_instance_valid(_floor_art) and is_instance_valid(fm):
+        _floor_art.roll(int(fm.floor_num) * 9283 + 77)
+    if is_instance_valid(_dressing):
+        _dressing.queue_free()
+    _dressing = null
+    if not is_instance_valid(fm):
+        return
+    var f: int = int(fm.floor_num)
+    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    var ext: float = fm.arena_extent(f)
+    var d := DRESSING.new()
+    d.name = "Dressing"
+    d.z_index = -10
+    add_child(d)
+    _dressing = d
+    var keep: Array = [Vector2.ZERO]      # the spawn ring stays clear
+    if is_instance_valid(_house):
+        keep.append(_house.position)
+    for e in exits:
+        keep.append(Vector2(e["pos"]))
+    d.relayout(f * 7919 + seed_v, ext, keep)
 
 ## Can the player take this route right now?
 func exit_ready(e: Dictionary) -> bool:
