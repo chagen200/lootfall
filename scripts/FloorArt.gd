@@ -16,7 +16,7 @@ const FLOOR_KIT_PATH := "res://assets/art/floor/floor_kit.png"
 const BLOCK_TOP_PATH := "res://assets/art/floor/block_top.png"
 const KIT_TILE := 32.0
 const FLOOR_TINT := Color(0.36, 0.38, 0.46)
-const BLOCK_TOP_TINT := Color(0.60, 0.62, 0.70)
+const BLOCK_TOP_TINT := Color(0.50, 0.52, 0.60)
 var _floor_tex: Texture2D
 var _block_tex: Texture2D
 var _floor_variants := 1
