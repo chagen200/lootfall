@@ -140,6 +140,26 @@ func ring(parent: Node, pos: Vector2, color: Color, to_radius := 48.0, life := 0
     tw.tween_property(l, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
     tw.chain().tween_callback(l.queue_free)
 
+## A shaft of light standing up out of the floor - what a secret looks like the
+## moment it finally gives itself away. Widens as it fades, so it reads as a
+## breath of light rather than a hard beam. World space.
+func beam(parent: Node, pos: Vector2, color: Color, life := 0.9, height := 200.0, width := 26.0) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    var shaft := Polygon2D.new()
+    shaft.polygon = PackedVector2Array([
+        Vector2(-width * 0.5, 0.0), Vector2(width * 0.5, 0.0),
+        Vector2(width * 0.20, -height), Vector2(-width * 0.20, -height)])
+    shaft.color = Color(color.r, color.g, color.b, 0.40)
+    shaft.position = pos
+    shaft.z_index = 41
+    parent.add_child(shaft)
+    var tw := create_tween()
+    tw.set_parallel(true)
+    tw.tween_property(shaft, "scale", Vector2(1.55, 1.16), life).set_ease(Tween.EASE_OUT)
+    tw.tween_property(shaft, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
+    tw.chain().tween_callback(shaft.queue_free)
+
 ## ---- action juice: swings, casts, dashes, deaths ---------------------------
 ## Code-drawn action effects so every ability reads on screen with no assets.
 ## Each effect frees itself, so callers never manage them. All world-space.

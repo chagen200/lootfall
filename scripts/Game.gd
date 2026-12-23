@@ -105,9 +105,11 @@ const FLOOR_ART := preload("res://scripts/FloorArt.gd")
 const PURSE := preload("res://scripts/Purse.gd")
 const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
 const DRESSING := preload("res://scripts/Dressing.gd")
+const ATMOS := preload("res://scripts/Atmos.gd")
 const HOUSE_INTERIOR := preload("res://scripts/HouseInterior.gd")
 var _floor_art: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
+var _atmos: Node2D = null       # the air of the theme: sand, ash, embers, fireflies
 var exits: Array = []             # pads generated for the current floor
 var _exit_field               # draws the pads
 var _near_exit := -1              # pad underfoot last frame (-1 = none)
@@ -116,6 +118,8 @@ var _pact_owed := false           # I swore a Pact on this floor -> my toll/elit
 var _pact_offer_from := 0          # a rival's pact offer waiting on this client (V accepts it)
 
 func _ready() -> void:
+    if not GameState.settings_changed.is_connected(_on_setting_changed):
+        GameState.settings_changed.connect(_on_setting_changed)
     var args := OS.get_cmdline_user_args()
     if args.has("--selftest") or args.has("selftest"):
         _selftest()
@@ -1059,6 +1063,31 @@ func _houseplay() -> void:
     say.call("every floor spawns exactly one door", is_instance_valid(_house))
     say.call("the door is somewhere real (%s)" % str(_house.position if _house else Vector2.ZERO), is_instance_valid(_house) and _house.position != Vector2.ZERO)
     say.call("the floor is dressed live", is_instance_valid(_dressing))
+    say.call("the air moves with the floor", is_instance_valid(_atmos))
+
+    ## --- the DRESSING switch owns props AND air, live --------------------
+    var fired := [0]
+    var bump := func(_k: String, _v: bool) -> void: fired[0] += 1
+    GameState.settings_changed.connect(bump)
+    GameState.set_setting("dressing", false)
+    _relayout_dressing()
+    say.call("DRESSING off clears the props and the air",
+        not is_instance_valid(_dressing) and not is_instance_valid(_atmos))
+    GameState.set_setting("dressing", true)
+    _relayout_dressing()
+    say.call("...and switching it back dresses the floor again",
+        is_instance_valid(_dressing) and is_instance_valid(_atmos))
+    GameState.settings_changed.disconnect(bump)
+    say.call("a feel switch announces itself (%d)" % fired[0], fired[0] == 2)
+
+    ## --- a found way down flashes in the world --------------------------
+    var juice_was: bool = Juice.enabled
+    Juice.enabled = true
+    var kids: int = get_child_count()
+    _flourish_found(Vector2(140.0, 90.0))
+    var added: int = get_child_count() - kids
+    Juice.enabled = juice_was
+    say.call("a discovery throws light and shards (%d nodes)" % added, added >= 4)
 
     carried = 500
     clock.time_left = 600.0
@@ -1163,11 +1192,17 @@ func _relayout_dressing() -> void:
     if is_instance_valid(_dressing):
         _dressing.queue_free()
     _dressing = null
+    if is_instance_valid(_atmos):
+        _atmos.queue_free()
+    _atmos = null
     if not is_instance_valid(fm):
         return
     var f: int = int(fm.floor_num)
     var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
     var ext: float = fm.arena_extent(f)
+    # the DRESSING switch owns the air too: props, torches, dust, weather
+    if not GameState.setting("dressing"):
+        return
     var d := DRESSING.new()
     d.name = "Dressing"
     d.z_index = -10
@@ -1179,6 +1214,13 @@ func _relayout_dressing() -> void:
     for e in exits:
         keep.append(Vector2(e["pos"]))
     d.relayout(f * 7919 + seed_v, ext, keep)
+    # --- the air: theme weather, camera-anchored, cosmetic only ---------------
+    var a := ATMOS.new()
+    a.name = "Atmos"
+    a.z_index = -8
+    add_child(a)
+    a.apply_theme(String(fm.theme), f * 613 + seed_v)
+    _atmos = a
 
 ## --- the floor clock: the way down opens in the last five minutes ---------------
 ## One clock per floor (FLOOR_SECONDS, scaled by the Switchboard's collapse_rate).
@@ -4177,7 +4219,7 @@ func _selftest() -> void:
     var theme_keys := ["label", "blurb", "floor_a", "floor_b", "seam", "crack", "rubble",
         "floor_tint", "block_tint", "wall_face", "wall_top", "wall_hi", "wall_lip",
         "shadow", "edge", "vignette", "blocks", "block_w", "block_h", "spread_x",
-        "spread_y", "align", "cluster", "rubble_n", "rubble_size", "props", "prop_n"]
+        "spread_y", "align", "cluster", "rubble_n", "rubble_size", "props", "prop_n", "atmos"]
     var missing_keys := ""
     for tid in THEMES.all():
         var tdict: Dictionary = THEMES.get_theme(String(tid))
@@ -4192,6 +4234,22 @@ func _selftest() -> void:
     _check("only themes with art ask for props",
         int(THEMES.get_theme("crypt")["prop_n"]) == 0 and int(THEMES.get_theme("desert")["prop_n"]) > 0)
     _check("an unknown theme falls back to the house look", String(THEMES.get_theme("nope")["id"]) == THEMES.DEFAULT)
+
+    ## --- the air: every theme has weather, and it is honest about it ----
+    var bad_air := ""
+    for tid in THEMES.all():
+        var a: Dictionary = THEMES.get_theme(String(tid))["atmos"]
+        if not ATMOS.KINDS.has(String(a.get("kind", ""))) or int(a.get("n", 0)) <= 0 or not (a.get("color") is Color):
+            bad_air += "%s " % tid
+    _check("every theme owns the air (%s)" % ("ok" if bad_air == "" else bad_air), bad_air == "")
+    var air := ATMOS.new()
+    air.apply_theme("desert", 99)
+    _check("sand falls on the dunes (%s, %d grains)" % [air.kind(), air.count()], air.kind() == "sand" and air.count() == 100)
+    air.apply_theme("foundry", 99)
+    _check("embers climb in the foundry (%s, %d)" % [air.kind(), air.count()], air.kind() == "ember" and air.count() == 96)
+    air.apply_theme("nope", 7)
+    _check("unknown air falls back to motes (%s)" % air.kind(), air.kind() == "motes")
+    air.free()
     var deep_k: float = FLOOR_SCRIPT.arena_extent(10) / 1100.0
     var deep_out := 0.0
     for dp in EXITS_SCRIPT.plan(10, 1337, deep_k):
@@ -4386,6 +4444,22 @@ func _zcr(w: AudioStreamWAV) -> float:
         count += 1
     return float(crossings) / float(maxi(count, 1))
 
+## A feel switch changed mid-run: the DRESSING switch owns props, torches,
+## rubble AND the air, so flipping it rebuilds them on the spot.
+func _on_setting_changed(key: String, _v: bool) -> void:
+    if key == "dressing":
+        _relayout_dressing()
+
+## A secret finally gives itself away in the WORLD, not just on the radar: a
+## shaft of light stands up out of the floor, with a shockwave and motes.
+func _flourish_found(at: Vector2, color := Color(0.98, 0.86, 0.42)) -> void:
+    if not is_instance_valid(self):
+        return
+    Juice.beam(self, at, color, 1.0, 250.0, 34.0)
+    Juice.ring(self, at, color, 140.0, 0.75, 4.0)
+    Juice.ring(self, at, color, 84.0, 0.5, 3.0)
+    Juice.burst(self, at, color, 18, 96.0, 0.65)
+
 ## ---------------------------------------------------------------- exits on the floor
 ## Pads, not menus: the way down is a place you walk to. Plenty of them up top,
 ## fewer and further out as you sink, and the deep ones stay dark on the radar
@@ -4415,6 +4489,7 @@ class ExitField extends Node2D:
                     if is_instance_valid(g.hud):
                         g.hud.show_message("a way down marks itself on the radar", 2.0)
                     g._play("tick")
+                    g._flourish_found(at, LOCK_C if not bool(g.exit_ready(e)) else OK_C)
                 else:
                     continue
             var ready: bool = bool(g.exit_ready(e))

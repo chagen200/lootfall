@@ -32,12 +32,16 @@ var sound_off := false         # audio preference, survives death and save reloa
 ## player's machine, not to their progress.
 var settings := {"shake": true, "numbers": true, "dressing": true}
 
+## The rig flipped a feel switch - live listeners (floor dressing, the air) rebuild.
+signal settings_changed(key: String, value: bool)
+
 func setting(key: String) -> bool:
 	return bool(settings.get(key, true))
 
 func set_setting(key: String, v: bool) -> void:
 	settings[key] = v
 	save_game()
+	settings_changed.emit(key, v)
 var first_run_done := false    # FIRST DIVE objectives shown once, then never again
 var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 

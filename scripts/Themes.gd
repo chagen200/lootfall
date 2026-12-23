@@ -56,7 +56,8 @@ const THEMES := {
 		"blocks": 52, "block_w": Vector2(44, 104), "block_h": Vector2(44, 96),
 		"spread_x": 0.89, "spread_y": 0.63, "align": 0.0, "cluster": 0.0,
 		"rubble_n": 190, "rubble_size": Vector2(2, 4.5),
-		"props": [], "prop_n": 0,
+				"props": [], "prop_n": 0,
+				"atmos": {"kind": "motes", "n": 64, "color": Color(0.66, 0.72, 0.94), "size": 1.5},
 	},
 	# ---------------------------------------------------------------- dense ruined city
 	"urban": {
@@ -72,7 +73,8 @@ const THEMES := {
 		"blocks": 64, "block_w": Vector2(48, 132), "block_h": Vector2(44, 112),
 		"spread_x": 0.90, "spread_y": 0.76, "align": 0.8, "cluster": 0.5,
 		"rubble_n": 260, "rubble_size": Vector2(2, 5),
-		"props": ["concrete_pile", "barricade"], "prop_n": 30,
+				"props": ["concrete_pile", "barricade"], "prop_n": 30,
+				"atmos": {"kind": "ash", "n": 88, "color": Color(0.80, 0.76, 0.70), "size": 1.2, "wind": Vector2(30, 10)},
 	},
 	# ---------------------------------------------------------------- overgrown, choking
 	"jungle": {
@@ -88,7 +90,8 @@ const THEMES := {
 		"blocks": 76, "block_w": Vector2(30, 112), "block_h": Vector2(30, 104),
 		"spread_x": 0.92, "spread_y": 0.88, "align": 0.0, "cluster": 0.7,
 		"rubble_n": 320, "rubble_size": Vector2(1.5, 3.5),
-		"props": ["fern_clump", "fallen_log"], "prop_n": 48,
+				"props": ["fern_clump", "fallen_log"], "prop_n": 48,
+				"atmos": {"kind": "firefly", "n": 52, "color": Color(0.72, 1.0, 0.46), "size": 1.2},
 	},
 	# ---------------------------------------------------------------- open sand, cliff walls
 	"desert": {
@@ -104,7 +107,8 @@ const THEMES := {
 		"blocks": 30, "block_w": Vector2(110, 250), "block_h": Vector2(90, 190),
 		"spread_x": 0.90, "spread_y": 0.80, "align": 0.0, "cluster": 1.0,
 		"rubble_n": 90, "rubble_size": Vector2(1, 2.4),
-		"props": ["rock_spire", "skull_ribs"], "prop_n": 24,
+				"props": ["rock_spire", "skull_ribs"], "prop_n": 24,
+				"atmos": {"kind": "sand", "n": 100, "color": Color(0.88, 0.78, 0.56), "size": 1.1, "wind": Vector2(240, -26)},
 	},
 	# ---------------------------------------------------------------- clinical, wrong
 	"asylum": {
@@ -120,7 +124,8 @@ const THEMES := {
 		"blocks": 52, "block_w": Vector2(44, 110), "block_h": Vector2(44, 100),
 		"spread_x": 0.90, "spread_y": 0.74, "align": 0.6, "cluster": 0.3,
 		"rubble_n": 150, "rubble_size": Vector2(1, 3),
-		"props": [], "prop_n": 0,
+				"props": [], "prop_n": 0,
+				"atmos": {"kind": "motes", "n": 44, "color": Color(0.78, 0.88, 0.80), "size": 1.1},
 	},
 	# ---------------------------------------------------------------- hot iron
 	"foundry": {
@@ -136,6 +141,7 @@ const THEMES := {
 		"blocks": 58, "block_w": Vector2(70, 160), "block_h": Vector2(70, 160),
 		"spread_x": 0.90, "spread_y": 0.80, "align": 0.4, "cluster": 0.65,
 		"rubble_n": 210, "rubble_size": Vector2(2, 4.5),
-		"props": [], "prop_n": 0,
+				"props": [], "prop_n": 0,
+				"atmos": {"kind": "ember", "n": 96, "color": Color(1.0, 0.66, 0.30), "size": 1.3},
 	},
 }
