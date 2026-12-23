@@ -47,6 +47,7 @@ func _ready() -> void:
     Sfx.music("lobby")
     _races = Defs.race_ids()
     _classes = Defs.class_ids()
+    _queue_setup.call_deferred()
 
     var root := Control.new()
     root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -461,3 +462,44 @@ func _quick_start() -> void:
     if ci >= 0:
         _c = ci
     _start()
+
+## --- the lobby queue: the crawl drops on a clock, not on a button ---------------
+## Everyone waiting in the lobby is sent to the races at the same moment: the queue
+## counts down from CRAWL_WAIT while you pick, shop, vault or look around; a sheet
+## being open holds the clock where it is. ENTER (or the button) drops immediately.
+const CRAWL_WAIT := 90.0
+var crawl_left := 0.0
+var crawl_running := false
+var _queue_lbl: Label
+
+func _queue_setup() -> void:
+    crawl_left = CRAWL_WAIT
+    crawl_running = true
+    _queue_lbl = Label.new()
+    _queue_lbl.add_theme_font_size_override("font_size", 15)
+    _queue_lbl.add_theme_color_override("font_color", Color(0.62, 0.95, 0.9))
+    # bottom-left lane, clear of the class rows and the GO IN button
+    _queue_lbl.position = Vector2(110, 662)
+    _queue_lbl.size = Vector2(620, 22)
+    add_child(_queue_lbl)
+    _queue_tick(0.0)
+
+func _process(delta: float) -> void:
+    if not crawl_running:
+        return
+    if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):
+        return                       # a sheet is up: the lobby clock waits for you
+    crawl_left = maxf(0.0, crawl_left - delta)
+    _queue_tick(delta)
+    if crawl_left <= 0.0:
+        crawl_running = false
+        _start()
+
+func _queue_tick(_delta: float) -> void:
+    if not is_instance_valid(_queue_lbl):
+        return
+    var t: int = int(ceil(crawl_left))
+    var who := "1 crawler waiting"
+    if Net.is_online():
+        who = "%d crawlers in the lobby" % maxi(1, int(Net.peer_count()))
+    _queue_lbl.text = "CRAWL DROPS IN %d:%02d  -  %s  -  ENTER drops now" % [t / 60, t % 60, who]
