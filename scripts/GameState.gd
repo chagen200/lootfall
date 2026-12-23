@@ -30,9 +30,19 @@ var sound_off := false         # audio preference, survives death and save reloa
 var first_run_done := false    # FIRST DIVE objectives shown once, then never again
 var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 
+# --- THE LONG CRAWL: survivors + the forge ---
+var veterans: Array = []       # {name, race, cls, gender, crawls} - NPC survivors who wait in the deep
+var gear_levels: Dictionary = {}  # item id -> forge level (1..5), bought with banked credits at the house forge
+
 const Items := preload("res://scripts/Items.gd")
 const MAX_BOUNTIES := 3
 const XP_PER_LEVEL := 120
+
+# --- THE LONG CRAWL constants ---
+const MAX_VETERANS := 24        # the crowd that waits in the deep: 8 delvers + 24 survivors = 32 bodies
+const PRESTIGE_FLOOR := 11     # floors 11+ are the endgame gauntlet (floor 10 is the escape gate)
+const VETERAN_GATE_FLOOR := 10  # extract at/under this floor and surviving fill NPCs join the roster
+const GEAR_MAX_LEVEL := 5      # forge cap per item
 
 func level() -> int:
 	return 1 + int(xp_bank / XP_PER_LEVEL)
@@ -147,6 +157,61 @@ func buy_and_equip(id: String, floor_no: int) -> int:
 	equip_item(id)
 	return cost
 
+# --- THE LONG CRAWL: the veteran roster ---
+
+func veteran_count() -> int:
+	return veterans.size()
+
+## A deep-floor survivor joins the roster. Up to 24 wait; when the roster is
+## full, the least-traveled veteran makes way for a fresher one.
+func add_veteran(nm: String, race_id: String, cls_id: String, gender: String) -> void:
+	if nm == "":
+		return
+	for v in veterans:
+		if String(v.get("name", "")) == nm:
+			v["crawls"] = int(v.get("crawls", 0)) + 1
+			save_game()
+			return
+	if veterans.size() >= MAX_VETERANS:
+		var worst := 0
+		for i in veterans.size():
+			if int(veterans[i].get("crawls", 0)) < int(veterans[worst].get("crawls", 0)):
+				worst = i
+		veterans.remove_at(worst)
+	veterans.append({"name": nm, "race": race_id, "cls": cls_id, "gender": gender, "crawls": 1})
+	save_game()
+
+## Round-robin pick for seating on a prestige floor. Empty when nobody waits.
+func veteran_at(i: int) -> Dictionary:
+	if veterans.is_empty():
+		return {}
+	return veterans[i % veterans.size()]
+
+# --- THE LONG CRAWL: the house forge ---
+
+func gear_level(id: String) -> int:
+	return clampi(int(gear_levels.get(id, 1)), 1, GEAR_MAX_LEVEL)
+
+## Cost of the NEXT level for an owned item. -1 when maxed or unknown.
+func forge_cost(id: String) -> int:
+	var it := Items.get_item(id)
+	if it.is_empty() or not owns(id):
+		return -1
+	var lv := gear_level(id)
+	if lv >= GEAR_MAX_LEVEL:
+		return -1
+	return int(it.get("price", 100)) * lv
+
+## Spend banked credits to level an owned item. Returns cost paid, or -1.
+func forge_upgrade(id: String) -> int:
+	var cost := forge_cost(id)
+	if cost < 0 or credits < cost:
+		return -1
+	credits -= cost
+	gear_levels[id] = gear_level(id) + 1
+	save_game()
+	return cost
+
 # --- Vault: permanent upgrades bought with banked credits ---
 func vault_rank(id: String) -> int:
 	return int(vault.get(id, 0))
@@ -173,7 +238,7 @@ func vault_buy(id: String) -> int:
 	return cost
 
 func gear() -> Dictionary:
-	return Items.gear_from(equipped)
+	return Items.gear_from(equipped, gear_levels)
 
 func save_game() -> void:
 	var d := {
@@ -200,6 +265,8 @@ func save_game() -> void:
 		"look": look,
 		"sound_off": sound_off,
 		"first_run_done": first_run_done,
+		"veterans": veterans,
+		"gear_levels": gear_levels,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -236,11 +303,15 @@ func load_game() -> bool:
 	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
 	look = Looks.sanitize(d.get("look", {}))
+	veterans = d.get("veterans", [])
+	gear_levels = d.get("gear_levels", {})
 	return true
 
 func reset() -> void:
 	vault = {}
 	look = Looks.default()
+	veterans = []
+	gear_levels = {}
 	credits = 0
 	achievement_points = 0
 	achievements = []

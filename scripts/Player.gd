@@ -35,6 +35,12 @@ var health := 100
 var weapon_family := "sword"
 var facing := Vector2.RIGHT
 var anim_phase := 0.0   # sprite-sheet walk clock (unused by the vector doll)
+# Animation state machine: which action the doll is currently playing. "" = neutral
+# (idle/walk). Set by _set_anim() on every action and decayed by _physics_process.
+var anim_state := ""
+var _anim_state := ""   # active one-shot state ("attack"/"dash"/"cast"/"hit"/"death")
+var _anim_t := 0.0      # elapsed time in the one-shot
+var _anim_dur := 0.0    # duration of the one-shot (0 = neutral)
 var look: Dictionary = {}   # cosmetic slots, see Looks.gd
 var gender := "male"        # cosmetic body kit: male | female (never gameplay)
 var invuln := false
@@ -141,6 +147,16 @@ func _physics_process(delta: float) -> void:
     if dir != Vector2.ZERO and not use_mouse_aim:
         facing = ai.face if is_bot else dir.normalized()
     anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
+    # Animation state machine: advance one-shot action states, then fall back to
+    # idle/walk. One-shots (attack/dash/cast/hit/death) are never overridden by
+    # movement, so an action visibly plays out before the walk cycle resumes.
+    if _anim_state != "":
+        _anim_t += delta
+        if _anim_progress() >= 1.0:
+            _anim_state = ""
+            _anim_dur = 0.0
+    if anim_state == "idle" or anim_state == "walk":
+        anim_state = "walk" if dir != Vector2.ZERO else "idle"
 
     var atk: bool = ai.atk if is_bot else Input.is_action_pressed("attack")
     if atk and not _atk_latch:
@@ -191,6 +207,37 @@ func _physics_process(delta: float) -> void:
             _cam.offset = Vector2.ZERO
     queue_redraw()
 
+## ---- Animation state machine helpers ----------------------------------------
+## Start a one-shot animation state. Attacks/dashes/casts/hits/deaths all route
+## through here so _draw() can pose the doll and the VFX hooks fire consistently.
+func _set_anim(state: String, dur: float) -> void:
+    _anim_state = state
+    _anim_t = 0.0
+    _anim_dur = maxf(dur, 0.01)
+    anim_state = state
+
+## Normalised 0..1 progress through the current one-shot (0.0 when neutral).
+func _anim_progress() -> float:
+    if _anim_dur <= 0.0:
+        return 0.0
+    return clampf(_anim_t / _anim_dur, 0.0, 1.0)
+
+## Weapon-family accent colour used by the attack VFX (muzzle / slash / arcane).
+func _weapon_glow() -> Color:
+    match weapon_family:
+        "gun":
+            return Color(1.0, 0.85, 0.4)
+        "magic":
+            return Color(0.6, 0.75, 1.0)
+        _:
+            return Color(0.9, 0.9, 0.95)
+
+## Fire the death state + VFX once, when health hits zero.
+func _begin_death() -> void:
+    _set_anim("death", 0.5)
+    if Juice != null and is_inside_tree():
+        Juice.death_burst(get_parent(), global_position, Color(0.9, 0.3, 0.3))
+
 ## Fire the current weapon. Returns how many enemies were hit. Respects cooldown.
 func attack() -> int:
     if _attack_cd > 0.0:
@@ -201,6 +248,15 @@ func attack() -> int:
     var dmg := int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
     if Sfx != null:
         Sfx.play("swing", -2.0)
+    _set_anim("attack", 0.22)
+    if Juice != null and is_inside_tree():
+        var glow := _weapon_glow()
+        if weapon_family == "gun":
+            Juice.burst(get_parent(), global_position + facing * 20.0, glow, 6, 24.0, 0.16)
+        elif weapon_family == "magic":
+            Juice.ring(get_parent(), global_position, glow, 30.0, 0.22, 2.0)
+        else:
+            Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, glow)
     for e in get_tree().get_nodes_in_group("enemies"):
         if attack_hits(e.global_position, e.hit_radius):
             if e.ghost:
@@ -252,7 +308,9 @@ func dash() -> bool:
     _iframes = maxf(_iframes, 0.28)
     invuln = _iframes > 0.0
     _dash_dir = facing
+    _set_anim("dash", 0.16)
     if Juice != null:
+        Juice.dash_trail(get_parent(), global_position - _dash_dir * 22.0, global_position + _dash_dir * 44.0, Color(0.55, 0.8, 1.0), 5)
         Juice.burst(get_parent(), global_position, Color(0.55, 0.8, 1.0), 8, 60.0, 0.3)
     return true
 
@@ -274,6 +332,9 @@ func cast_class_spell() -> bool:
     spell_cd = spell_cd_max
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
+    _set_anim("cast", 0.3)
+    if Juice != null and is_inside_tree():
+        Juice.cast_glow(get_parent(), global_position, d.get("color", Color.WHITE))
     Achievements.note("spells")
     return true
 
@@ -286,6 +347,9 @@ func cast_race_active() -> bool:
     race_cd = race_cd_max
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
+    _set_anim("cast", 0.3)
+    if Juice != null and is_inside_tree():
+        Juice.cast_glow(get_parent(), global_position, d.get("color", Color.WHITE))
     Achievements.note("race_acts")
     return true
 
@@ -445,6 +509,7 @@ func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: 
     invuln = true
     _flash = 0.12
     _shake = 1.0
+    _set_anim("hit", 0.18)
     hurt.emit()
     if Sfx != null:
         Sfx.play("hurt", 0.0)
@@ -452,6 +517,7 @@ func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: 
         Juice.damage_hit(get_parent(), global_position + Vector2(0, -18), amount, false, true)
     health_changed.emit(health, max_health)
     if health == 0:
+        _begin_death()
         died.emit()
     return true
 
@@ -474,6 +540,7 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
     invuln = true
     _flash = 0.12
     _shake = 1.0
+    _set_anim("hit", 0.18)
     hurt.emit()
     if Sfx != null:
         Sfx.play("hurt", 0.0)
@@ -481,16 +548,40 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
         Juice.damage_hit(get_parent(), global_position + Vector2(0, -18), amount, false, true)
     health_changed.emit(health, max_health)
     if health == 0:
+        _begin_death()
         died.emit()
 
 func _draw() -> void:
-    if mimic_time > 0.0 and mimic_kind != "" and SpriteSheets.draw_mob(self, Vector2.ZERO, 1.22, mimic_kind, facing, anim_phase):
+    # Pose reactions driven by the animation state machine. The doll is drawn by
+    # Looks.draw_hero from the walk phase + facing; these offsets/scales layer the
+    # current action (attack lunge, dash lean, cast pulse, hit flinch, death
+    # collapse) on top so every action is visible, not just walking.
+    var pose_at := Vector2.ZERO
+    var pose_s := 1.18
+    var prog := _anim_progress()
+    match anim_state:
+        "attack":
+            pose_at = facing * (7.0 * sin(prog * PI))
+            pose_s = 1.18 + 0.10 * sin(prog * PI)
+        "dash":
+            pose_at = facing * (6.0 * sin(prog * PI))
+        "cast":
+            pose_s = 1.18 + 0.09 * sin(prog * PI)
+        "hit":
+            pose_at = Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
+        "death":
+            pose_s = 1.18 * (1.0 - 0.30 * prog)
+    if mimic_time > 0.0 and mimic_kind != "" and SpriteSheets.draw_mob(self, pose_at, 1.22, mimic_kind, facing, anim_phase):
         # still a hero underneath: a gold devour-ring so the form reads as worn,
         # not as a hostile mob standing in your shoes
         var t := 1.0 - mimic_time / MIMIC_FORM_TIME
         draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t * 12.0)), 2.0)
         return
-    Looks.draw_hero(self, Vector2.ZERO, 1.18, look, facing, race_id, anim_phase, gender)
+    Looks.draw_hero(self, pose_at, pose_s, look, facing, race_id, anim_phase, gender)
+    if anim_state == "cast":
+        # a rising rune-ring under a caster so the cast reads at a glance
+        var cr := 14.0 + 12.0 * prog
+        draw_arc(Vector2.ZERO, cr, 0.0, TAU, 24, Color(0.8, 0.65, 1.0, 0.55 * (1.0 - prog)), 2.0)
     if mimic_time > 0.0:
         var t2 := 1.0 - mimic_time / MIMIC_FORM_TIME
         draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t2 * 12.0)), 2.0)

@@ -133,3 +133,83 @@ func ring(parent: Node, pos: Vector2, color: Color, to_radius := 48.0, life := 0
         .set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
     tw.tween_property(l, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
     tw.chain().tween_callback(l.queue_free)
+
+## ---- action juice: swings, casts, dashes, deaths ---------------------------
+## Code-drawn action effects so every ability reads on screen with no assets.
+## Each effect frees itself, so callers never manage them. All world-space.
+
+## A melee swing: a crescent arc that blooms in front of the attacker, sweeps
+## a little, and fades. Colour is the weapon glow so it matches the look.
+func slash_arc(parent: Node, pos: Vector2, dir: Vector2, color: Color, life := 0.2, radius := 24.0) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    var pts := PackedVector2Array()
+    var span := 2.2
+    var n := 16
+    for i in n:
+        var a := -span * 0.5 + span * float(i) / float(n - 1)
+        pts.append(Vector2(cos(a), sin(a)) * radius)
+    var l := Line2D.new()
+    l.points = pts
+    l.width = 3.0
+    l.default_color = color
+    l.antialiased = true
+    l.position = pos + dir * radius * 0.35
+    l.rotation = dir.angle()
+    l.z_index = 41
+    parent.add_child(l)
+    var tw := create_tween()
+    tw.set_parallel(true)
+    tw.tween_property(l, "scale", Vector2.ONE * 1.3, life).set_ease(Tween.EASE_OUT)
+    tw.tween_property(l, "rotation", dir.angle() + 0.5, life).set_ease(Tween.EASE_OUT)
+    tw.tween_property(l, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
+    tw.chain().tween_callback(l.queue_free)
+
+## A cast: a pulsing ring at the feet plus rising motes in the slot colour.
+func cast_glow(parent: Node, pos: Vector2, color: Color, life := 0.42) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    ring(parent, pos + Vector2(0, -4), color, 30.0, life, 2.0)
+    for i in 7:
+        var m := Polygon2D.new()
+        var s := randf_range(1.2, 2.6)
+        m.polygon = PackedVector2Array([Vector2(-s, 0), Vector2(0, -s), Vector2(s, 0), Vector2(0, s)])
+        m.color = color
+        m.position = pos + Vector2(randf_range(-9, 9), randf_range(-3, 5))
+        m.z_index = 41
+        parent.add_child(m)
+        var tw := create_tween()
+        tw.set_parallel(true)
+        var rise_to := m.position + Vector2(0, -randf_range(16, 30))
+        tw.tween_property(m, "position", rise_to, life).set_ease(Tween.EASE_OUT)
+        tw.tween_property(m, "modulate:a", 0.0, life).set_ease(Tween.EASE_IN)
+        tw.chain().tween_callback(m.queue_free)
+
+## A dash: fading after-image ghosts strung along the travelled path.
+func dash_trail(parent: Node, from: Vector2, to: Vector2, color: Color, count := 5) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    for i in count:
+        var t := float(i + 1) / float(count + 1)
+        var g := Polygon2D.new()
+        var w := 6.5
+        var h := 10.5
+        g.polygon = PackedVector2Array([Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h)])
+        g.color = color
+        g.modulate = Color(1, 1, 1, 0.45)
+        g.position = from.lerp(to, t)
+        g.z_index = 38
+        parent.add_child(g)
+        var tw := create_tween()
+        tw.tween_property(g, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_IN)
+        tw.chain().tween_callback(g.queue_free)
+
+## A death: a dissolving bloom — shards, two rings, and a heavy kick.
+func death_burst(parent: Node, pos: Vector2, color: Color) -> void:
+    if not enabled or not is_instance_valid(parent):
+        return
+    burst(parent, pos, color, 20, 50.0, 0.65)
+    ring(parent, pos, color, 56.0, 0.5, 3.0)
+    ring(parent, pos, Color(1, 1, 1, 0.7), 30.0, 0.34, 2.0)
+    shake_for(0.5)
+    hitstop(60, 0.1)

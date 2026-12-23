@@ -14,7 +14,7 @@ const RADIUS := 62.0           # how close you must stand to use it
 const WARD := 96.0             # monsters are thrown back to this ring
 const REST_HP := 4.0           # hp per second while resting in your own house
 const CLAIM_PRICE := 300       # one-time, permanent, paid in run gold
-const MAX_ADDONS := 5
+const MAX_ADDONS := 6
 
 ## Order matters: the HUD lists these by index and 1..5 buy them.
 const ADDONS := [
@@ -22,6 +22,7 @@ const ADDONS := [
 	{"id": "strongbox", "name": "Strongbox", "price": 250, "blurb": "bank carried gold from inside the house, no stair needed"},
 	{"id": "lantern", "name": "Lantern",  "price": 200, "blurb": "lights every way down on the floor you are standing on"},
 	{"id": "bunk",    "name": "Bunk",     "price": 350, "blurb": "one free revive per floor for a fallen delver"},
+	{"id": "forge",   "name": "Forge",     "price": 450, "blurb": "press F inside to spend banked credits on permanent gear levels"},
 	{"id": "shrine",  "name": "Shrine",   "price": 500, "blurb": "cosmetic: keeps a tally of the deepest run in the house"},
 ]
 

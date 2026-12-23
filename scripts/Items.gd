@@ -94,11 +94,26 @@ static func offers(floor_no: int, count: int = 6) -> Array[String]:
     return out
 
 ## slot -> item dict, ready for Player.set_gear()
-static func gear_from(equipped: Dictionary) -> Dictionary:
+static func gear_from(equipped: Dictionary, levels: Dictionary = {}) -> Dictionary:
     var out := {}
     for slot in equipped.keys():
         var id := String(equipped[slot])
         var it := get_item(id)
         if not it.is_empty():
-            out[String(slot)] = it
+            out[String(slot)] = with_level(it, clampi(int(levels.get(id, 1)), 1, 5))
+    return out
+
+## Forge level: each level past the first adds 25% to the item's per-stat
+## multipliers. Levels live in GameState.gear_levels and survive death.
+static func with_level(it: Dictionary, lv: int) -> Dictionary:
+    var out := it.duplicate(true)
+    var l := clampi(lv, 1, 5)
+    out["level"] = l
+    if l <= 1:
+        return out
+    var mult := 1.0 + 0.25 * float(l - 1)
+    var per: Dictionary = out.get("per", {})
+    if typeof(per) == TYPE_DICTIONARY:
+        for k in per.keys():
+            per[k] = float(per[k]) * mult
     return out

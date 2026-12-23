@@ -672,7 +672,7 @@ func _build_scene() -> void:
     player.snapshot_base()                       # base BEFORE gear, so rank-ups never compound
     run_gear = GameState.equipped.duplicate()
     run_owned = GameState.owned.duplicate()
-    player.set_gear(Items.gear_from(run_gear))
+    player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
     player.died.connect(_on_player_died)
     player.join_drop(Net.my_team(), Net.DROP_GRACE)
     _refresh_team_chip()
@@ -1721,7 +1721,7 @@ func _on_shop_bought(item_id: String, cost: int) -> void:
     if not bought.is_empty():
         run_gear[String(bought["slot"])] = item_id
     if is_instance_valid(player):
-        player.set_gear(Items.gear_from(run_gear))
+        player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
         if is_instance_valid(_shop):
             _shop.sync(run_owned, run_gear)
             _shop.set_purse(carried)
@@ -1855,6 +1855,8 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_muster()
     elif k == KEY_V and not _dead:
         _pact_key()                      # swear / accept / break a truce with the nearest rival
+    elif k == KEY_F and not _dead:
+        _open_forge()
     elif k == KEY_M:
         Sfx.muted = not Sfx.muted
         GameState.sound_off = Sfx.muted
@@ -1883,6 +1885,28 @@ func _open_switchboard() -> void:
     _switchboard.name = "Switchboard"
     add_child(_switchboard)
     _switchboard.closed.connect(func(): _switchboard = null)
+
+var _forge = null
+
+## F inside your own house opens the forge, where banked credits temper gear
+## levels that survive death. The forge fitting must be bought first (H key).
+func _open_forge() -> void:
+    if is_instance_valid(_forge):
+        _forge.queue_free()
+        _forge = null
+        return
+    if not bool(GameState.safehouse_owned) or not _house_inside:
+        if is_instance_valid(hud):
+            hud.show_message("the forge only burns inside your own house", 2.5)
+        return
+    if not SAFEHOUSE.has(GameState.safehouse_addons, "forge"):
+        if is_instance_valid(hud):
+            hud.show_message("fit the Forge add-on first (H inside the house, %dg)" % SAFEHOUSE.price_of("forge"), 3.5)
+        return
+    _forge = preload("res://scripts/ForgeScreen.gd").new()
+    _forge.name = "Forge"
+    add_child(_forge)
+    _forge.closed.connect(func(): _forge = null)
 
 func _try_descend() -> void:
     if not is_instance_valid(fm):
@@ -2467,6 +2491,15 @@ func _try_extract() -> bool:
     GameState.commit_run(run_gear, run_owned)   # run gear becomes banked gear
     run_gear = {}
     run_owned = []
+    ## Survivor hook: walk out at or under the gate and the crowd that fought
+    ## beside you gets to live too. Surviving fill bots join the veteran roster
+    ## that seats the prestige floors; the fallen stay where they fell.
+    if int(fm.floor_num) <= GameState.VETERAN_GATE_FLOOR and Net.npc_fill:
+        for rec in _fill_nodes:
+            var bot: Node = rec["node"]
+            if is_instance_valid(bot) and bot.visible:
+                GameState.add_veteran(String(bot.hero_name), String(bot.race_id),
+                        String(bot.class_id), String(bot.gender))
     GameState.save_game()
     _dead = true
     if is_instance_valid(hud):
@@ -3842,6 +3875,46 @@ func _selftest() -> void:
     _check("a campaign host opens four chairs", Net.seat_cap() == Net.CAMPAIGN_SEATS)
     Net.drop_mode = keep_mode2
 
+    # --- THE LONG CRAWL: the veteran roster + the house forge ---
+    GameState.reset()
+    GameState.credits = 5000
+    GameState.add_veteran("Ash", "vampire", "wretch", "male")
+    GameState.add_veteran("Ash", "vampire", "wretch", "male")
+    GameState.add_veteran("Bex", "catfolk", "gunner", "female")
+    _check("survivors wait in the deep", GameState.veteran_count() == 2)
+    _check("a second crawl of the same name stacks", int(GameState.veterans[0].get("crawls", 0)) == 2)
+    _check("round-robin seats the roster", String(GameState.veteran_at(0).get("name", "")) == "Ash" and String(GameState.veteran_at(1).get("name", "")) == "Bex")
+    GameState.save_game()
+    GameState.load_game()
+    _check("veterans survive a save/load", GameState.veteran_count() == 2)
+    for i in 30:
+        GameState.add_veteran("filler%d" % i, "human", "wretch", "male")
+    _check("the roster caps at %d deep" % GameState.MAX_VETERANS, GameState.veteran_count() == GameState.MAX_VETERANS)
+    var bl_paid: int = GameState.buy_and_equip("scrap_blade", 1)
+    _check("the forge needs the blade owned first", bl_paid >= 0 and GameState.owns("scrap_blade"))
+    var bl_cost: int = GameState.forge_cost("scrap_blade")
+    var spent: int = GameState.forge_upgrade("scrap_blade")
+    _check("tempering costs its price times the level", spent == bl_cost and bl_cost == 60 and GameState.gear_level("scrap_blade") == 2)
+    _check("the forge spends banked credits", GameState.credits == 5000 - bl_paid - bl_cost)
+    for i in 3:
+        GameState.forge_upgrade("scrap_blade")
+    _check("the forge clamps at level %d" % GameState.GEAR_MAX_LEVEL, GameState.gear_level("scrap_blade") == GameState.GEAR_MAX_LEVEL)
+    _check("a maxed blade has no next price", GameState.forge_cost("scrap_blade") == -1)
+    _check("an unknown or unowned id refuses the forge", GameState.forge_cost("void_lens") == -1)
+    GameState.save_game()
+    GameState.load_game()
+    _check("forge levels survive a save/load", GameState.gear_level("scrap_blade") == GameState.GEAR_MAX_LEVEL)
+    var tempered: Dictionary = Items.with_level(Items.get_item("scrap_blade"), 3)
+    var raw_blade: Dictionary = Items.get_item("scrap_blade")
+    var grew := true
+    for k in raw_blade.get("per", {}).keys():
+        if not is_equal_approx(float(tempered.get("per", {}).get(k, 0)), float(raw_blade.get("per", {}).get(k, 0)) * 1.5):
+            grew = false
+    _check("each forge level past the first adds 25 percent", grew and int(tempered.get("level", 0)) == 3)
+    var loadout: Dictionary = Items.gear_from({"weapon": "scrap_blade"}, {"scrap_blade": 4})
+    _check("gear_from folds the forge level into the dive", int(loadout.get("weapon", {}).get("level", 0)) == 4)
+    var flat: Dictionary = Items.gear_from({"weapon": "scrap_blade"})
+    _check("no levels dictionary means a plain level-1 dive", int(flat.get("weapon", {}).get("level", 0)) == 1)
     GameState.reset()
     GameState.save_game()
     _pact_test()
