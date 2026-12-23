@@ -650,3 +650,30 @@ multiplayer); Windows hosts and joins.
   sheet being open pauses the lobby clock. Still to build from Chase's lobby design:
   chat/craft/sell/trade in the shared player-house town lobby, and race/class locked to
   the character after its first descent (race change = new character).
+
+## Boss loot boxes + the pact's shared loot (Chase's design, 2026-12-23 — NOT built yet)
+
+The floor boss should drop a **LOOT BOX**, not just gold. A box holds *anything*: healing
+potions, scrolls, armor, weapons, trinkets — the same "open it and see" feel as other
+ARPGs. And when a **pact** is formed, the boss loot is **shared**: every sworn crawler
+gets the box auto-placed into their inventory (no grab race), and the gold pot splits.
+
+Today the game has NO consumable class (items are permanent gear only) and `_on_boss_died`
+drops only `_drop_loot(bpos, _loot_value(true))`. Build order:
+
+1. **Items.gd — consumables + `roll_box(floor_no, rng)`:** a `CONSUMABLES` table (heal
+   potion, speed draught, reveal scroll, ward scroll, reroll scroll …), effect keys that
+   `Player`/`Game` already understand or can trivially apply. `roll_box` is pure (seed in,
+   dict out): ~60% consumables, ~35% gear from the floor's tier band, ~5% rare. Selftest
+   asserts the table parses and every roll is a known id.
+2. **Pack inventory:** `run_pack: Array` of `{id, n}` on Game (dies with the run like
+   `run_gear`); HUD shows the box count and the consumable slots.
+3. **Pickup kind `lootbox`** (Pickup.gd): dropped at the Gatekeeper's corpse. Grab → pack.
+4. **Pact share:** in `_on_boss_died`, if a pact stands (`Net.pact_partner(Net.my_id()) != 0`
+   or the floor's live pacts), RPC every sworn partner's pack gets a box directly and the
+   gold is split across the pact instead of the pot. Note `Net.expire_pacts("the Gatekeeper
+   fell")` runs in the same handler — read the pact BEFORE expiring it.
+5. **Opening obeys the gear rule:** a box only opens in the safehouse room or the lobby
+   (`_gear_fits_here()`), never mid-fight — the strongbox station in `HouseInterior` is the
+   natural opening spot.
+6. Gallery: one card with a box open in the safehouse (needs a `--demo` hook).
