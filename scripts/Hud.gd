@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Readout: floor / clock / kills / currencies, an HP bar, and a center message.
 
 const Items := preload("res://scripts/Items.gd")
+const Themes := preload("res://scripts/Themes.gd")
 
 var clock
 var floor_mgr
@@ -247,8 +248,11 @@ func _process(delta: float) -> void:
     var tag := ""
     if build != "":
         tag = "  |  " + build
-    _lbl.text = "Floor %d  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d%s" % [
-        fl, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points, tag]
+    var place := ""
+    if floor_mgr and String(floor_mgr.theme) != "":
+        place = "  " + Themes.label(String(floor_mgr.theme))
+    _lbl.text = "Floor %d%s  |  Clock %02d:%02d  |  Kills %d/%d  |  Credits %d  |  AP %d%s" % [
+        fl, place, mins, secs, kills, kills_goal, GameState.credits, GameState.achievement_points, tag]
 
     if _gold:
         if carried > 0:

@@ -1695,7 +1695,12 @@ func _banner_floor() -> void:
     elif bool(exits[0].get("special", false)):
         hint = "This floor's stair answers to nothing but the event."
     if _demo == "":
-        hud.show_message("FLOOR %d - %d ways down (%d open). %s" % [int(fm.floor_num), exits.size(), exits_ready(), hint], 4.5)
+        hud.show_message(_floor_banner(int(fm.floor_num), String(fm.theme), exits.size(), exits_ready(), hint), 4.5)
+
+## The floor's opening line names the PLACE, not just the number: the six themes are
+## only variety if the player is told which one they walked into.
+func _floor_banner(f: int, theme_id: String, ways: int, open_n: int, hint: String) -> String:
+    return "FLOOR %d - %s. %d ways down (%d open). %s" % [f, THEMES.label(theme_id), ways, open_n, hint]
 
 func _play(sound: String, db := 0.0, pitch := 0.06) -> void:
     var s = get_node_or_null("/root/Sfx")     # safe after shutdown, unlike the bare autoload name
@@ -2498,7 +2503,7 @@ func _advance_floor() -> void:
         hud.floor_mgr = fm
         hud.boss = null
         hud.carried = carried
-        hud.show_message("FLOOR %d - %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, exits.size(), exits_ready(), carried], 3.5)
+        hud.show_message("FLOOR %d - %s. %d ways down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, THEMES.label(THEMES.for_floor(next)), exits.size(), exits_ready(), carried], 3.5)
     _spawn_wave(4)
 
 func _try_descend() -> void:
@@ -4572,6 +4577,14 @@ func _selftest() -> void:
     _check("only themes with art ask for props",
         int(THEMES.get_theme("crypt")["prop_n"]) == 0 and int(THEMES.get_theme("desert")["prop_n"]) > 0)
     _check("an unknown theme falls back to the house look", String(THEMES.get_theme("nope")["id"]) == THEMES.DEFAULT)
+    ## Variety is only real if the player is TOLD where they are: the floor's opening
+    ## line and the HUD's floor readout both have to name the place.
+    var line1 := _floor_banner(1, "crypt", 5, 0, "hint")
+    var line4 := _floor_banner(4, "desert", 3, 1, "hint")
+    _check("the floor's opening line names the place (%s)" % line1, line1.contains("CRYPT") and line1.begins_with("FLOOR 1"))
+    _check("a different floor says a different place (%s)" % line4, line4.contains(THEMES.label("desert")) and not line4.contains(THEMES.label("crypt")))
+    _check("the opening line still carries the way-down count and the hint",
+        line1.contains("5 ways down") and line1.contains("(0 open)") and line1.ends_with("hint"))
 
     ## --- the air: every theme has weather, and it is honest about it ----
     var bad_air := ""
