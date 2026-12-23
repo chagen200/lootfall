@@ -27,7 +27,9 @@ const SPECIAL_EXITS := {
 ## deeper"). Everything that places things on a floor - art, exits, the safe
 ## house, the spawn ring, the radar rim - scales off this one number.
 static func arena_extent(floor_num: int) -> float:
-	return clampf(1300.0 - 55.0 * float(clampi(floor_num, 1, PRESTIGE_MAX) - 1), 800.0, 1300.0)
+	# Big floors (Chase, 2026-12-23): a floor is a hunt, not a room. Generous and
+	# wide up top, still large at the bottom - the shrink is a mood, not a cage.
+	return clampf(1900.0 - 75.0 * float(clampi(floor_num, 1, PRESTIGE_MAX) - 1), 1150.0, 1900.0)
 
 func generate_floor(n: int) -> void:
 	floor_num = clampi(n, 1, PRESTIGE_MAX)

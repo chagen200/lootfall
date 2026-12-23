@@ -56,7 +56,10 @@ var enemies: Dictionary = {}        # host truth: net_id -> flat dict
 var enemy_nodes: Dictionary = {}    # host only: net_id -> the Enemy itself
 var _eid := 0
 var _eacc := 0.0
-var drop_mode := "mixed"            # "teams" | "solo" | "mixed" - see DROP_MODES
+var drop_mode := "teams"            # "teams" | "solo" | "mixed" - see DROP_MODES
+                                    # default is fireteams: friendly fire is off at the
+                                    # model level, so a fresh lobby can never turn on
+                                    # its own squad by accident
 var teams: Dictionary = {}          # peer_id -> team id (host truth, mirrored by clients)
 var _pvp_relayed := 0               # swings the host has passed on, for the scoreboard
 var _aoi = AOI_SCRIPT.new()         # host: where the crawlers are, 256u cells

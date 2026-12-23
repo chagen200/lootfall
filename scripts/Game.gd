@@ -98,7 +98,8 @@ var _house_interior = null       # the walkable room behind the front door (E)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _house_shot := false         # QA: --house-shot walks into the fitted interior and captures it
-var _late_reveal := false        # last-quarter mercy reveal
+var _late_reveal := false        # last-quarter bell warning (the floor stays dark)
+var reveal_mult := 1.0           # how far this crawler can spot a way down / a door
 const FLOOR_ART := preload("res://scripts/FloorArt.gd")
 const PURSE := preload("res://scripts/Purse.gd")
 const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
@@ -868,7 +869,7 @@ func _exitplay() -> void:
     _bell()
     say.call("the bell drops the parked crawler to floor 2 (%d)" % int(fm.floor_num), int(fm.floor_num) == 2 and not _stasis)
     clock.time_left = 150.0
-    say.call("floor 2 rebuilt its own routes", exits.size() == 5 and not bool(exits[0]["found"] == false) )
+    say.call("floor 2 rebuilt its own routes", exits.size() == 5 and not bool(exits[0]["found"]) )
 
     ## floor 3 charges a toll: 45g. carry 100, land on the side route.
     fm.generate_floor(3)
@@ -1306,6 +1307,18 @@ func _place_house() -> void:
     if bool(GameState.safehouse_owned):
         GameState.safehouse_depth = maxi(GameState.safehouse_depth, f)
 
+## What the crawler can actually see with. Base eyes find almost nothing on a
+## floor this size: the house Lantern fitting, the Grave Lantern trinket and a
+## race's own sense are how the stairs and the safehouse door get found at all.
+func _reveal_scale() -> float:
+    var has_lantern: bool = bool(GameState.safehouse_owned) \
+        and bool(GameState.safehouse_addons.get("lantern", false))
+    var trinket: String = String(GameState.equipped.get("trinket", ""))
+    var sense: float = 1.0
+    if is_instance_valid(player):
+        sense = Defs.sense(String(player.race_id))
+    return EXITS_SCRIPT.reveal_scale(has_lantern, trinket == "graves_lantern", sense)
+
 ## Per frame: am I inside, does the clock stop, what does the HUD say.
 func _house_tick() -> void:
     if is_instance_valid(_house_interior):
@@ -1323,6 +1336,18 @@ func _house_tick() -> void:
         return
     if not is_instance_valid(_house) or not is_instance_valid(player):
         return
+    ## A door is not signposted: the wall hides it until you come close enough to
+    ## see it (the same eyes that find the stairs, plus a little for your own house).
+    if not bool(_house.revealed):
+        var disc: float = SAFEHOUSE.DISCOVER * reveal_mult
+        if bool(GameState.safehouse_owned):
+            disc *= 1.4
+        if player.global_position.distance_to(_house.position) <= disc:
+            _house.revealed = true
+            _house.queue_redraw()
+            if is_instance_valid(hud):
+                hud.show_message("a door set into the wall - a safehouse", 3.0)
+            _play("tick")
     var inside: bool = player.global_position.distance_to(_house.position) <= SAFEHOUSE.RADIUS
     if inside != _house_inside:
         _house_inside = inside
@@ -1541,18 +1566,16 @@ func _process(delta: float) -> void:
             sfx.ambience(int(fm.floor_num) if is_instance_valid(fm) else 1)
             sfx.music("floor", int(fm.floor_num) if is_instance_valid(fm) else 1)
         _lvl_seen = GameState.level()
-    ## Deep floors hide their exits, so give the last quarter of the clock as a mercy:
-    ## once the deck dims, every way down marks itself.
+    ## Deep floors hide their exits, so the last quarter of the clock is a warning,
+    ## not a mercy: the deck dims, the bell starts counting, and every route stays
+    ## dark unless you can actually see it. (Chase, 2026-12-23.)
     if is_instance_valid(fm) and int(fm.floor_num) != _objectives_floor:
         _spawn_contract_pickups()   # new floor: lay out what the board is paying for
-    if not _late_reveal and is_instance_valid(clock) and is_instance_valid(fm)             and int(fm.floor_num) >= 4 and clock.time_left < FLOOR_SECONDS * 0.25:
+    if not _late_reveal and is_instance_valid(clock) and is_instance_valid(fm)             and clock.time_left < FLOOR_SECONDS * 0.25:
         _late_reveal = true
-        for e in exits:
-            e["found"] = true
-        if is_instance_valid(_exit_field):
-            _exit_field.queue_redraw()
         if is_instance_valid(hud):
-            hud.show_message("the deck dims - every way down lights up", 3.0)
+            hud.show_message("the collapse is coming - anything still down here rides the bell", 4.0)
+    reveal_mult = _reveal_scale()
     if is_instance_valid(_tutorial) and is_instance_valid(player) and not _tutorial.move_done:
         if player.global_position.length() > 56.0:
             _tutorial.step("move")
@@ -4094,7 +4117,14 @@ func _selftest() -> void:
     var e10: Array = EXITS_SCRIPT.plan(10, 1337)
     _check("floor 1 opens with plenty of ways down (%d)" % e1.size(), e1.size() == 5)
     _check("floor 10 still offers more than one way down (%d)" % e10.size(), e10.size() >= 2)
-    _check("floor 1 routes are all on the map from the drop", e1.all(func(x): return bool(x["found"])))
+    _check("floor 1 routes start dark - you have to walk them", e1.all(func(x): return not bool(x["found"])))
+    _check("floor 1 still sweeps wide enough to find one (%d)" % int(float(e1[1]["reveal"])), float(e1[1]["reveal"]) >= 380.0)
+    _check("plain eyes are nearly blind on a deep floor (%d px)" % int(EXITS_SCRIPT.reveal_at(9)), EXITS_SCRIPT.reveal_at(9) <= 160.0)
+    _check("the house Lantern is what finds the stairs",
+        EXITS_SCRIPT.reveal_scale(true, false, 1.0) >= EXITS_SCRIPT.reveal_scale(false, false, 1.0) * 3.0)
+    _check("so is the Grave Lantern trinket", EXITS_SCRIPT.reveal_scale(false, true, 1.0) >= 2.0)
+    _check("a goblin can smell a way down (%0.1fx)" % Defs.sense("goblin"),
+        Defs.sense("goblin") > 1.5 and Defs.sense("human") == 1.0)
     _check("floor 1 side routes cost nothing", e1.filter(func(x): return not bool(x["main"])).all(func(x): return String(x["kind"]) == "free"))
     _check("every main stair sits behind the Gatekeeper", e1[0]["need_boss"] == true)
     _check("floor 5 side routes charge a toll (%dg)" % int(e5[1]["gold"]), String(e5[1]["kind"]) == "toll" and int(e5[1]["gold"]) > 0)
@@ -4127,7 +4157,8 @@ func _selftest() -> void:
 
     # ---- floors that breathe: big and generous up top, tight with depth ----
     _check("floor 1 is the biggest floor", FLOOR_SCRIPT.arena_extent(1) > FLOOR_SCRIPT.arena_extent(5))
-    _check("...and floor 10 is the tightest public floor", FLOOR_SCRIPT.arena_extent(10) <= 810.0 and FLOOR_SCRIPT.arena_extent(10) >= 800.0)
+    _check("...and floor 10 is still a huge floor (%d)" % int(FLOOR_SCRIPT.arena_extent(10)),
+        FLOOR_SCRIPT.arena_extent(10) <= 1250.0 and FLOOR_SCRIPT.arena_extent(10) >= 1200.0)
     _check("prestige floors stop shrinking", FLOOR_SCRIPT.arena_extent(18) == FLOOR_SCRIPT.arena_extent(11))
     var deep_k: float = FLOOR_SCRIPT.arena_extent(10) / 1100.0
     var deep_out := 0.0
@@ -4170,6 +4201,10 @@ func _selftest() -> void:
     _check("mixed puts strangers alone", Teams.can_hurt(mixed[33], mixed[34]))
     _check("mixed loners are rivals of squads", Teams.can_hurt(mixed[40], mixed[1]))
     _check("a 64 floor honours the fireteam cap", Teams.largest_team(mixed) == 4)
+    ## the lobby never opens on a free-for-all: fireteams are the default drop and
+    ## friendly fire is off at the model level, so a squad can't be turned on itself
+    _check("the default drop is fireteams ('%s')" % Net.drop_mode, Net.drop_mode == "teams")
+    _check("and a fireteam cannot hit itself", not Teams.can_hurt(1, 1) and Teams.can_hurt(1, 2))
     var keep_mode: String = Net.drop_mode
     Net.drop_mode = "teams"
     _check("the drop label sells fire teams", Net.drop_label() == "FIRE TEAMS OF FOUR")
@@ -4342,7 +4377,8 @@ class ExitField extends Node2D:
         for e in g.get("exits"):
             var at: Vector2 = e["pos"]
             if not bool(e.get("found", false)):
-                if me.distance_to(at) <= float(e.get("reveal", 0.0)):
+                var reach: float = float(e.get("reveal", 0.0)) * float(g.get("reveal_mult"))
+                if me.distance_to(at) <= reach:
                     e["found"] = true
                     if is_instance_valid(g.hud):
                         g.hud.show_message("a way down marks itself on the radar", 2.0)

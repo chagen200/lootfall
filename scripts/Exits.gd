@@ -40,13 +40,28 @@ static func count(f: int) -> int:
 static func cap(prestige_unlocked: bool) -> int:
 	return PRESTIGE_MAX if prestige_unlocked else FLOOR_MAX
 
-## Distance at which an exit becomes visible on the radar.
+## Distance at which an exit becomes visible on the radar. The floor is big and
+## the dark is bigger: without a lantern, a keen sense or the Grave Lantern you
+## have to walk the whole deck to find a way down. (Chase, 2026-12-23.)
 static func reveal_at(f: int) -> float:
-	if f <= 4:
-		return 99999.0   # early floors: all routes are on the map from the drop
-	if f <= 6:
-		return 460.0
-	return 300.0
+	if f <= 2:
+		return 420.0
+	if f <= 5:
+		return 300.0
+	if f <= 8:
+		return 210.0
+	return 150.0
+
+## How much further a crawler can spot a way down. Base eyes are nearly blind on
+## a floor this size; the things that actually find the stairs are the house
+## Lantern fitting, the Grave Lantern trinket, and a race that can smell them.
+static func reveal_scale(has_lantern: bool, has_graves_lantern: bool, sense: float) -> float:
+	var m := clampf(sense, 1.0, 2.5)
+	if has_graves_lantern:
+		m *= 2.5
+	if has_lantern:
+		m *= 3.5
+	return m
 
 ## Deterministic layout for a floor: same seed + floor = same exits.
 ## `scale` shrinks the whole layout toward the drop point so routes stay inside
@@ -77,7 +92,7 @@ static func plan(f: int, floor_seed: int, scale := 1.0) -> Array:
 			"elites": int(rule.get("elites", 0)),
 			"need_boss": is_main,
 			"reveal": reveal,
-			"found": f <= 4,
+			"found": false,
 		})
 	return out
 

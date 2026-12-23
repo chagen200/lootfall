@@ -149,6 +149,14 @@ static func hero_class(id: String) -> Dictionary:
         return CLASSES[id]
     return CLASSES["wretch"]
 
+## Which races can smell a way down. Multiplier on the radius at which exits and
+## safehouse doors become visible (Exits.reveal_scale). A goblin's nose is the
+## closest thing to a map this game has.
+const SENSE := {"goblin": 1.8}
+
+static func sense(race_id: String) -> float:
+    return float(SENSE.get(race_id, 1.0))
+
 ## Apply a race + class to a fresh player node. Gender is cosmetic only: it
 ## picks which body kit the hero is drawn with, never what they can do.
 static func build_player(p, race_id: String, class_id: String, gender: String = "male") -> void:

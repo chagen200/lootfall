@@ -11,10 +11,16 @@ extends Node2D
 ## without building a scene.
 
 const RADIUS := 62.0           # how close you must stand to use it
+const DISCOVER := 240.0        # how close you must come before the door is even drawn
 const WARD := 96.0             # monsters are thrown back to this ring
 const REST_HP := 4.0           # hp per second while resting in your own house
 const CLAIM_PRICE := 300       # one-time, permanent, paid in run gold
 const MAX_ADDONS := 6
+
+## A safehouse is not signposted. The Game flips this the first time the crawler
+## comes near (radius scaled by whatever they can see with), and until then the
+## house does not exist on the floor.
+var revealed := false
 
 ## Where the yard's veterans stand, in show order. All inside the ward ring,
 ## clear of the door approach and the walls.
@@ -118,6 +124,8 @@ static func shared_with(members: int) -> int:
 	return maxi(1, members)
 
 func _draw() -> void:
+	if not revealed:
+		return          # unfound: the wall shows nothing until you get close
 	var owned_now: bool = bool(GameState.safehouse_owned)
 	var lit := owned_now
 	var t := float(Time.get_ticks_msec())
