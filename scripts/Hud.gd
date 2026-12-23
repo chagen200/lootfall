@@ -22,6 +22,10 @@ var _hp_bg: ColorRect
 var _hp_fill: ColorRect
 var _hp: Label
 var _gold: Label
+var _ranks: Label
+var _contracts: Label
+var _pack: Label
+var _boxes: Label
 var _boss_bg: ColorRect
 var _boss_fill: ColorRect
 var _boss_name: Label
@@ -71,12 +75,11 @@ func _ready() -> void:
     _shadow(_hp)
     add_child(_hp)
 
-    _gold = Label.new()
-    _gold.position = Vector2(16, 60)
-    _gold.add_theme_font_size_override("font_size", 17)
-    _gold.text = ""
-    _shadow(_gold)
-    add_child(_gold)
+    _gold = _stack_label(60)
+    _ranks = _stack_label(82)
+    _contracts = _stack_label(104)
+    _pack = _stack_label(126)
+    _boxes = _stack_label(148)
 
     _boss_bg = ColorRect.new()
     _boss_bg.position = Vector2(450, 84)
@@ -103,28 +106,28 @@ func _ready() -> void:
     add_child(_boss_name)
 
     _q = Label.new()
-    _q.position = Vector2(16, 134)
+    _q.position = Vector2(16, 176)
     _q.add_theme_font_size_override("font_size", 16)
     _q.text = ""
     _shadow(_q)
     add_child(_q)
 
     _e = Label.new()
-    _e.position = Vector2(16, 156)
+    _e.position = Vector2(16, 198)
     _e.add_theme_font_size_override("font_size", 16)
     _e.text = ""
     _shadow(_e)
     add_child(_e)
 
     _rules = Label.new()
-    _rules.position = Vector2(16, 200)
+    _rules.position = Vector2(16, 242)
     _rules.add_theme_font_size_override("font_size", 14)
     _rules.text = ""
     _shadow(_rules)
     add_child(_rules)
 
     _party = Label.new()
-    _party.position = Vector2(16, 178)
+    _party.position = Vector2(16, 220)
     _party.add_theme_font_size_override("font_size", 14)
     _party.add_theme_color_override("font_color", Color(0.55, 0.78, 0.76))
     _party.text = ""
@@ -205,6 +208,15 @@ func hide_gate() -> void:
     if _gate != null:
         _gate.text = ""
 
+## A readout line that is empty takes no space and holds no stale colour.
+func _line(l: Label, text: String, col: Color) -> void:
+    if l == null:
+        return
+    l.text = text
+    l.visible = text != ""
+    if text != "":
+        l.add_theme_color_override("font_color", col)
+
 ## Slots read [1] Heal Potion x2 | [2] Ward Scroll - the key is the number, so the
 ## crawler reads the line and presses the digit without translating.
 func _pack_line() -> String:
@@ -220,11 +232,27 @@ func _pack_line() -> String:
             out += "[%d] %s" % [i + 1, Items.consumable_name(id)]
             if n > 1:
                 out += " x%d" % n
-    if boxes > 0:
-        if out != "":
-            out += "  "
-        out += "BOX x%d (strongbox)" % boxes
     return out
+
+## The box rides its own line: it is not a slot, and it wants a strongbox, not a key.
+func _box_line() -> String:
+    if boxes <= 0:
+        return ""
+    if boxes == 1:
+        return "1 GATEKEEPER'S BOX - crack it at a strongbox"
+    return "%d GATEKEEPER'S BOXES - crack them at a strongbox" % boxes
+
+## One label per line of the left-hand readout. Stacking them inside a single
+## label cost each line its own colour: the last font override won for the whole
+## block, so the pack readout painted the gold, the ranks and the contracts green.
+func _stack_label(y: float) -> Label:
+    var l := Label.new()
+    l.position = Vector2(16, y)
+    l.add_theme_font_size_override("font_size", 17)
+    l.text = ""
+    _shadow(l)
+    add_child(l)
+    return l
 
 func show_message(text: String, seconds: float = 2.5) -> void:
     if _msg == null:
@@ -273,16 +301,10 @@ func _process(delta: float) -> void:
         else:
             _gold.text = "carried 0g"
             _gold.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
-        if ranks != "":
-            _gold.text += "\n" + ranks
-            _gold.add_theme_color_override("font_color", Color(0.72, 0.66, 0.95))
-        if contracts != "":
-            _gold.text += "\n" + contracts
-            _gold.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
-        var ps := _pack_line()
-        if ps != "":
-            _gold.text += "\n" + ps
-            _gold.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
+        _line(_ranks, ranks, Color(0.72, 0.66, 0.95))
+        _line(_contracts, contracts, Color(0.95, 0.72, 0.42))
+        _line(_pack, _pack_line(), Color(0.62, 0.88, 0.72))
+        _line(_boxes, _box_line(), Color(0.98, 0.84, 0.40))
 
     var live_boss: bool = is_instance_valid(boss) and boss.health > 0
     if _boss_bg:

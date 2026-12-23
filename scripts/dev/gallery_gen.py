@@ -30,6 +30,8 @@ CARDS = [
      "Sand over the old works, with wind-cut cliff massifs instead of corridors. Big floors are the point - a way down is something you hunt for, not something the map hands you."),
     ("01_human", "Floor 1, minute one", "systems",
      "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
+    ("37_pack", "Boxes and draughts", "systems",
+     "The Gatekeeper leaves a box, and the box is not a slot: it counts itself on its own gold line and waits for a strongbox, because gear never opens mid-fight. The green row above it is the pack - four keys, one draught each, each line its own colour so the readout never lies about what you are carrying."),
     ("24_firstrun", "The first dive", "systems",
      "MOVE, CLEAR 5, DECIDE. The whole loop in three lines of onboarding over your first swarm: swing at whatever crawls, then decide whether to bank it or go one floor deeper. That choice is the game."),
     ("21_elites", "Elites inbound", "combat",

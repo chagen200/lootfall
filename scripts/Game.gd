@@ -494,6 +494,14 @@ func _demo_scene() -> void:
             m.set_kind(String(skin_kinds[i]))
             m.global_position = sp.global_position + srow[i]
         return
+    if _demo == "pack":
+        ## the pack the HUD advertises: boxes from the Gatekeeper plus a few draughts
+        run_boxes = 2
+        run_pack = {"greater_potion": 1, "heal_potion": 2, "speed_draught": 1, "reveal_scroll": 1}
+        _sync_pack()
+        if is_instance_valid(hud):
+            hud.show_message("GATEKEEPER'S BOX (2 in pack) - crack it at a strongbox", 6.0)
+        return
     if _demo == "mobs":
         var mp: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -4951,6 +4959,27 @@ func _pack_test() -> void:
     _check("the gate still offers both doors", gate_line.contains("E  BANK 1240g") and gate_line.contains("Q  DESCEND"))
     _check("the gate's descent target matches the floor it opens onto",
         gate_line.contains("FLOOR 3") == true and gate_line.contains("FLOOR 2") == false)
+    ## The box is not a slot and it does not take a key: it rides its own line, it
+    ## counts itself, and it stays out of the draught row.
+    hud_probe.boxes = 0
+    _check("no boxes, no box line", hud_probe._box_line() == "")
+    hud_probe.boxes = 1
+    _check("one box reads singular (%s)" % hud_probe._box_line(),
+        hud_probe._box_line().contains("1 GATEKEEPER'S BOX ") and not hud_probe._box_line().contains("BOXES"))
+    hud_probe.boxes = 3
+    _check("three boxes read plural", hud_probe._box_line().contains("3 GATEKEEPER'S BOXES"))
+    _check("the draught row never advertises the box (%s)" % hud_probe._pack_line(),
+        not hud_probe._pack_line().contains("BOX") and not hud_probe._pack_line().contains("GATEKEEPER"))
+    ## Each readout line owns its label: a shared label let the last colour override
+    ## paint the whole block, which is how the gold went green.
+    var hprops: Array = []
+    for pr in hud_probe.get_property_list():
+        hprops.append(String(pr.get("name", "")))
+    _check("every readout line has its own label",
+        hprops.has("_gold") and hprops.has("_ranks") and hprops.has("_contracts")
+        and hprops.has("_pack") and hprops.has("_boxes")
+        and hud_probe.has_method("_stack_label") and hud_probe.has_method("_line"))
+    hud_probe.boxes = 0
     if is_instance_valid(tut):
         tut.queue_free()
     run_pack = {"ward_scroll": 1, "heal_potion": 2}
