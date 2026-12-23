@@ -13,8 +13,8 @@ signal started(race_id: String, class_id: String, gender: String)
 const Defs := preload("res://scripts/Defs.gd")
 const Chrome := preload("res://scripts/Chrome.gd")
 
-const ROW_H := 40.0
-const ROW_GAP := 6.0
+const ROW_H := 30.0            # 11 class rows must clear the info block
+const ROW_GAP := 4.0
 const COL_L := 110.0
 const COL_R := 690.0
 const COL_W := 480.0
@@ -103,10 +103,10 @@ func _ready() -> void:
         _class_btns.append(_row(root, i, COL_R, false, i))
 
     _info = Label.new()
-    _info.position = Vector2(COL_L, 560)
-    _info.size = Vector2(1060, 90)
+    _info.position = Vector2(COL_L, 592)
+    _info.size = Vector2(1060, 62)
     _info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _info.add_theme_font_size_override("font_size", 20)
+    _info.add_theme_font_size_override("font_size", 17)
     root.add_child(_info)
 
     _coop_strip(root)
@@ -169,7 +169,7 @@ func _row(root: Control, i: int, x: float, is_race: bool, idx: int) -> Button:
     b.size = Vector2(COL_W, ROW_H)
     b.alignment = HORIZONTAL_ALIGNMENT_LEFT
     b.focus_mode = Control.FOCUS_NONE
-    b.add_theme_font_size_override("font_size", 22)
+    b.add_theme_font_size_override("font_size", 18)
     b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
     Chrome.btn(b)
     if is_race:
