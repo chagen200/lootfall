@@ -6,7 +6,9 @@ extends CanvasLayer
 signal finished
 
 var kills := 0
-var kills_goal := 5
+## Seeded from the HUD's own goal the moment the board is built, so the board can
+## never promise a different number than the counter beside it.
+var kills_goal := 10
 var move_done := false
 var drink_done := false
 var decide_done := false

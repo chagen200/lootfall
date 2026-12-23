@@ -781,6 +781,7 @@ func _build_scene() -> void:
         _tutorial = TUT_SCRIPT.new()
         _tutorial.name = "Tutorial"
         add_child(_tutorial)
+        _tutorial.kills_goal = hud.kills_goal      # the board and the counter must agree on the number
         _tutorial.finished.connect(_on_tutorial_done)
 
     _summary = SUMMARY_SCRIPT.new()
@@ -4823,12 +4824,20 @@ func _pack_test() -> void:
     var tut = TUT_SCRIPT.new()
     add_child(tut)
     tut.move_done = true
-    for i in 5:
+    for i in int(tut.kills_goal):
         tut.add_kill()
     tut.step("decide")
     _check("FIRST DIVE will not close before the vial is drunk", not tut.all_done())
     tut.step("drink")
     _check("FIRST DIVE closes once the vial is used", tut.all_done())
+    ## The board's clear-count and the HUD's clear-count are the same promise to the
+    ## player; if their defaults ever drift apart the board lies about the objective.
+    var tut_goal := int(TUT_SCRIPT.new().kills_goal)
+    var hud_probe = HUD_SCRIPT.new()
+    var hud_goal_probe := int(hud_probe.kills_goal)
+    if is_instance_valid(hud_probe):
+        hud_probe.queue_free()
+    _check("FIRST DIVE and the HUD agree on the clear count (%d vs %d)" % [tut_goal, hud_goal_probe], tut_goal == hud_goal_probe)
     if is_instance_valid(tut):
         tut.queue_free()
     run_pack = {"ward_scroll": 1, "heal_potion": 2}
