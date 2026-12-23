@@ -1379,10 +1379,10 @@ func _spawn_wave(n: int) -> Array:
 ## Same threat model, more faces: a tier may wear several skins (SKIN_POOL), each
 ## sharing that tier's stats exactly (Enemy.set_kind), so deep floors stop looking cloned.
 const SKIN_POOL := {
-    "wretch": ["wretch", "husk"],
-    "skitter": ["skitter", "hound", "sporeling"],
-    "brute": ["brute", "golem"],
-    "cultist": ["cultist", "wisp"],
+    "wretch": ["wretch", "husk", "ghoul"],
+    "skitter": ["skitter", "hound", "sporeling", "bat", "rat"],
+    "brute": ["brute", "golem", "ogre"],
+    "cultist": ["cultist", "wisp", "revenant"],
 }
 
 func _skin(tier: String) -> String:
@@ -3587,7 +3587,8 @@ func _selftest() -> void:
         kinds_seen[_roll_kind()] = true
     _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
     var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel",
-	"husk", "mimic", "hound", "sporeling", "wisp", "golem"]
+	"husk", "mimic", "hound", "sporeling", "wisp", "golem",
+	"ghoul", "revenant", "bat", "rat", "ogre"]
     _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in known_kinds))
     _check("every kind has a tuned silhouette", known_kinds.all(func(k): return ENEMY_SCRIPT.MOB_SCALE.has(k)))
 

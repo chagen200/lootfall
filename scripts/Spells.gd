@@ -36,6 +36,21 @@ const CLASS_SPELLS := {
 		"color": Color(0.95, 0.32, 0.42),
 		"desc": "Lunge and tear. Heals you for half of everything it eats.",
 	},
+	"peddler": {
+		"name": "Bulk Rate", "kind": "bolt", "dmg": 14.0, "cd": 2.0,
+		"speed": 700.0, "pierce": 2, "color": Color(0.95, 0.8, 0.3),
+		"desc": "Throws the coins. They come back. Usually.",
+	},
+	"chanter": {
+		"name": "Litany", "kind": "heal", "amount": 0.14, "cd": 9.0,
+		"color": Color(0.75, 0.9, 1.0),
+		"desc": "A hum that knits the floor back into your ribs.",
+	},
+	"hexblade": {
+		"name": "Rune Cleave", "kind": "beam", "dmg": 26.0, "cd": 3.0,
+		"length": 280.0, "width": 26.0, "color": Color(0.8, 0.5, 1.0),
+		"desc": "One stroke of etched steel that burns as it cuts.",
+	},
 }
 
 const RACE_ACTIVES := {
@@ -74,6 +89,11 @@ const RACE_ACTIVES := {
 		"length": 92.0, "arc_deg": 110.0, "leech": 0.65,
 		"color": Color(0.85, 0.2, 0.55),
 		"desc": "Sink your drain into a target and drink. Heals you for most of what it eats.",
+	},
+	"undead": {
+		"name": "Dead Ringer", "kind": "buff", "dmg": 0.35, "speed": 0.2,
+		"time": 4.0, "cd": 13.0, "color": Color(0.6, 0.85, 0.75),
+		"desc": "Spite is a fuel source. +35% damage and +20% speed for 4 seconds.",
 	},
 }
 

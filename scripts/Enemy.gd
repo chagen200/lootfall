@@ -26,7 +26,10 @@ const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
     "crawler": 1.24, "cultist": 1.34, "sentinel": 1.58,
     # local rd-flow-64 skins (64px cells, 1 frame): same tier, different face
     "husk": 1.32, "mimic": 1.34, "hound": 1.30, "sporeling": 1.14,
-    "wisp": 1.40, "golem": 1.56}
+    "wisp": 1.40, "golem": 1.56,
+    # wave 2 (silhouettes until sheets land): ghoul/revenant wear their tier's
+    # stats; bat/rat are fast; ogre is the heavy one
+    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62}
 var heal_on_touch := 0
 
 # ---- boss: telegraphed slam ----
@@ -372,7 +375,7 @@ func _draw_intent(s: float) -> void:
 func set_kind(k: String) -> void:
     kind = k
     match kind:
-        "skitter", "crawler", "hound", "sporeling", "wisp":
+        "skitter", "crawler", "hound", "sporeling", "wisp", "bat", "rat":
             max_health = 16
             health = 16
             speed = 132.0
@@ -380,7 +383,7 @@ func set_kind(k: String) -> void:
             touch_range = 20.0
             hit_radius = 11.0
             knockback = 340.0
-        "brute", "sentinel", "golem":
+        "brute", "sentinel", "golem", "ogre":
             max_health = 62
             health = 62
             speed = 58.0

@@ -49,9 +49,9 @@ CARDS = [
     ("20_death", "Run over: the receipt", "economy",
      "Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble."),
     ("17_muster", "The muster", "systems",
-     "Four seats, host or join, pick your body, your form and your trade before the lift goes down."),
+     "Four seats, host or join, pick your body, your form and your trade before the lift goes down. Sworn fours are the classic shape - the same roster drops into squads, lone wolves or a full 64-crawler floor when the host seats it."),
     ("19_party", "Co-op, four seats", "systems",
-     "Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor."),
+     "Two party members ghosted in beside the player - the classic sworn four on one floor. Those same seats scale: fireteams, squads of eight, lone wolves or a mixed drop seating up to 64 crawlers, host-seated at the lift."),
     ("29_switchboard", "The switchboard", "systems",
      "The host's rule desk, mid-floor [G]. Drop mode, eight event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; every knob lands mid-floor, no lobby required."),
     ("18_ticker", "The ticker", "systems",
@@ -85,7 +85,7 @@ def game_stats() -> dict:
     """Pull the live numbers straight out of the GDScript source so the page
     can never quote a stat older than the code. Falls back to the last
     verified counts if a regex stops matching."""
-    fallback = {"races": 6, "classes": 6, "floors": 10, "species": 12,
+    fallback = {"races": 8, "classes": 9, "floors": 10, "species": 17,
                 "presets": 8, "achievements": 48}
 
     def keys(path: str, const: str) -> int:
@@ -240,7 +240,7 @@ def main() -> int:
   <header>
     <div class="kicker">capture wall &middot; in development</div>
     <h1>LOOT<span>FALL</span></h1>
-    <p class="tagline">A cooperative arcade dungeon crawl. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent.</p>
+    <p class="tagline">A cooperative arcade dungeon crawl — sworn fours are the classic shape, and the drop also seats squads of eight and lone crawlers on floors of up to sixty-four. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent. The host can flip the whole night with one click: eight event presets, from classic to horde night to truce.</p>
     <div class="stats">
       <span class="stat"><b>{st['races']}</b> races</span>
       <span class="stat"><b>{st['classes']}</b> classes</span>

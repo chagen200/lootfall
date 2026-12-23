@@ -2,8 +2,8 @@ extends RefCounted
 ## Race + class data (rank 1 of the ability ladder). Races change how you PLAY,
 ## not just numbers; every value here is a hook the game reads at spawn or on kill.
 
-const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human", "incubus"]
-const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager", "mimic"]
+const RACE_ORDER := ["vampire", "catfolk", "automaton", "fungal", "goblin", "human", "incubus", "undead"]
+const CLASS_ORDER := ["wretch", "warden", "gunner", "hexer", "ravager", "mimic", "peddler", "chanter", "hexblade"]
 
 ## Gender is a COSMETIC axis only (Chase's shop rule: cosmetics never pay for
 ## power). Male/female changes the LOOK, never the stats. Every race has both
@@ -53,6 +53,12 @@ const RACES := {
         "hp": 90, "speed": 1.05, "dmg": 1.0, "taken": 1.0,
         "gold": 1.0, "heal_on_kill": 1, "burst": 0.0, "revives": 0,
     },
+    "undead": {
+        "name": "Undead", "tag": "DEAD ALREADY",
+        "blurb": "Pain barely lands on a corpse, and corpses pay extra. Takes less damage, coins richer -- the floor just owes it one more walk.",
+        "hp": 85, "speed": 0.98, "dmg": 1.0, "taken": 0.9,
+        "gold": 1.25, "heal_on_kill": 1, "burst": 0.0, "revives": 0,
+    },
 }
 
 const CLASSES := {
@@ -92,6 +98,25 @@ const CLASSES := {
         "weapon": "sword", "hp": -10, "speed": 1.02,
         "mult": {"sword": 1.2, "gun": 0.95, "magic": 0.9},
         "gold": 1.35, "extra_drop": 0.35,
+    },
+    "peddler": {
+        "name": "Peddler", "tag": "ECONOMY",
+        "blurb": "Everything is inventory, including you. Coins richer, drops thicker, tongue faster than the gun.",
+        "weapon": "gun", "hp": -10, "speed": 1.05,
+        "mult": {"sword": 0.8, "gun": 1.15, "magic": 0.95},
+        "gold": 1.6, "extra_drop": 0.25,
+    },
+    "chanter": {
+        "name": "Chanter", "tag": "SUSTAIN",
+        "blurb": "Hums the floor back to life. A litany stitches wounds between fights; song carries magic further than steel.",
+        "weapon": "magic", "hp": 10, "speed": 1.0,
+        "mult": {"sword": 0.9, "gun": 0.9, "magic": 1.15},
+    },
+    "hexblade": {
+        "name": "Hexblade", "tag": "HYBRID",
+        "blurb": "Rune-etched steel: sword and spell land together on the same body. Guns are an afterthought it never got over.",
+        "weapon": "sword", "hp": 0, "speed": 1.03,
+        "mult": {"sword": 1.15, "gun": 0.85, "magic": 1.15},
     },
 }
 
@@ -174,6 +199,10 @@ const RANKS := {
     "hexer": {"name": "Overload", "desc": "+14% magic damage", "per": {"magic": 0.14}},
     "ravager": {"name": "Frenzy", "desc": "+10% damage, -7% cooldown", "per": {"dmg": 0.10, "cd": -0.07}},
     "mimic": {"name": "Devourer's Toll", "desc": "+12% gold, +8% extra-drop, +6 HP", "per": {"gold": 0.12, "drop": 0.08, "hp": 6}},
+    "undead": {"name": "Cold Grip", "desc": "-4% damage taken, +6 max HP", "per": {"taken": -0.04, "hp": 6}},
+    "peddler": {"name": "Haggler", "desc": "+12% gold, +6% extra-drop", "per": {"gold": 0.12, "drop": 0.06}},
+    "chanter": {"name": "Chorus", "desc": "+10% magic, +6 max HP", "per": {"magic": 0.10, "hp": 6}},
+    "hexblade": {"name": "Runesmith", "desc": "+8% sword, +8% magic", "per": {"sword": 0.08, "magic": 0.08}},
 }
 
 static func rank_info(id: String) -> Dictionary:
