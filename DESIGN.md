@@ -644,3 +644,9 @@ multiplayer); Windows hosts and joins.
   crawl clock runs down, then everyone teleports to race/class selection together.
   Race/class locked to the character after its first descent; a race change is a new
   character (vault/level meta is account-wide so nothing banked is lost).
+- **Lobby queue (built 2026-12-23)**: `Intake.gd` counts a 90s crawl clock down
+  (`CRAWL_WAIT`); when it hits zero `_start()` drops the lobby to race/class selection
+  for everyone at once, and ENTER/GO IN drops immediately. A shop/vault/bounty/look
+  sheet being open pauses the lobby clock. Still to build from Chase's lobby design:
+  chat/craft/sell/trade in the shared player-house town lobby, and race/class locked to
+  the character after its first descent (race change = new character).
