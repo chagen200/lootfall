@@ -183,11 +183,19 @@ func show_team(text: String, tint: Color = Color(0.62, 0.78, 0.9)) -> void:
     _team.add_theme_color_override("font_color", tint)
 
 ## The crossroads: once the floor is open, both doors and both stakes, always visible.
+## Standing on a paid pad is the run's one real decision, so the gate names where it
+## goes and exactly what is on the table. "deeper loot x1.50" alone is a number; the
+## place name is what makes going down feel like going somewhere.
 func show_gate(bank: int, next_floor: int, mult: float) -> void:
     if _gate == null:
         return
-    _gate.text = "E  BANK %dg      |      Q  DESCEND to floor %d  (deeper loot x%.2f)" % [bank, next_floor, mult]
+    _gate.text = gate_text(bank, next_floor, mult)
     _gate.modulate.a = 0.72 + 0.28 * absf(sin(_gate_t * 2.0))
+
+## Pure so the headless harness can read the exact line the player will see.
+func gate_text(bank: int, next_floor: int, mult: float) -> String:
+    var place := Themes.label(Themes.for_floor(next_floor))
+    return "E  BANK %dg      |      Q  DESCEND - FLOOR %d %s  (loot x%.2f, %dg rides the dark)" % [bank, next_floor, place, mult, bank]
 
 func hide_gate() -> void:
     if _gate != null:

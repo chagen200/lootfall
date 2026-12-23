@@ -4439,7 +4439,7 @@ func _selftest() -> void:
     htest.show_gate(120, 4, 1.33)
     var gtxt: String = htest._gate.text if htest._gate != null else ""
     _check("the gate bar offers the bank (%s)" % gtxt, gtxt.find("BANK 120g") >= 0)
-    _check("the gate bar offers the descent", gtxt.find("DESCEND") >= 0 and gtxt.find("floor 4") >= 0)
+    _check("the gate bar offers the descent", gtxt.find("DESCEND") >= 0 and gtxt.find("FLOOR 4") >= 0)
     _check("the gate bar states the depth payoff", gtxt.find("x1.33") >= 0)
     htest.hide_gate()
     _check("the gate bar clears on descent", htest._gate.text == "")
@@ -4838,6 +4838,14 @@ func _pack_test() -> void:
     if is_instance_valid(hud_probe):
         hud_probe.queue_free()
     _check("FIRST DIVE and the HUD agree on the clear count (%d vs %d)" % [tut_goal, hud_goal_probe], tut_goal == hud_goal_probe)
+    ## The decision at the pad has to state both halves: where you are going, and
+    ## what dies with you if you take it.
+    var gate_line: String = hud_probe.gate_text(1240, 3, 1.5)
+    _check("the gate names the next place (%s)" % gate_line, gate_line.contains(THEMES.label(THEMES.for_floor(3))))
+    _check("the gate names the gold that rides the dark", gate_line.contains("1240g rides the dark"))
+    _check("the gate still offers both doors", gate_line.contains("E  BANK 1240g") and gate_line.contains("Q  DESCEND"))
+    _check("the gate's descent target matches the floor it opens onto",
+        gate_line.contains("FLOOR 3") == true and gate_line.contains("FLOOR 2") == false)
     if is_instance_valid(tut):
         tut.queue_free()
     run_pack = {"ward_scroll": 1, "heal_potion": 2}
