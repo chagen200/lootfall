@@ -426,6 +426,13 @@ func _open_shop() -> void:
 	_shop.owned = GameState.owned.duplicate()
 	_shop.scope = GameState.equipped.duplicate()
 	add_child(_shop)
+	## A lobby draught is not gear: it goes into the stash and is spent on the next
+	## dive, which is why it is saved here and loaded (then cleared) in Game.
+	_shop.bought_consumable.connect(func(id: String, _cost: int) -> void:
+		GameState.stash[id] = int(GameState.stash.get(id, 0)) + 1
+		GameState.credits = _shop.purse
+		GameState.save_game()
+		_refresh())
 	_shop.bought.connect(func(id: String, _cost: int) -> void:
 		GameState.grant_and_equip(id)            # permanent: this is banked gear
 		GameState.credits = _shop.purse

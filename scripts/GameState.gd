@@ -26,6 +26,9 @@ var bounty_prog: Dictionary = {}  # contract id -> progress
 var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
 var vault: Dictionary = {}     # vault upgrade id -> permanent rank
+## Draughts bought at the lobby Quartermaster, waiting for the next dive. They are
+## spent the moment a run starts - the pack is loaded once, not lent.
+var stash: Dictionary = {}     # consumable id -> count
 var sound_off := false         # audio preference, survives death and save reloads but not a reset
 ## Player-facing feel options (O key). Lives in the save so the rig's preferences
 ## outlive the run. reset() deliberately leaves it alone - these belong to the
@@ -277,6 +280,7 @@ func save_game() -> void:
 		"bounty_prog": bounty_prog,
 		"bounties_done": bounties_done,
 		"vault": vault,
+		"stash": stash,
 		"look": look,
 		"sound_off": sound_off,
 		"settings": settings,
@@ -325,6 +329,7 @@ func load_game() -> bool:
 			settings[String(k)] = bool(saved_settings[k])
 	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
+	stash = d.get("stash", {})
 	# gated by achievements: a colour you have not earned cannot be worn
 	look = Looks.sanitize(d.get("look", {}), achievements)
 	veterans = d.get("veterans", [])

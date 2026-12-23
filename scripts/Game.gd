@@ -75,6 +75,7 @@ var _shot_vault := false
 var _shot_ticker := false
 var _shot_look := false
 var _demo := ""
+var _demo_shop_page := 0        # QA: which shop page a demo screenshot should open on
 const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
 const CREW_SCRIPT := preload("res://scripts/Crew.gd")
 var _crew_nodes: Array = []               # [{node, brain, entry}] -- the offline crew
@@ -92,6 +93,7 @@ var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
 var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
+var _want_stashgate := false     # QA: --stashgate proves a lobby draught reaches the pack
 var _want_tutorial := false      # QA: --tutorial draws the FIRST DIVE board in a shot
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
 var _house: Node2D = null        # safehouse door on this floor
@@ -154,6 +156,8 @@ func _ready() -> void:
                 _pick = "human,wretch"
         elif s == "--shopgate":
             _want_shopgate = true
+        elif s == "--stashgate":
+            _want_stashgate = true
             if _pick == "":
                 _pick = "human,wretch"       # a gate that lands on the title screen is a gate that hangs
         elif s == "--tutorial":
@@ -174,6 +178,9 @@ func _ready() -> void:
             _want_bestiary = true
         elif s.begins_with("--shot="):
             _shot_path = s.substr(7)
+        elif s.begins_with("--shop-page="):
+            _demo_shop_page = int(s.substr(12))
+            _shot_shop = true
         elif s == "--shop":
             _shot_shop = true
         elif s == "--bounties":
@@ -688,6 +695,8 @@ func _build_scene() -> void:
     parcels = 0
     _run_bosses = 0
     GameState.load_game()
+    if _want_stashgate:              # QA: survive load_game() wiping the stash
+        GameState.stash = {"speed_draught": 2}
     if _own_house:                    # QA: survive load_game() overwriting the claim
         GameState.safehouse_owned = true
     if _house_shot:
@@ -722,6 +731,8 @@ func _build_scene() -> void:
         _houseplay.call_deferred()
     if _want_shopgate:
         _shopgate.call_deferred()
+    if _want_stashgate:
+        _stashgate.call_deferred()
     if _want_pactplay:
         _pactplay.call_deferred()
     if _start_floor > 1:
@@ -751,7 +762,10 @@ func _build_scene() -> void:
     run_gear = GameState.equipped.duplicate()
     # the intake hands every crawler one vial: a pack you never learned to open is
     # a pack that does not exist, and the first draught teaches keys 1-4
-    run_pack = starter_pack()
+    run_pack = merge_pack(starter_pack(), GameState.stash)
+    if GameState.stash.size() > 0:
+        GameState.stash = {}
+        GameState.save_game()
     run_boxes = 0
     run_owned = GameState.owned.duplicate()
     player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
@@ -1041,6 +1055,35 @@ func _partyplay() -> void:
         print("PARTYPLAY %d FAILED" % tally[1])
         _quit_soon(1)
 
+## QA: a draught bought in the lobby has to be in the pack when the floor loads, and
+## the stash has to be empty afterwards - a pre-bought draught is spent, not lent.
+func _stashgate() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+    for i in 3:
+        await get_tree().process_frame
+    say.call("the dive starts with the intake vial plus both stashed draughts (%d in pack)" % _pack_count(),
+        _pack_count() == 3)
+    say.call("the stashed draught keeps its own slot (%d speed)" % int(run_pack.get("speed_draught", 0)),
+        int(run_pack.get("speed_draught", 0)) == 2)
+    say.call("the starter vial still occupies the first slot", int(run_pack.get("heal_potion", 0)) == 1)
+    say.call("the stash is emptied once the pack has it", GameState.stash.is_empty())
+    if is_instance_valid(hud):
+        say.call("the HUD shows the loaded pack (%s)" % str(hud.pack_counts() if hud.has_method("pack_counts") else _pack_count()),
+            int(hud.carried) == carried and _pack_count() == 3)
+    if tally[1] == 0:
+        print("STASHGATE ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("STASHGATE %d FAILED" % tally[1])
+        _quit_soon(1)
+
 ## QA: the stall's draught shelf. Opens the real shop, presses TAB for real, and
 ## reads the rows it actually renders - a shelf that only exists in code is no shelf.
 func _shopgate() -> void:
@@ -1092,6 +1135,35 @@ func _shopgate() -> void:
     carried = 0
     run_pack = {}
     _sync_pack()
+    ## The lobby stall has to stock draughts too - before this it opened onto a blank
+    ## shelf and the town economy had no way to spend gold on a better start.
+    var lobby = SHOP_SCRIPT.new()
+    lobby.mode = "lobby"
+    lobby.floor_no = 4
+    lobby.purse = 300
+    add_child(lobby)
+    var lobby_want := Items.shelf_for(4).size()
+    say.call("the lobby stall stocks a full draught shelf (%d of %d)" % [lobby.shelf.size(), lobby_want],
+        lobby.shelf.size() == lobby_want and lobby_want >= 4)
+    lobby.page = 1
+    lobby._sel = 0
+    lobby._refresh()
+    say.call("a lobby draught row prices in banked gold",
+        String(lobby._line(0)).contains("DRAUGHT") and String(lobby._line(0)).contains("g"))
+    say.call("the lobby detail promises the stash, not the run",
+        String(lobby._detail.text).contains("stash") and not String(lobby._detail.text).contains("dies with the run"))
+    lobby._buy(0)
+    say.call("a lobby purchase moves gold out of the bank (%dg left)" % lobby.purse,
+        lobby.purse == 300 - int(Items.consumable_price(String(lobby.shelf[0]), 4)))
+    lobby.queue_free()
+    var merged := merge_pack(starter_pack(), {"heal_potion": 2, "speed_draught": 1})
+    say.call("a stashed draught stacks onto the starter vial (%d potions)" % int(merged.get("heal_potion", 0)),
+        int(merged.get("heal_potion", 0)) == 3 and int(merged.get("speed_draught", 0)) == 1)
+    say.call("merging never mutates the intake's own starter pack",
+        starter_pack().size() == 1 and int(starter_pack().get("heal_potion", 0)) == 1)
+    say.call("the shelf deepens with the floor (%d at 1 vs %d at 6)" % [
+            Items.shelf_for(1).size(), Items.shelf_for(6).size()],
+        Items.shelf_for(6).size() > Items.shelf_for(1).size())
     print("SHOPGATE ALL CHECKS PASSED (%d)" % tally[0] if tally[1] == 0 else "SHOPGATE FAILED (%d)" % tally[1])
     get_tree().quit(0 if tally[1] == 0 else 1)
 
@@ -1099,6 +1171,15 @@ func _shopgate() -> void:
 ## board, the HUD slot and the selftest all agree on it.
 func starter_pack() -> Dictionary:
     return {"heal_potion": 1}
+
+## Draughts bought at the lobby stall ride down with you - once. The stash is
+## emptied by the caller, so pre-buying buys a start, not a stockpile of second
+## chances. Pure, so the harness can read the exact merge the run will get.
+func merge_pack(base: Dictionary, stash: Dictionary) -> Dictionary:
+    var out := base.duplicate()
+    for cid in stash:
+        out[cid] = int(out.get(cid, 0)) + int(stash[cid])
+    return out
 
 func _pack_count() -> int:
     var n := 0

@@ -147,15 +147,37 @@ static func consumable_ids() -> Array:
 ## The stall stocks by depth, and the same draught costs more coin the deeper you
 ## are: a shallow shelf sells only what a shallow pack can use, while a deep floor
 ## charges real money for a top-up. The pack is meant to be a running expense.
+## depth -> what the stall will stock once you reach it. One table so the shelf,
+## the teaser rows and the tests all read the same unlock numbers.
+const SHELF_DEPTH := [
+    ["heal_potion", 1], ["speed_draught", 1],
+    ["reveal_scroll", 3], ["ward_scroll", 3],
+    ["greater_potion", 5],
+]
+
 static func shelf_for(floor_no: int) -> Array:
     var f := maxi(1, floor_no)
-    var out: Array = ["heal_potion", "speed_draught"]
-    if f >= 3:
-        out.append("reveal_scroll")
-        out.append("ward_scroll")
-    if f >= 5:
-        out.append("greater_potion")
+    var out: Array = []
+    for row in SHELF_DEPTH:
+        if f >= int(row[1]):
+            out.append(String(row[0]))
     return out
+
+## What the stall will sell later, and from which depth - the rows that are not
+## on the shelf yet. Lets the shelf say "locked" out loud instead of looking empty.
+static func shelf_locked(floor_no: int) -> Array:
+    var f := maxi(1, floor_no)
+    var out: Array = []
+    for row in SHELF_DEPTH:
+        if f < int(row[1]):
+            out.append(String(row[0]))
+    return out
+
+static func shelf_unlock(id: String) -> int:
+    for row in SHELF_DEPTH:
+        if String(row[0]) == id:
+            return int(row[1])
+    return 1
 
 static func consumable_price(id: String, floor_no: int = 1) -> int:
     var base := int(consumable(id).get("price", 25))

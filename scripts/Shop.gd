@@ -30,6 +30,8 @@ var _purse_lbl: Label
 var _rows: Array[Label] = []
 var _rowbgs: Array[ColorRect] = []
 var _detail: Label
+var _sub_lbl: Label
+var _sub_base := ""
 var _hint: Label
 var _icons: Array[TextureRect] = []
 var _icon_cache := {}
@@ -39,10 +41,14 @@ func _ready() -> void:
 	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_offers = Items.offers(floor_no, 6)
-	if mode == "run":
-		shelf.clear()
-		for cid in Items.shelf_for(floor_no):
-			shelf.append(String(cid))
+	## The draught shelf exists in both places. Down in the dark it stocks the run,
+	## back in the lobby it pre-loads the pack you carry into the next one.
+	shelf.clear()
+	for cid in Items.shelf_for(floor_no):
+		shelf.append(String(cid))
+	for a in OS.get_cmdline_user_args():   # QA: open straight onto a page for screenshots
+		if String(a).begins_with("--shop-page="):
+			page = clampi(int(String(a).substr(12)), 0, 1)
 	_build()
 	_refresh()
 
@@ -80,10 +86,11 @@ func _build() -> void:
 	_purse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	panel.add_child(_purse_lbl)
 
-	var sub := _mk(Vector2(26, 62), Vector2(1060, 26), 16, Color(0.55, 0.55, 0.62))
-	sub.text = ("Carried gold, carried gear: die and both are gone." if mode == "run"
-		else "Banked gold, permanent gear. Extract to keep what you buy below.")
-	panel.add_child(sub)
+	_sub_lbl = _mk(Vector2(26, 62), Vector2(1060, 26), 16, Color(0.55, 0.55, 0.62))
+	_sub_base = ("Carried gold, carried gear: die and both are gone." if mode == "run"
+		else "Banked gold, permanent gear - and draughts that load your next dive.")
+	_sub_lbl.text = _sub_base
+	panel.add_child(_sub_lbl)
 
 	for i in 6:
 		var rb := ColorRect.new()
@@ -208,6 +215,21 @@ func _refresh() -> void:
 		return
 	_purse_lbl.text = "%s: %dg   [%s]" % ["CARRIED" if mode == "run" else "BANKED", purse,
 		"WARES" if page == 0 else "DRAUGHTS"]
+	## In the lobby the tag also counts what is already bought and waiting, so a
+	## player can see the stash they are building toward the next dive.
+	## The subtitle carries the stash count in the lobby: what is bought, paid for
+	## and waiting for the next dive. Kept off the purse line so nothing overruns.
+	if is_instance_valid(_sub_lbl):
+		var st := 0
+		for k in GameState.stash:
+			st += int(GameState.stash[k])
+		_sub_lbl.text = _sub_base if st == 0 else "%s  STASH: %d ready." % [_sub_base, st]
+	## Draughts that are not for sale yet get a dim teaser in the empty slots, so a
+	## shallow shelf reads as "more later" instead of broken.
+	var teasers: Array = []
+	if page == 1:
+		for lid in Items.shelf_locked(floor_no):
+			teasers.append(String(lid))
 	for i in _rows.size():
 		var l := _rows[i]
 		if i < _rowbgs.size():
@@ -219,7 +241,14 @@ func _refresh() -> void:
 			else:
 				rb.color = Color(0.075, 0.075, 0.095, 1.0)
 		if i >= _total():
-			l.text = ""
+			var t := i - _total()
+			if t < teasers.size():
+				var tc := Items.consumable(teasers[t])
+				l.text = "   %-14s  LOCKED - reach floor %d" % [
+					String(tc.get("name", "")).to_upper(), Items.shelf_unlock(teasers[t])]
+				l.add_theme_color_override("font_color", Color(0.40, 0.40, 0.47))
+			else:
+				l.text = ""
 			if i < _icons.size():
 				_icons[i].texture = null
 			continue
@@ -241,8 +270,10 @@ func _refresh() -> void:
 		_detail.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45))
 	elif page == 1 and _sel < _total():
 		var c := Items.consumable(_ids()[_sel])
-		_detail.text = "ENTER buys %s for %dg - it rides in the pack and dies with the run." % [
-			String(c.get("name", "")), Items.consumable_price(_ids()[_sel], floor_no)]
+		_detail.text = "ENTER buys %s for %dg - %s." % [
+			String(c.get("name", "")), Items.consumable_price(_ids()[_sel], floor_no),
+			"it rides in the pack and dies with the run" if mode == "run"
+			else "it waits in the stash until you dive"]
 		_detail.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
 	elif _sel < _total():
 		var id2: String = _ids()[_sel]
