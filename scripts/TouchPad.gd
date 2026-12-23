@@ -25,6 +25,9 @@ var _menu_mode := false
 var _dirty := true
 var _nav_dir := 0
 var _nav_timer := 0.0
+var _a_hold := 0.0              # seconds A has been held on the floor
+var _a_sent := false            # the descent already fired for this hold
+const A_HOLD := 3.0             # hold A this long to take the way down
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,18 +115,7 @@ func _press(index: int, pos: Vector2) -> void:
 			return
 	if pos.distance_to(_pill_pos("use")) <= _pill_radius() * 1.35:
 		_touches[index] = {"kind": "verb", "id": "use"}
-		if _menu_mode:
-			Pad.send_key(KEY_E)
-		else:
-			Input.action_press("interact")
-		_dirty = true
-		return
-	if pos.distance_to(_pill_pos("stairs")) <= _pill_radius() * 1.35:
-		_touches[index] = {"kind": "verb", "id": "stairs"}
-		if _menu_mode:
-			Pad.send_key(KEY_Q)
-		else:
-			Input.action_press("descend")
+		Pad.send_key(KEY_E)             # E is what the house/USE prompt reads
 		_dirty = true
 		return
 	if pos.distance_to(_pill_pos("menu")) <= _pill_radius() * 1.35:
@@ -225,6 +217,23 @@ func _process(delta: float) -> void:
 		_drop_held()
 		_dirty = true
 	_stick_nav(delta)
+	# hold A for three seconds to use the way down: no separate stairs button
+	if not _menu_mode:
+		var holding := false
+		for idx in _touches:
+			var info: Dictionary = _touches[idx]
+			if info["kind"] == "verb" and info["id"] == "a":
+				holding = true
+		if holding:
+			_a_hold += delta
+			_dirty = true
+			if _a_hold >= A_HOLD and not _a_sent:
+				_a_sent = true
+				Pad.send_key(KEY_Q)     # the exit handler's own key
+		elif _a_hold != 0.0:
+			_a_hold = 0.0
+			_a_sent = false
+			_dirty = true
 	if _dirty:
 		_dirty = false
 		queue_redraw()
@@ -259,7 +268,12 @@ func _draw() -> void:
 		draw_arc(pos, br, 0.0, TAU, 32, edge, 2.0 * s, true)
 		_label(font, pos, String(entry["label"]), int(br * 0.85), Color(1, 1, 1, 0.85))
 
-	for which in ["use", "stairs", "menu"]:
+	if _a_hold > 0.0:
+		var ap := _verb_pos(VERBS[0])
+		var frac: float = clampf(_a_hold / A_HOLD, 0.0, 1.0)
+		draw_arc(ap, _verb_radius() + 4.0 * s, -PI * 0.5, -PI * 0.5 + TAU * frac, 24,
+			Color(1.0, 0.85, 0.4, 0.95), 4.0 * s, true)
+	for which in ["use", "menu"]:
 		var pos := _pill_pos(which)
 		var pr := _pill_radius()
 		draw_circle(pos, pr, Color(0.05, 0.06, 0.09, 0.30))
