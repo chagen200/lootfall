@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOOTFALL - in development</title>
+<style>
+:root{--bg:#07070a;--ink:#f3efe9;--dim:#948d99;--line:#1d1b24;--red:#e2483d;--amber:#f0a13c;--teal:#4fd8c4;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+body{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:44px 44px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(226,72,61,.18),transparent 55%),radial-gradient(ellipse at 50% 120%,rgba(79,216,196,.07),transparent 60%)}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 28px 90px;position:relative}
+header{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:34px}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.34em;color:var(--red);text-transform:uppercase}
+h1{font:900 clamp(44px,9vw,104px)/.86 var(--mono);letter-spacing:-.03em;margin:16px 0 10px;text-shadow:0 0 44px rgba(226,72,61,.35)}
+h1 span{color:var(--red)}
+.tagline{color:var(--dim);max-width:62ch;font-size:17px;line-height:1.55;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0}
+.stat{border:1px solid var(--line);border-radius:3px;padding:9px 13px;font:600 12px/1 var(--mono);color:var(--dim);letter-spacing:.06em;background:#0b0b10}
+.stat b{color:var(--ink);font-weight:800}
+.stat.green b{color:var(--teal)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
+.chip{font:600 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:99px;padding:10px 16px;cursor:pointer;transition:.18s}
+.chip:hover{color:var(--ink);border-color:#3a3547}
+.chip.on{color:#0a0a0d;background:var(--amber);border-color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+.card{border:1px solid var(--line);background:#0a0a0f;border-radius:5px;overflow:hidden;transition:.2s;scroll-margin-top:24px}
+.card:hover{border-color:#3b3548;transform:translateY(-2px)}
+.card.wide{grid-column:1/-1}
+.card.wide .shot img{aspect-ratio:16/9}
+.shot{position:relative;display:block;background:#050508}
+.shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:saturate(1.02)}
+.idx{position:absolute;top:12px;left:12px;font:700 12px/1 var(--mono);color:var(--ink);background:rgba(7,7,10,.82);border:1px solid var(--line);padding:7px 9px;border-radius:3px}
+.zoom{position:absolute;right:12px;bottom:12px;font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:rgba(7,7,10,.82);border:1px solid var(--line);padding:8px 11px;border-radius:3px;opacity:0;transition:.18s}
+.card:hover .zoom{opacity:1}
+.meta{padding:18px 20px 22px}
+.meta h2{margin:10px 0 8px;font-size:21px;letter-spacing:-.01em}
+.meta p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.6}
+.tag{font:700 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;padding:6px 8px;border-radius:2px;border:1px solid}
+.tag.combat{color:#ff8a7f;border-color:rgba(226,72,61,.45)}
+.tag.economy{color:#ffc46b;border-color:rgba(240,161,60,.45)}
+.tag.systems{color:#7ee6d6;border-color:rgba(79,216,196,.45)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:22px;color:var(--dim);font:500 12.5px/1.7 var(--mono)}
+footer b{color:var(--ink)}
+#lightbox{position:fixed;inset:0;background:rgba(4,4,7,.96);display:none;place-items:center;z-index:40;padding:24px}
+#lightbox.on{display:grid}
+#lightbox img{max-width:96vw;max-height:82vh;border:1px solid #2a2634;box-shadow:0 30px 90px rgba(0,0,0,.8)}
+#lightbox .cap{max-width:900px;margin:16px auto 0;text-align:center;color:var(--dim);font-size:14px}
+#lightbox .cap b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+#lightbox .x{position:fixed;top:18px;right:22px;font:700 13px/1 var(--mono);color:var(--ink);background:#12121a;border:1px solid #2a2634;padding:10px 13px;border-radius:3px;cursor:pointer}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:34px 18px 70px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">capture wall &middot; in development</div>
+    <h1>LOOT<span>FALL</span></h1>
+    <p class="tagline">A cooperative arcade dungeon crawl. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent.</p>
+    <div class="stats">
+      <span class="stat"><b>6</b> races</span>
+      <span class="stat"><b>6</b> classes</span>
+      <span class="stat"><b>10</b> floors, no filler</span>
+      <span class="stat"><b>4</b> player co-op</span>
+      <span class="stat green"><b>12</b> enemy species</span>
+      <span class="stat green"><b>8</b> live event presets</span>
+      <span class="stat green"><b>48</b> achievements</span>
+    </div>
+  </header>
+  <nav class="filters">
+      <button class="chip on" data-tag="all">Everything</button>
+      <button class="chip" data-tag="combat">Combat</button>
+      <button class="chip" data-tag="economy">Risk and reward</button>
+      <button class="chip" data-tag="systems">Systems</button>
+      <button class="chip" data-tag="races">Races</button>
+      <button class="chip" data-tag="classes">Classes</button>
+  </nav>
+  <section class="grid">
+      <article class="card wide" data-tag="systems">
+        <a class="shot" href="shots/30_doors.png" data-full="shots/30_doors.png" data-title="The doors open" data-blurb="Every run starts above ground: the sword-and-coin mark breathing over a torchlit gate, code-drawn embers rising, one instruction. Press any key and the curtain drops to the muster.">
+          <img src="shots/30_doors.png" alt="The doors open" loading="lazy">
+          <span class="idx">01</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>The doors open</h2>
+          <p>Every run starts above ground: the sword-and-coin mark breathing over a torchlit gate, code-drawn embers rising, one instruction. Press any key and the curtain drops to the muster.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="systems">
+        <a class="shot" href="shots/01_human.png" data-full="shots/01_human.png" data-title="Floor 1, minute one" data-blurb="Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual.">
+          <img src="shots/01_human.png" alt="Floor 1, minute one" loading="lazy">
+          <span class="idx">02</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>Floor 1, minute one</h2>
+          <p>Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="combat">
+        <a class="shot" href="shots/21_elites.png" data-full="shots/21_elites.png" data-title="Elites inbound" data-blurb="Four elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real.">
+          <img src="shots/21_elites.png" alt="Elites inbound" loading="lazy">
+          <span class="idx">03</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag combat">Combat</span>
+          <h2>Elites inbound</h2>
+          <p>Four elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="combat">
+        <a class="shot" href="shots/22_boss.png" data-full="shots/22_boss.png" data-title="Floor 4: the Iron Widow" data-blurb="IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly.">
+          <img src="shots/22_boss.png" alt="Floor 4: the Iron Widow" loading="lazy">
+          <span class="idx">04</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag combat">Combat</span>
+          <h2>Floor 4: the Iron Widow</h2>
+          <p>IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="combat">
+        <a class="shot" href="shots/12_combat.png" data-full="shots/12_combat.png" data-title="Numbers do the talking" data-blurb="Damage numbers, hit flash, kill pop. Combat reads at a glance so the decision is position, not parsing a tooltip.">
+          <img src="shots/12_combat.png" alt="Numbers do the talking" loading="lazy">
+          <span class="idx">05</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag combat">Combat</span>
+          <h2>Numbers do the talking</h2>
+          <p>Damage numbers, hit flash, kill pop. Combat reads at a glance so the decision is position, not parsing a tooltip.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="combat">
+        <a class="shot" href="shots/11_bestiary.png" data-full="shots/11_bestiary.png" data-title="Six species, six silhouettes" data-blurb="Wretch, skitter, brute and the three deeper species each get their own 4x4 sheet and palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on.">
+          <img src="shots/11_bestiary.png" alt="Six species, six silhouettes" loading="lazy">
+          <span class="idx">06</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag combat">Combat</span>
+          <h2>Six species, six silhouettes</h2>
+          <p>Wretch, skitter, brute and the three deeper species each get their own 4x4 sheet and palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="combat">
+        <a class="shot" href="shots/27_skins.png" data-full="shots/27_skins.png" data-title="Twelve faces, six stat lines" data-blurb="Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier&#x27;s numbers, so depth gets weirder without a single balance change.">
+          <img src="shots/27_skins.png" alt="Twelve faces, six stat lines" loading="lazy">
+          <span class="idx">07</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag combat">Combat</span>
+          <h2>Twelve faces, six stat lines</h2>
+          <p>Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier&#x27;s numbers, so depth gets weirder without a single balance change.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/13_crossroads.png" data-full="shots/13_crossroads.png" data-title="The crossroads" data-blurb="Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble.">
+          <img src="shots/13_crossroads.png" alt="The crossroads" loading="lazy">
+          <span class="idx">08</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>The crossroads</h2>
+          <p>Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/14_shop.png" data-full="shots/14_shop.png" data-title="The black market, first floor" data-blurb="Six rolled items, explicit numbers, CARRIED: 0g. Everything on the shelf is a reason to go one floor deeper.">
+          <img src="shots/14_shop.png" alt="The black market, first floor" loading="lazy">
+          <span class="idx">09</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>The black market, first floor</h2>
+          <p>Six rolled items, explicit numbers, CARRIED: 0g. Everything on the shelf is a reason to go one floor deeper.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/23_shop_rich.png" data-full="shots/23_shop_rich.png" data-title="The black market, flush" data-blurb="Same shelf at depth with gold in pocket. Spend it here and extraction risk resets the math.">
+          <img src="shots/23_shop_rich.png" alt="The black market, flush" loading="lazy">
+          <span class="idx">10</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>The black market, flush</h2>
+          <p>Same shelf at depth with gold in pocket. Spend it here and extraction risk resets the math.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/16_vault.png" data-full="shots/16_vault.png" data-title="The vault" data-blurb="Permanent ranks bought with banked credit: vitality, edge, greed. The only progress a death cannot take.">
+          <img src="shots/16_vault.png" alt="The vault" loading="lazy">
+          <span class="idx">11</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>The vault</h2>
+          <p>Permanent ranks bought with banked credit: vitality, edge, greed. The only progress a death cannot take.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/15_bounties.png" data-full="shots/15_bounties.png" data-title="The bounty board" data-blurb="Repeatable contracts that pay XP and gold into the track you were already walking - and not all of them want blood. Courier runs, forage orders and quiet extractions sit on the same board as cull orders.">
+          <img src="shots/15_bounties.png" alt="The bounty board" loading="lazy">
+          <span class="idx">12</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>The bounty board</h2>
+          <p>Repeatable contracts that pay XP and gold into the track you were already walking - and not all of them want blood. Courier runs, forage orders and quiet extractions sit on the same board as cull orders.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/28_contract.png" data-full="shots/28_contract.png" data-title="Work that is not killing" data-blurb="Two sealed parcels to haul to a stair pad, three relic caches to forage out of the halls. Carry, sneak, dodge the pack and climb out clean: a no-kill run banks coin and pays its own contract.">
+          <img src="shots/28_contract.png" alt="Work that is not killing" loading="lazy">
+          <span class="idx">13</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>Work that is not killing</h2>
+          <p>Two sealed parcels to haul to a stair pad, three relic caches to forage out of the halls. Carry, sneak, dodge the pack and climb out clean: a no-kill run banks coin and pays its own contract.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="economy">
+        <a class="shot" href="shots/20_death.png" data-full="shots/20_death.png" data-title="Run over: the receipt" data-blurb="Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble.">
+          <img src="shots/20_death.png" alt="Run over: the receipt" loading="lazy">
+          <span class="idx">14</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag economy">Risk and reward</span>
+          <h2>Run over: the receipt</h2>
+          <p>Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="systems">
+        <a class="shot" href="shots/17_muster.png" data-full="shots/17_muster.png" data-title="The muster" data-blurb="Four seats, host or join, pick your body, your form and your trade before the lift goes down.">
+          <img src="shots/17_muster.png" alt="The muster" loading="lazy">
+          <span class="idx">15</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>The muster</h2>
+          <p>Four seats, host or join, pick your body, your form and your trade before the lift goes down.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="systems">
+        <a class="shot" href="shots/19_party.png" data-full="shots/19_party.png" data-title="Co-op, four seats" data-blurb="Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor.">
+          <img src="shots/19_party.png" alt="Co-op, four seats" loading="lazy">
+          <span class="idx">16</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>Co-op, four seats</h2>
+          <p>Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="systems">
+        <a class="shot" href="shots/29_switchboard.png" data-full="shots/29_switchboard.png" data-title="The switchboard" data-blurb="The host&#x27;s rule desk, mid-floor [G]. Drop mode, eight event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; every knob lands mid-floor, no lobby required.">
+          <img src="shots/29_switchboard.png" alt="The switchboard" loading="lazy">
+          <span class="idx">17</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>The switchboard</h2>
+          <p>The host&#x27;s rule desk, mid-floor [G]. Drop mode, eight event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; every knob lands mid-floor, no lobby required.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="systems">
+        <a class="shot" href="shots/18_ticker.png" data-full="shots/18_ticker.png" data-title="The ticker" data-blurb="48 achievements paying AP, with live progress bars. Depth pays out.">
+          <img src="shots/18_ticker.png" alt="The ticker" loading="lazy">
+          <span class="idx">18</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag systems">Systems</span>
+          <h2>The ticker</h2>
+          <p>48 achievements paying AP, with live progress bars. Depth pays out.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/02_vampire.png" data-full="shots/02_vampire.png" data-title="Vampire" data-blurb="Blood Pact - every kill feeds you. Fragile flesh, endless hunger.">
+          <img src="shots/02_vampire.png" alt="Vampire" loading="lazy">
+          <span class="idx">19</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Vampire</h2>
+          <p>Blood Pact - every kill feeds you. Fragile flesh, endless hunger.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/03_automaton.png" data-full="shots/03_automaton.png" data-title="Automaton" data-blurb="Riveted Plate - 15% less damage taken, but the servos are slow.">
+          <img src="shots/03_automaton.png" alt="Automaton" loading="lazy">
+          <span class="idx">20</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Automaton</h2>
+          <p>Riveted Plate - 15% less damage taken, but the servos are slow.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/04_fungal.png" data-full="shots/04_fungal.png" data-title="Fungal" data-blurb="Spore Burst - everything you kill pops, scorching whatever stands nearby.">
+          <img src="shots/04_fungal.png" alt="Fungal" loading="lazy">
+          <span class="idx">21</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Fungal</h2>
+          <p>Spore Burst - everything you kill pops, scorching whatever stands nearby.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/05_goblin.png" data-full="shots/05_goblin.png" data-title="Goblin" data-blurb="Scavenger - everything in your pockets is worth half again as much.">
+          <img src="shots/05_goblin.png" alt="Goblin" loading="lazy">
+          <span class="idx">22</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Goblin</h2>
+          <p>Scavenger - everything in your pockets is worth half again as much.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/06_catfolk.png" data-full="shots/06_catfolk.png" data-title="Catfolk" data-blurb="Nine Lives - one free death per run, back on your feet at 45% HP. Quick paws.">
+          <img src="shots/06_catfolk.png" alt="Catfolk" loading="lazy">
+          <span class="idx">23</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Catfolk</h2>
+          <p>Nine Lives - one free death per run, back on your feet at 45% HP. Quick paws.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="races">
+        <a class="shot" href="shots/31_incubus.png" data-full="shots/31_incubus.png" data-title="Incubus" data-blurb="Feeder demon - Drain Life saps a target and feeds you, and Deep Drain banks +2 HP per kill. Walk as incubus or succubus: the form is cosmetic, the hunger is not.">
+          <img src="shots/31_incubus.png" alt="Incubus" loading="lazy">
+          <span class="idx">24</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag races">Races</span>
+          <h2>Incubus</h2>
+          <p>Feeder demon - Drain Life saps a target and feeds you, and Deep Drain banks +2 HP per kill. Walk as incubus or succubus: the form is cosmetic, the hunger is not.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="classes">
+        <a class="shot" href="shots/07_warden.png" data-full="shots/07_warden.png" data-title="Warden" data-blurb="Sword and shield-wall. Heavy steel, heavy swing.">
+          <img src="shots/07_warden.png" alt="Warden" loading="lazy">
+          <span class="idx">25</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag classes">Classes</span>
+          <h2>Warden</h2>
+          <p>Sword and shield-wall. Heavy steel, heavy swing.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="classes">
+        <a class="shot" href="shots/08_gunner.png" data-full="shots/08_gunner.png" data-title="Gunner" data-blurb="Rounds downrange. Keep them at arm&#x27;s length and they never touch you.">
+          <img src="shots/08_gunner.png" alt="Gunner" loading="lazy">
+          <span class="idx">26</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag classes">Classes</span>
+          <h2>Gunner</h2>
+          <p>Rounds downrange. Keep them at arm&#x27;s length and they never touch you.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="classes">
+        <a class="shot" href="shots/09_hexer.png" data-full="shots/09_hexer.png" data-title="Hexer" data-blurb="Magic answers louder than steel. You are not built to take hits.">
+          <img src="shots/09_hexer.png" alt="Hexer" loading="lazy">
+          <span class="idx">27</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag classes">Classes</span>
+          <h2>Hexer</h2>
+          <p>Magic answers louder than steel. You are not built to take hits.</p>
+        </div>
+      </article>
+      <article class="card" data-tag="classes">
+        <a class="shot" href="shots/10_ravager.png" data-full="shots/10_ravager.png" data-title="Ravager" data-blurb="All offense, no apologies. Fast, vicious, and made of paper.">
+          <img src="shots/10_ravager.png" alt="Ravager" loading="lazy">
+          <span class="idx">28</span>
+          <span class="zoom">expand</span>
+        </a>
+        <div class="meta">
+          <span class="tag classes">Classes</span>
+          <h2>Ravager</h2>
+          <p>All offense, no apologies. Fast, vicious, and made of paper.</p>
+        </div>
+      </article>
+  </section>
+  <footer>
+    Every frame captured in-engine at 1280&times;720 &mdash; no mockups, no compositing.<br>
+    Godot 4.8 &middot; audio synthesised at runtime &middot; original IP, built from scratch.
+  </footer>
+</div>
+<div id="lightbox"><span class="x">CLOSE &times;</span><img src="" alt=""><div class="cap"></div></div>
+<script>
+const chips=[...document.querySelectorAll('.chip')],cards=[...document.querySelectorAll('.card')];
+chips.forEach(c=>c.addEventListener('click',()=>{chips.forEach(x=>x.classList.toggle('on',x===c));
+const t=c.dataset.tag;cards.forEach(k=>k.style.display=(t==='all'||k.dataset.tag===t)?'':'none')}));
+const lb=document.getElementById('lightbox'),im=lb.querySelector('img'),cap=lb.querySelector('.cap');
+document.querySelectorAll('.shot').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
+im.src=a.dataset.full;im.alt=a.dataset.title;cap.innerHTML='<b>'+a.dataset.title+'</b>'+a.dataset.blurb;
+lb.classList.add('on')}));
+function close(){lb.classList.remove('on');im.src=''}
+lb.addEventListener('click',e=>{if(e.target===lb||e.target.classList.contains('x'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+</script>
+</body>
+</html>
