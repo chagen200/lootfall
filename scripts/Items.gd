@@ -152,6 +152,32 @@ static func consumable_name(id: String) -> String:
     var c := consumable(id)
     return String(c.get("name", id))
 
+## A corpse sometimes leaves a draught behind - the floor's only way to refill a
+## pack between stalls. Pure given the seed, so the selftest can prove the rate
+## and the floor weighting without a live run.
+##   normal kill 5%, elite kill 35%
+##   floors 1-2 hand out cheap speed/heals; 3+ unlock reveal and ward; 5+ swap the
+##   small heal for the greater potion so deep floors never waste a drop on 30 HP.
+static func roll_draught(floor_no: int, seed_v: int, elite: bool = false) -> Dictionary:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(seed_v)
+    var f := maxi(1, floor_no)
+    var chance := 0.35 if elite else 0.05
+    if rng.randf() >= chance:
+        return {}
+    var pool: Array = []
+    if f >= 5:
+        pool.append("greater_potion")
+    else:
+        pool.append("heal_potion")
+        pool.append("heal_potion")          # heals stay the common find
+    pool.append("speed_draught")
+    if f >= 3:
+        pool.append("reveal_scroll")
+        pool.append("ward_scroll")
+    var id := String(pool[rng.randi_range(0, pool.size() - 1)])
+    return {"id": id, "floor": f}
+
 ## A Gatekeeper's box, opened. Pure given the seed, so a selftest can prove the
 ## distribution and the floor-tier rule without a live run. Gear comes out in the
 ## tier band of the floor it was earned on; one box in ten beats the band.

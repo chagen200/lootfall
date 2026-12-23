@@ -92,6 +92,7 @@ var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
 var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
+var _want_tutorial := false      # QA: --tutorial draws the FIRST DIVE board in a shot
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
@@ -154,9 +155,15 @@ func _ready() -> void:
         elif s == "--shopgate":
             _want_shopgate = true
             if _pick == "":
+                _pick = "human,wretch"       # a gate that lands on the title screen is a gate that hangs
+        elif s == "--tutorial":
+            _want_tutorial = true
+            if _pick == "":
                 _pick = "human,wretch"
         elif s == "--pactplay":
             _want_pactplay = true
+            if _pick == "":
+                _pick = "human,wretch"
             if _pick == "":
                 _pick = "human,wretch"
         elif s.begins_with("--devour="):
@@ -331,6 +338,7 @@ func _demo_scene() -> void:
         add_child(_tutorial)
         _tutorial.finished.connect(_on_tutorial_done)
         _tutorial.move_done = true
+        _tutorial.drink_done = true
         _tutorial.add_kill()
         _tutorial.add_kill()
     if _demo != "":
@@ -741,7 +749,9 @@ func _build_scene() -> void:
         player.health = player.max_health
     player.snapshot_base()                       # base BEFORE gear, so rank-ups never compound
     run_gear = GameState.equipped.duplicate()
-    run_pack = {}
+    # the intake hands every crawler one vial: a pack you never learned to open is
+    # a pack that does not exist, and the first draught teaches keys 1-4
+    run_pack = starter_pack()
     run_boxes = 0
     run_owned = GameState.owned.duplicate()
     player.set_gear(Items.gear_from(run_gear, GameState.gear_levels))
@@ -762,11 +772,12 @@ func _build_scene() -> void:
     hud.build = "%s %s" % [String(Defs.race(race_id)["name"]), String(Defs.hero_class(class_id)["name"])]
     hud.kills_goal = kills_for_boss
     hud.carried = carried
+    _sync_pack()                 # the intake vial has to be on screen, or keys 1-4 stay a secret
     hud.ranks = _rank_line()
     _banner_floor.call_deferred()   # exits finish building this frame
 
-    ## FIRST DIVE: three objectives, once per save, gone the moment they're done
-    if not GameState.first_run_done and _shot_path == "" and _demo == "":
+    ## FIRST DIVE: four objectives, once per save, gone the moment they're done
+    if _want_tutorial or (not GameState.first_run_done and _shot_path == "" and _demo == ""):
         _tutorial = TUT_SCRIPT.new()
         _tutorial.name = "Tutorial"
         add_child(_tutorial)
@@ -1044,6 +1055,8 @@ func _shopgate() -> void:
     for i in 3:
         await get_tree().process_frame
     carried = 500
+    run_pack = {}                 # the gate starts from a bare pack; the intake vial is a run-start thing
+    _sync_pack()
     _open_shop()
     var s = _shop
     say.call("the stall opens on the wares page", is_instance_valid(s) and s.page == 0)
@@ -1079,6 +1092,11 @@ func _shopgate() -> void:
     _sync_pack()
     print("SHOPGATE ALL CHECKS PASSED (%d)" % tally[0] if tally[1] == 0 else "SHOPGATE FAILED (%d)" % tally[1])
     get_tree().quit(0 if tally[1] == 0 else 1)
+
+## What the intake puts in a fresh pack. Kept in one place so the FIRST DIVE
+## board, the HUD slot and the selftest all agree on it.
+func starter_pack() -> Dictionary:
+    return {"heal_potion": 1}
 
 func _pack_count() -> int:
     var n := 0
@@ -1935,6 +1953,7 @@ func _on_enemy_died(e: Node) -> void:
         if is_instance_valid(hud) and not exits_ready() and exits_found() > 0:
             hud.show_message("elite shard taken (%d/%d)" % [_floor_elites, 3], 1.6)
     _drop_loot(e.global_position, _loot_value(false))
+    _drop_draught_roll(e.global_position + Vector2(0.0, 14.0), was_elite)
     if e.elite:
         _drop_loot(e.global_position + Vector2(20, 0), _loot_value(false) + 3)
         _bounty_book("elite", 1)
@@ -2982,6 +3001,35 @@ func _on_loot_collected(v: int) -> void:
 ## and every consumable that leaves the box dies with the crawler who carries it -
 ## which is what makes the strongbox worth walking back for.
 
+## A corpse's draught: the only way a pack refills between stalls. The roll is
+## pure (Items.roll_draught), so the selftest proves the rate without a live run.
+func _drop_draught_roll(pos: Vector2, elite: bool) -> void:
+    var fnum := 1
+    if is_instance_valid(fm):
+        fnum = int(fm.floor_num)
+    var roll: Dictionary = Items.roll_draught(fnum, randi(), elite)
+    if roll.is_empty():
+        return
+    var id := String(roll["id"])
+    var p = PICKUP_SCRIPT.new()
+    p.kind = "draught"
+    p.draught_id = id
+    p.label = Items.consumable_name(id)
+    add_child(p)
+    p.global_position = pos + Vector2(randf_range(-10.0, 10.0), randf_range(-6.0, 6.0))
+    p.taken.connect(_on_draught_taken.bind(id))
+    if Juice != null:
+        Juice.ring(self, p.global_position, Items.consumable(id).get("color", Color.WHITE), 40.0, 0.35, 1.6)
+
+func _on_draught_taken(_kind: String, label: String, id: String) -> void:
+    run_pack[id] = int(run_pack.get(id, 0)) + 1
+    _sync_pack()
+    _play("pickup", -2.0)
+    if is_instance_valid(hud):
+        var slot: int = _pack_order().find(id) + 1
+        hud.show_message("%s to the pack%s" % [label.to_upper(),
+            " - [%d] to drink it" % slot if slot > 0 else ""], 2.4)
+
 func _drop_box(pos: Vector2) -> void:
     var p = PICKUP_SCRIPT.new()
     p.kind = "box"
@@ -3084,6 +3132,8 @@ func _use_pack_slot(i: int) -> void:
     if int(run_pack[id]) <= 0:
         run_pack.erase(id)
     _sync_pack()
+    if is_instance_valid(_tutorial):
+        _tutorial.step("drink")
     if Juice != null:
         Juice.ring(self, player.global_position, Color(c.get("color", Color.WHITE)), 70.0, 0.4, 2.5)
     if is_instance_valid(hud):
@@ -4727,6 +4777,46 @@ func _pack_test() -> void:
     if String(shallow.get("kind", "")) == "gear":
         shallow_tier = int(Items.get_item(String(shallow.get("id", ""))).get("tier", 1))
     _check("a first-floor box never out-punches its floor", shallow_tier <= 2)
+    # --- corpse draughts: the floor has to refill a pack between stalls -------
+    var d1: Dictionary = Items.roll_draught(2, 777, false)
+    var d2: Dictionary = Items.roll_draught(2, 777, false)
+    _check("a draught roll is pure for the same seed",
+        String(d1.get("id", "")) == String(d2.get("id", "")))
+    var hits := 0
+    var elite_hits := 0
+    var ids_ok := true
+    for i in 400:
+        var r: Dictionary = Items.roll_draught(2, i * 7 + 3, false)
+        if not r.is_empty():
+            hits += 1
+            if Items.consumable(String(r["id"])).is_empty():
+                ids_ok = false
+        if not Items.roll_draught(6, i * 11 + 5, true).is_empty():
+            elite_hits += 1
+    _check("corpse draughts are rare (%d/400)" % hits, hits >= 6 and hits <= 46)
+    _check("elites nearly always leave a draught (%d/400)" % elite_hits, elite_hits >= 100 and elite_hits <= 180)
+    _check("every dropped draught is a real consumable", ids_ok)
+    var deep_gear_ok := true
+    for i in 120:
+        var r: Dictionary = Items.roll_draught(7, i * 17 + 1, true)
+        if String(r.get("id", "")) == "heal_potion":
+            deep_gear_ok = false        # deep floors never waste a drop on 30 HP
+    _check("deep floors drop greater potions, never the small ones", deep_gear_ok)
+    # --- onboarding: a pack you cannot open does not exist ----------------------
+    var sp: Dictionary = starter_pack()
+    _check("the intake hands over one real vial",
+        sp.size() == 1 and not Items.consumable(String(sp.keys()[0])).is_empty())
+    var tut = TUT_SCRIPT.new()
+    add_child(tut)
+    tut.move_done = true
+    for i in 5:
+        tut.add_kill()
+    tut.step("decide")
+    _check("FIRST DIVE will not close before the vial is drunk", not tut.all_done())
+    tut.step("drink")
+    _check("FIRST DIVE closes once the vial is used", tut.all_done())
+    if is_instance_valid(tut):
+        tut.queue_free()
     run_pack = {"ward_scroll": 1, "heal_potion": 2}
     var order: Array = _pack_order()
     _check("pack slots hold still (alphabetical, not insertion order)",

@@ -1,4 +1,5 @@
 extends Node2D
+const ITEMS = preload("res://scripts/Items.gd")
 ## A non-combat objective lying in the dungeon.
 ##   kind "parcel" - courier work. Pick it up, carry it to a stair pad, get paid.
 ##   kind "cache"  - forage work. Scoop it and the gather contract books itself.
@@ -8,6 +9,7 @@ signal taken(kind: String, label: String)
 
 var kind := "parcel"
 var label := "PARCEL"
+var draught_id := ""        # kind "draught": which consumable this corpse left
 var magnet_range := 150.0
 var pick_range := 24.0
 
@@ -15,6 +17,7 @@ const TINT := {
 	"parcel": Color(0.55, 0.86, 1.0),
 	"cache": Color(0.66, 1.0, 0.62),
 	"box": Color(1.0, 0.80, 0.34),
+	"draught": Color(0.42, 0.92, 0.52),
 }
 
 var _t := 0.0
@@ -62,6 +65,10 @@ func collect() -> void:
 
 func _draw() -> void:
 	var c: Color = TINT.get(kind, Color.WHITE)
+	if kind == "draught" and draught_id != "":
+		var it: Dictionary = ITEMS.consumable(draught_id)
+		if it.has("color"):
+			c = it["color"]
 	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 	# ground pool + a thin rising beacon, so the objective reads from across the room
 	draw_circle(Vector2.ZERO, 13.0 + pulse * 3.5, Color(c.r, c.g, c.b, 0.13))
@@ -78,6 +85,16 @@ func _draw() -> void:
 		draw_rect(Rect2(-half + 1.0, -half + 1.0, half * 2.0 - 2.0, half * 2.0 - 2.0), c, true)
 		draw_line(Vector2(-half, 0.0), Vector2(half, 0.0), Color(0.1, 0.12, 0.16, 0.9), 1.8)
 		draw_line(Vector2(0.0, -half), Vector2(0.0, half), Color(0.1, 0.12, 0.16, 0.9), 1.8)
+	elif kind == "draught":
+		# a dropped vial: glass body, liquid fill, cork - it reads as loot you drink
+		var w := 5.0
+		var h := 11.0
+		draw_rect(Rect2(-w, -h * 0.35, w * 2.0, h), Color(0.10, 0.12, 0.16, 0.92), true)
+		draw_rect(Rect2(-w + 1.2, -h * 0.35 + 6.0 + pulse * 0.8, w * 2.0 - 2.4, h - 7.2 - pulse * 0.8),
+			Color(c.r, c.g, c.b, 0.95), true)
+		draw_rect(Rect2(-w * 0.45, -h * 0.35 - 4.0, w * 0.9, 4.6), Color(0.62, 0.45, 0.28, 1.0), true)
+		draw_line(Vector2(-w + 1.4, -h * 0.35 + 2.2), Vector2(-w + 1.4, h * 0.3),
+			Color(1.0, 1.0, 1.0, 0.35 + pulse * 0.3), 1.2)
 	elif kind == "box":
 		# the Gatekeeper's box: an iron-banded chest with a lid seam and a keyhole
 		var w := 12.0
