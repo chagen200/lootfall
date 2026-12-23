@@ -144,9 +144,26 @@ static func consumable_ids() -> Array:
     out.sort()
     return out
 
-static func consumable_price(id: String) -> int:
-    var c := consumable(id)
-    return int(c.get("price", 25))
+## The stall stocks by depth, and the same draught costs more coin the deeper you
+## are: a shallow shelf sells only what a shallow pack can use, while a deep floor
+## charges real money for a top-up. The pack is meant to be a running expense.
+static func shelf_for(floor_no: int) -> Array:
+    var f := maxi(1, floor_no)
+    var out: Array = ["heal_potion", "speed_draught"]
+    if f >= 3:
+        out.append("reveal_scroll")
+        out.append("ward_scroll")
+    if f >= 5:
+        out.append("greater_potion")
+    return out
+
+static func consumable_price(id: String, floor_no: int = 1) -> int:
+    var base := int(consumable(id).get("price", 25))
+    var f := maxi(1, floor_no)
+    if f <= 2:
+        return base
+    var mult := minf(1.9, 1.0 + 0.14 * float(f - 2))
+    return maxi(5, int(floor(float(base) * mult / 5.0)) * 5)   # round DOWN to 5g: never past 1.9x
 
 static func consumable_name(id: String) -> String:
     var c := consumable(id)

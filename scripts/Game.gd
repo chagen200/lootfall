@@ -1061,8 +1061,9 @@ func _shopgate() -> void:
     var s = _shop
     say.call("the stall opens on the wares page", is_instance_valid(s) and s.page == 0)
     if is_instance_valid(s):
+        var want := Items.shelf_for(int(s.floor_no)).size()
         say.call("gear is offered first (%d wares, %d draughts)" % [s._offers.size(), s.shelf.size()],
-            s._offers.size() > 0 and s.shelf.size() >= 4)
+            s._offers.size() > 0 and s.shelf.size() == want and want >= 2)
         say.call("a ware row reads as gear", String(s._line(0)).contains("T") and not String(s._line(0)).contains("DRAUGHT"))
         s._unhandled_input(_gate_key(KEY_TAB))
         say.call("TAB turns to the draught shelf", s.page == 1)
@@ -1075,7 +1076,7 @@ func _shopgate() -> void:
         say.call("a draught is sold into the pack (%d in pack, %dg carried)" % [_pack_count(), carried],
             _pack_count() == 1 and carried < before)
         say.call("the price comes off the purse exactly once (%dg spent)" % (before - carried),
-            before - carried == int(Items.consumable_price(String(s.shelf[0]))))
+            before - carried == int(Items.consumable_price(String(s.shelf[0]), int(s.floor_no))))
         var was := carried
         s.purse = 0
         s._buy(0)
@@ -4839,6 +4840,20 @@ func _pack_test() -> void:
     var sells := stall.has_signal("bought_consumable") and stall.has_method("_ids")
     stall.free()
     _check("the stall can sell a draught off the shelf", sells)
+    ## Shelf rules: shallow floors sell what a shallow pack can use, deeper floors
+    ## unlock the sight/ward tools, and the same vial costs more the deeper you are.
+    _check("a shallow shelf is short and cheap (2 draughts, base price)",
+        Items.shelf_for(1).size() == 2 and Items.consumable_price("heal_potion", 1) == 25)
+    _check("a mid shelf unlocks sight and ward",
+        Items.shelf_for(3).has("reveal_scroll") and Items.shelf_for(3).has("ward_scroll")
+        and not Items.shelf_for(2).has("ward_scroll"))
+    _check("a deep shelf adds the greater potion",
+        Items.shelf_for(5).has("greater_potion") and not Items.shelf_for(4).has("greater_potion"))
+    _check("the deep stall charges more for the same draught (%dg vs %dg)" % [
+            Items.consumable_price("heal_potion", 6), Items.consumable_price("heal_potion", 1)],
+        Items.consumable_price("heal_potion", 6) > Items.consumable_price("heal_potion", 1))
+    _check("the deep markup stays honest (never past 1.9x)",
+        Items.consumable_price("ward_scroll", 30) <= int(65.0 * 1.9))
 
 func _check(label: String, cond: bool) -> void:
     if cond:

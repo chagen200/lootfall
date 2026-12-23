@@ -41,7 +41,7 @@ func _ready() -> void:
 	_offers = Items.offers(floor_no, 6)
 	if mode == "run":
 		shelf.clear()
-		for cid in Items.consumable_ids():
+		for cid in Items.shelf_for(floor_no):
 			shelf.append(String(cid))
 	_build()
 	_refresh()
@@ -196,7 +196,7 @@ func _line(i: int) -> String:
 		var c := Items.consumable(id)
 		return "%s %s %s %s %s" % [
 			mark, _pad(String(c.get("name", id)), 17), "DRAUGHT",
-			_pad("%dg" % Items.consumable_price(id), 9), String(c.get("blurb", ""))]
+			_pad("%dg" % Items.consumable_price(id, floor_no), 9), String(c.get("blurb", ""))]
 	var it := Items.get_item(id)
 	var slot := String(it["slot"])
 	var tag := "EQUIPPED" if _equipped(id, slot) else ("OWNED" if _owns(id) else "%dg" % _cost(id))
@@ -231,7 +231,7 @@ func _refresh() -> void:
 		var col := Color(0.88, 0.88, 0.92)
 		if i == _sel:
 			col = Color(1.0, 0.92, 0.55)
-		elif page == 1 and Items.consumable_price(id) > purse:
+		elif page == 1 and Items.consumable_price(id, floor_no) > purse:
 			col = Color(0.55, 0.4, 0.4)
 		elif page == 0 and not _owns(id) and _cost(id) > purse:
 			col = Color(0.55, 0.4, 0.4)
@@ -242,7 +242,7 @@ func _refresh() -> void:
 	elif page == 1 and _sel < _total():
 		var c := Items.consumable(_ids()[_sel])
 		_detail.text = "ENTER buys %s for %dg - it rides in the pack and dies with the run." % [
-			String(c.get("name", "")), Items.consumable_price(_ids()[_sel])]
+			String(c.get("name", "")), Items.consumable_price(_ids()[_sel], floor_no)]
 		_detail.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
 	elif _sel < _total():
 		var id2: String = _ids()[_sel]
@@ -260,7 +260,7 @@ func _buy(i: int) -> void:
 		return
 	var id: String = _ids()[i]
 	if page == 1:
-		var price := Items.consumable_price(id)
+		var price := Items.consumable_price(id, floor_no)
 		if price > purse:
 			_msg = "Not enough gold - %dg short." % (price - purse)
 			_msg_t = 2.0
