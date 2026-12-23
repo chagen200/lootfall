@@ -22,6 +22,8 @@ OUT = ROOT / "gallery" / "index.html"
 CARDS = [
     ("30_doors", "The doors open", "systems",
      "Every run starts above ground: the sword-and-coin mark breathing over a torchlit gate, code-drawn embers rising, one instruction. Press any key and the curtain drops to the muster."),
+    ("05_lobby_locked", "The pick shuts behind you", "systems",
+     "Race and trade are the character, not the menu. Once a body has gone down the other eight races and eight trades dim under a LOCKED wash - the vault rank, the level and the contracts stay banked, and NEW BODY [N] is the one door to a different crawler."),
     ("25_quickstart", "Intake", "systems",
      "Nine races down one column, nine trades down the other, and a stat line that tells you exactly what you're walking into. Pick the body, pick the trade, press GO IN - the lift does the rest."),
     ("35_jungle", "The growth", "floors",

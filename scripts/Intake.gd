@@ -81,6 +81,13 @@ var _vault
 var _look_scr
 var _bounty: Node = null
 var _meta: Label
+## A body that has gone down cannot be re-rolled in the lobby: the pick is shut
+## behind the character and only a NEW BODY opens it again.
+var _locked := false
+var _notice: Label
+var _notice_t := 0.0
+var _new_btn: Button
+var _new_armed := 0.0
 var _drop_btn: Button
 var _coop: Label
 var _host_btn: Button
@@ -93,6 +100,9 @@ func _ready() -> void:
 	Sfx.music("lobby")
 	_races = Defs.race_ids()
 	_classes = Defs.class_ids()
+	_locked = GameState.identity_locked()
+	if _locked:
+		_adopt_identity()
 	_queue_setup.call_deferred()
 
 	var root := Control.new()
@@ -129,6 +139,14 @@ func _ready() -> void:
 	_meta.add_theme_font_size_override("font_size", 16)
 	_meta.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 	root.add_child(_meta)
+
+	_notice = Label.new()
+	_notice.position = Vector2(40, 138)
+	_notice.size = Vector2(680, 22)
+	_notice.add_theme_font_size_override("font_size", 15)
+	_notice.add_theme_color_override("font_color", Color(0.95, 0.55, 0.42))
+	_notice.text = ""
+	root.add_child(_notice)
 
 	_header(root, "RACE", RACE_X, "blade")
 	_header(root, "TRADE", CLASS_X, "diamond")
@@ -206,7 +224,7 @@ func _ready() -> void:
 	var qhint := Label.new()
 	qhint.position = Vector2(946, 124)
 	qhint.size = Vector2(296, 20)
-	qhint.text = "human warden, no reading required"
+	qhint.text = ("your crawler, straight back in" if GameState.identity_locked() else "human wretch, no reading required")
 	qhint.add_theme_font_size_override("font_size", 13)
 	qhint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
 	root.add_child(qhint)
@@ -221,11 +239,23 @@ func _ready() -> void:
 	go.pressed.connect(_start)
 	root.add_child(go)
 
+	## The pick shuts behind the first descent, so the door to a different body has to
+	## exist in the open where a player can see it - never buried behind a reset.
+	_new_btn = Button.new()
+	_new_btn.position = Vector2(756, 668)
+	_new_btn.size = Vector2(488, 30)
+	_new_btn.focus_mode = Control.FOCUS_NONE
+	_new_btn.add_theme_font_size_override("font_size", 13)
+	Chrome.btn(_new_btn, Color(0.1, 0.05, 0.05), Color(0.62, 0.34, 0.3))
+	_new_btn.pressed.connect(_new_character)
+	_new_btn.visible = false
+	root.add_child(_new_btn)
+
 	var hint := Label.new()
 	hint.position = Vector2(756, 624)
 	hint.size = Vector2(488, 46)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.text = "W/S walk   A/D walls   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look"
+	hint.text = "W/S walk   A/D walls   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look   N new body"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
 	root.add_child(hint)
@@ -273,6 +303,9 @@ func _on_race_picked(id: String) -> void:
 	var i: int = _races.find(id)
 	if i < 0:
 		return
+	if _locked and i != _r:
+		_refuse()
+		return
 	Sfx.play("nav", -10.0)
 	_r = i
 	_col = 0
@@ -281,6 +314,9 @@ func _on_race_picked(id: String) -> void:
 func _on_class_picked(id: String) -> void:
 	var i: int = _classes.find(id)
 	if i < 0:
+		return
+	if _locked and i != _c:
+		_refuse()
 		return
 	Sfx.play("nav", -10.0)
 	_c = i
@@ -291,6 +327,8 @@ func _on_race_hovered(id: String) -> void:
 	var i: int = _races.find(id)
 	if i < 0 or i == _r:
 		return
+	if _locked:
+		return                    # no preview of a body the menu will not hand over
 	_r = i
 	_col = 0
 	_refresh()
@@ -299,12 +337,15 @@ func _on_class_hovered(id: String) -> void:
 	var i: int = _classes.find(id)
 	if i < 0 or i == _c:
 		return
+	if _locked:
+		return
 	_c = i
 	_col = 1
 	_refresh()
 
 func _refresh() -> void:
 	_refresh_meta()
+	_refresh_new_btn()
 	var look: Dictionary = GameState.look
 	for i in _race_tiles.size():
 		var t = _race_tiles[i]
@@ -314,6 +355,7 @@ func _refresh() -> void:
 		t.gender = _gender
 		t.look = look
 		t.sel = i == _r
+		t.locked = _locked and i != _r
 		t.queue_redraw()
 	for i in _class_tiles.size():
 		var t = _class_tiles[i]
@@ -324,6 +366,7 @@ func _refresh() -> void:
 		t.glyph_kind = String(icon[0])
 		t.accent = icon[1]
 		t.sel = i == _c
+		t.locked = _locked and i != _c
 		t.queue_redraw()
 
 	var rid := String(_races[_r])
@@ -347,7 +390,62 @@ func _refresh() -> void:
 	if is_instance_valid(_form_btn):
 		_form_btn.text = "FORM: " + String(_gender).to_upper() + "  [G]"
 
+## Adopt the body already in the save. The menu still shows every race - it just
+## will not hand over one that is not yours.
+func _adopt_identity() -> void:
+	var ri: int = _races.find(GameState.char_race)
+	var ci: int = _classes.find(GameState.char_cls)
+	if ri >= 0:
+		_r = ri
+	if ci >= 0:
+		_c = ci
+	if Defs.GENDERS.has(GameState.char_gender):
+		_gender = String(GameState.char_gender)
+
+## The pick is shut: say so, once, on the notice line rather than in a popup.
+func _refuse() -> void:
+	Sfx.play("nav", -4.0)
+	_say("%s already went down. THAT body is yours - press N for a new character (the vault and the levels stay banked)." % _body_name())
+	_refresh()
+
+func _body_name() -> String:
+	var rid := String(_races[_r])
+	var cid := String(_classes[_c])
+	return "%s %s" % [Defs.display_name(rid, _gender), String(Defs.hero_class(cid)["name"])]
+
+func _say(text: String) -> void:
+	if not is_instance_valid(_notice):
+		return
+	_notice.text = text
+	_notice_t = 6.0
+
+## A new character reopens the pick. It costs the body, never the bank: vault rank,
+## level, contracts, look and gear all stay because they were always account-side.
+func _new_character() -> void:
+	if not _locked:
+		return
+	if _new_armed <= 0.0:
+		_new_armed = 5.0
+		_refresh_new_btn()
+		_say("A new character starts at the bottom of the floor you have never seen. Press N again within 5s to give up this body. Banked gold, vault, level and contracts stay.")
+		return
+	_new_armed = 0.0
+	Sfx.play("descend", -6.0)
+	GameState.clear_identity()
+	_locked = false
+	_refresh()
+	_say("The pick is open. This crawler starts where every crawler starts - and keeps everything you banked.")
+
+func _refresh_new_btn() -> void:
+	if not is_instance_valid(_new_btn):
+		return
+	_new_btn.visible = _locked
+	_new_btn.text = "NEW BODY  [N]" if _new_armed <= 0.0 else "SURE?  [N]"
+
 func _cycle_gender() -> void:
+	if _locked:
+		_refuse()
+		return
 	Sfx.play("nav", -8.0)
 	var i: int = Defs.GENDERS.find(_gender)
 	_gender = String(Defs.GENDERS[(i + 1) % Defs.GENDERS.size()])
@@ -377,19 +475,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_bounty) or is_instance_valid(_vault):
 		return
 	if k == KEY_W or k == KEY_UP:
-		if _col == 0:
+		if _locked:
+			_refuse()
+		elif _col == 0:
 			_r = (_r - 1 + _races.size()) % _races.size()
+			Sfx.play("nav", -12.0)
+			_refresh()
 		else:
 			_c = (_c - 1 + _classes.size()) % _classes.size()
-		Sfx.play("nav", -12.0)
-		_refresh()
+			Sfx.play("nav", -12.0)
+			_refresh()
 	elif k == KEY_S or k == KEY_DOWN:
-		if _col == 0:
+		if _locked:
+			_refuse()
+		elif _col == 0:
 			_r = (_r + 1) % _races.size()
+			Sfx.play("nav", -12.0)
+			_refresh()
 		else:
 			_c = (_c + 1) % _classes.size()
-		Sfx.play("nav", -12.0)
-		_refresh()
+			Sfx.play("nav", -12.0)
+			_refresh()
 	elif k == KEY_A or k == KEY_LEFT:
 		_col = 0
 		_refresh()
@@ -410,6 +516,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle_gender()
 	elif k == KEY_H:
 		_toggle_host()
+	elif k == KEY_N:
+		_new_character()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -578,8 +686,13 @@ func _start() -> void:
 	started.emit(_races[_r], _classes[_c], _gender)
 	queue_free()
 
-## Default body: human warden. Skips the whole menu for a first-time player.
+## Default body: human warden. Skips the whole menu for a first-time player - and
+## for a returning one it drops the body they already own, never a fresh default.
 func _quick_start() -> void:
+	if _locked:
+		_adopt_identity()
+		_start()
+		return
 	var ri: int = _races.find("human")
 	var ci: int = _classes.find("warden")
 	if ri >= 0:
@@ -611,6 +724,14 @@ func _queue_setup() -> void:
 	_queue_tick(0.0)
 
 func _process(delta: float) -> void:
+	if _notice_t > 0.0:
+		_notice_t = maxf(0.0, _notice_t - delta)
+		if _notice_t == 0.0 and is_instance_valid(_notice):
+			_notice.text = ""
+	if _new_armed > 0.0:
+		_new_armed = maxf(0.0, _new_armed - delta)
+		if _new_armed == 0.0:
+			_refresh_new_btn()
 	if not crawl_running:
 		return
 	if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):

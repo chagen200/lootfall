@@ -19,6 +19,7 @@ var id := ""
 var gender := "male"
 var look: Dictionary = {}
 var sel := false
+var locked := false             # shut: not this body, and the menu will not hand it over
 var accent := Color(0.95, 0.83, 0.35)
 var title := ""
 var tag := ""
@@ -55,7 +56,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var bg := Color(0.07, 0.075, 0.09)
 	var border := Color(0.17, 0.2, 0.23)
-	if _hover:
+	if _hover and not locked:
 		bg = Color(0.085, 0.09, 0.115)
 		border = Color(0.34, 0.4, 0.45)
 	if sel:
@@ -70,6 +71,11 @@ func _draw() -> void:
 		_draw_race(r)
 	else:
 		_draw_class(r)
+	if locked:
+		# A shut door, not a dead one: the art stays visible under a dark wash so the
+		# player still sees what they cannot have.
+		draw_rect(r, Color(0.02, 0.025, 0.03, 0.62), true)
+		_draw_label("LOCKED", r.size.y * 0.5 + 5.0, 12, r.size.x, Color(0.55, 0.5, 0.48))
 	if sel:
 		# corner ticks: cheap, and they make the active card unmistakable
 		var t := 9.0

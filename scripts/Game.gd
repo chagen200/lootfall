@@ -74,6 +74,7 @@ var _shot_bounties := false
 var _shot_vault := false
 var _shot_ticker := false
 var _shot_look := false
+var _shot_locked := false        # QA: `--locked` paints the lobby with a body already in the save
 var _demo := ""
 var _demo_shop_page := 0        # QA: which shop page a demo screenshot should open on
 const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
@@ -191,6 +192,8 @@ func _ready() -> void:
             _shot_look = true
         elif s == "--vault":
             _shot_vault = true
+        elif s == "--locked":
+            _shot_locked = true
         elif s == "--ticker":
             _shot_ticker = true
         elif s == "--title":
@@ -300,9 +303,19 @@ func _ready() -> void:
             # normal play: the doors open on the title, and the title yields to the muster
             _show_title()
         else:
+            if _shot_locked:
+                _demo_locked_identity()
             _show_intake()
             if _shot_path != "":
                 _capture_after(0.9)      # QA: `--shot=x.png` with no --pick grabs the front end
+
+## Paint the lobby as a returning crawler sees it: a body already down, the other
+## races shut. In memory only - a screenshot run must never touch the real save.
+func _demo_locked_identity() -> void:
+    GameState.char_race = "goblin"
+    GameState.char_cls = "warden"
+    GameState.char_gender = "female"
+    GameState.descents = 3
 
 ## Seed a plausible mid-career save so the ticker screenshot shows the whole
 ## spread - unlocked, half-done and untouched, one per column.
@@ -664,6 +677,9 @@ func _on_intake_started(r: String, c: String, g := "male") -> void:
     race_id = r
     class_id = c
     gender = g if Defs.GENDERS.has(g) else "male"
+    ## The body goes into the dark with the race and trade it was picked with. From
+    ## here the lobby will not hand over a different one - only a new character can.
+    GameState.lock_identity(race_id, class_id, gender)
     _intake = null
     _build_scene()
     if _house_shot:
@@ -3461,6 +3477,23 @@ func _selftest() -> void:
     GameState.reset()
     var ok := GameState.load_game()
     print("save/load: %s credits=%d pb=%.2f (expect true 1234 1.10)" % [ok, GameState.credits, GameState.power_budget])
+
+    # --- the lobby pick shuts behind the first descent ---
+    print("fresh crawler may pick: %s (expect true)" % [not GameState.identity_locked()])
+    GameState.lock_identity("goblin", "warden", "female")
+    print("one descent shuts the pick: %s body=%s %s %s dives=%d (expect true goblin warden female 1)" % [GameState.identity_locked(), GameState.char_race, GameState.char_cls, GameState.char_gender, GameState.descents])
+    GameState.lock_identity("human", "hexer", "male")
+    print("a later dive cannot trade bodies: body=%s %s dives=%d (expect goblin warden 2)" % [GameState.char_race, GameState.char_cls, GameState.descents])
+    GameState.save_game()
+    GameState.char_race = ""
+    GameState.descents = 0
+    GameState.load_game()
+    print("the body survives a reload: %s dives=%d (expect true 2)" % [GameState.identity_locked(), GameState.descents])
+    GameState.credits = 777
+    GameState.clear_identity()
+    print("a new character reopens the pick: %s credits kept=%d (expect false 777)" % [GameState.identity_locked(), GameState.credits])
+    GameState.reset()
+    GameState.save_game()
 
     # --- combat slice (top-down arcade action) ---
     var p := PLAYER_SCRIPT.new()

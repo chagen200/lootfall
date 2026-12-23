@@ -29,6 +29,15 @@ var vault: Dictionary = {}     # vault upgrade id -> permanent rank
 ## Draughts bought at the lobby Quartermaster, waiting for the next dive. They are
 ## spent the moment a run starts - the pack is loaded once, not lent.
 var stash: Dictionary = {}     # consumable id -> count
+## WHO WENT DOWN. Race and trade are the character, not the menu: once a body has
+## taken its first step into the dark, the pick closes behind it. Only a NEW
+## CHARACTER reopens it - the vault rank, the level and the contracts stay banked,
+## because they were never the body's to begin with.
+var char_race := ""
+var char_cls := ""
+var char_gender := "male"
+var descents := 0              # dives started, survived or not - the lock's counter
+
 var sound_off := false         # audio preference, survives death and save reloads but not a reset
 ## Player-facing feel options (O key). Lives in the save so the rig's preferences
 ## outlive the run. reset() deliberately leaves it alone - these belong to the
@@ -61,6 +70,28 @@ const MAX_VETERANS := 24        # the crowd that waits in the deep: 8 delvers + 
 const PRESTIGE_FLOOR := 11     # floors 11+ are the endgame gauntlet (floor 10 is the escape gate)
 const VETERAN_GATE_FLOOR := 10  # extract at/under this floor and surviving fill NPCs join the roster
 const GEAR_MAX_LEVEL := 5      # forge cap per item
+
+## A body that has gone down keeps its shape. A brand-new crawler (nothing
+## descended yet) is free to pick.
+func identity_locked() -> bool:
+	return descents > 0 and char_race != ""
+
+func lock_identity(race_id: String, cls_id: String, g: String) -> void:
+	if char_race == "":
+		char_race = race_id
+		char_cls = cls_id
+		char_gender = g if g != "" else "male"
+	# a body that has already gone down keeps its shape; only the dive count moves
+	descents += 1
+	save_game()
+
+## The menu reopens, the meta does not: this is a new character, not a wipe.
+func clear_identity() -> void:
+	char_race = ""
+	char_cls = ""
+	char_gender = "male"
+	descents = 0
+	save_game()
 
 func level() -> int:
 	return 1 + int(xp_bank / XP_PER_LEVEL)
@@ -281,6 +312,10 @@ func save_game() -> void:
 		"bounties_done": bounties_done,
 		"vault": vault,
 		"stash": stash,
+		"char_race": char_race,
+		"char_cls": char_cls,
+		"char_gender": char_gender,
+		"descents": descents,
 		"look": look,
 		"sound_off": sound_off,
 		"settings": settings,
@@ -330,6 +365,10 @@ func load_game() -> bool:
 	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
 	stash = d.get("stash", {})
+	char_race = String(d.get("char_race", ""))
+	char_cls = String(d.get("char_cls", ""))
+	char_gender = String(d.get("char_gender", "male"))
+	descents = int(d.get("descents", 0))
 	# gated by achievements: a colour you have not earned cannot be worn
 	look = Looks.sanitize(d.get("look", {}), achievements)
 	veterans = d.get("veterans", [])
@@ -360,3 +399,9 @@ func reset() -> void:
 	bounties = []
 	bounty_prog = {}
 	bounties_done = 0
+	char_race = ""
+	char_cls = ""
+	char_gender = "male"
+	descents = 0
+	stash = {}
+	first_run_done = false
