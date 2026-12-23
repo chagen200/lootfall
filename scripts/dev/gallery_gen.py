@@ -25,7 +25,7 @@ CARDS = [
     ("01_human", "Floor 1, minute one", "systems",
      "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
     ("21_elites", "Elites inbound", "combat",
-     "Six elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real."),
+     "Four elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real."),
     ("22_boss", "Floor 4: the Iron Widow", "combat",
      "IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly."),
     ("12_combat", "Numbers do the talking", "combat",
@@ -33,7 +33,7 @@ CARDS = [
     ("11_bestiary", "Six species, six silhouettes", "combat",
      "Wretch, skitter, brute and the three deeper species each get their own 4x4 sheet and palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on."),
     ("27_skins", "Twelve faces, six stat lines", "combat",
-     "Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier's numbers, so depth gets weirder without a single balance change. Every sheet generated locally on a 3060 with rd-flow-64: no API, no subscription, $0."),
+     "Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier's numbers, so depth gets weirder without a single balance change."),
     ("13_crossroads", "The crossroads", "economy",
      "Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble."),
     ("14_shop", "The black market, first floor", "economy",
@@ -53,9 +53,9 @@ CARDS = [
     ("19_party", "Co-op, four seats", "systems",
      "Two party members ghosted in beside the player. Same arena, same rules, up to four heroes on one floor."),
     ("29_switchboard", "The switchboard", "systems",
-     "The host's rule desk, mid-floor [G]. Drop mode, seven event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; everything else opens the full sixty-four."),
+     "The host's rule desk, mid-floor [G]. Drop mode, eight event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; every knob lands mid-floor, no lobby required."),
     ("18_ticker", "The ticker", "systems",
-     "45 achievements paying AP, with live progress bars. Depth pays out."),
+     "{achievements} achievements paying AP, with live progress bars. Depth pays out."),
     ("02_vampire", "Vampire", "races",
      "Blood Pact - every kill feeds you. Fragile flesh, endless hunger."),
     ("03_automaton", "Automaton", "races",
@@ -79,37 +79,58 @@ CARDS = [
 TAGS = [("all", "Everything"), ("combat", "Combat"), ("economy", "Risk and reward"), ("systems", "Systems"), ("races", "Races"), ("classes", "Classes")]
 
 
-def selftest_count() -> str:
-    """Count the assertions the headless gate actually prints right now.
+def game_stats() -> dict:
+    """Pull the live numbers straight out of the GDScript source so the page
+    can never quote a stat older than the code. Falls back to the last
+    verified counts if a regex stops matching."""
+    fallback = {"races": 6, "classes": 6, "floors": 10, "species": 12,
+                "presets": 8, "achievements": 48}
 
-    Runs the real selftest (the same binary the build uses) and counts `ok`
-    lines, so the page can never quote a number older than the code. Falls back
-    to the count baked into a recent commit message, then to a floor.
-    """
-    import glob
+    def keys(path: str, const: str) -> int:
+        """Count top-level `"key":` entries of a GDScript dict, ignoring
+        anything nested inside values (brace-depth scan, string-aware)."""
+        src = (ROOT / path).read_text(encoding="utf-8")
+        m = re.search(rf"const {const} := \{{", src)
+        if not m:
+            return 0
+        depth, count, i, n = 1, 0, m.end(), len(src)
+        while i < n and depth > 0:
+            c = src[i]
+            if c == '"':
+                j = i + 1
+                while j < n:
+                    if src[j] == '\\':
+                        j += 2
+                        continue
+                    if src[j] == '"':
+                        break
+                    j += 1
+                k = j + 1
+                while k < n and src[k] in " \t":
+                    k += 1
+                if depth == 1 and k < n and src[k] == ":":
+                    count += 1
+                i = j + 1
+                continue
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            i += 1
+        return count
 
-    bins = sorted(glob.glob(str(ROOT / "tools" / "Godot*_console.exe")))
-    if bins:
-        try:
-            out = subprocess.run(
-                [bins[-1], "--headless", "--path", str(ROOT), "--", "--selftest"],
-                capture_output=True, text=True, timeout=180, errors="replace",
-            ).stdout
-            n = sum(1 for ln in out.splitlines() if re.match(r"\s+ok\s", ln))
-            if n > 50:
-                return str(n)
-        except Exception:
-            pass
-    try:
-        out = subprocess.run(
-            ["git", "log", "--oneline", "-15"], cwd=ROOT, capture_output=True, text=True, timeout=10
-        ).stdout
-        m = re.search(r"\((\d+) assertions\)", out)
-        if m:
-            return m.group(1)
-    except Exception:
-        pass
-    return "190+"
+    st = {
+        "races": keys("scripts/Defs.gd", "RACE_ORDER"),
+        "classes": keys("scripts/Defs.gd", "CLASS_ORDER"),
+        "species": keys("scripts/Enemy.gd", "MOB_SCALE"),
+        "presets": keys("scripts/Rules.gd", "EVENT_ORDER"),
+        "achievements": keys("scripts/Achievements.gd", "DEFS"),
+    }
+    game = (ROOT / "scripts" / "Game.gd").read_text(encoding="utf-8")
+    m = re.search(r"clearing floor (\d+) wins the run", game)
+    if m:
+        st["floors"] = int(m.group(1))
+    return {k: (st.get(k) or fallback[k]) for k in fallback}
 
 
 def card_html(stem: str, title: str, tag: str, blurb: str, idx: int, wide: bool) -> str:
@@ -195,8 +216,9 @@ def main() -> int:
     if missing:
         print("missing shots:", ", ".join(missing), file=sys.stderr)
         return 1
+    st = game_stats()
     cards = "\n".join(
-        card_html(stem, title, tag, blurb, i + 1, wide=(i == 0))
+        card_html(stem, title, tag, blurb.format(**st), i + 1, wide=(i == 0))
         for i, (stem, title, tag, blurb) in enumerate(CARDS)
     )
     chips = "\n".join(
@@ -218,14 +240,13 @@ def main() -> int:
     <h1>LOOT<span>FALL</span></h1>
     <p class="tagline">A cooperative arcade dungeon crawl. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent.</p>
     <div class="stats">
-      <span class="stat"><b>6</b> races</span>
-      <span class="stat"><b>5</b> classes</span>
-      <span class="stat"><b>10</b> floors, no filler</span>
+      <span class="stat"><b>{st['races']}</b> races</span>
+      <span class="stat"><b>{st['classes']}</b> classes</span>
+      <span class="stat"><b>{st['floors']}</b> floors, no filler</span>
       <span class="stat"><b>4</b> player co-op</span>
-      <span class="stat green"><b>12</b> enemy species</span>
-      <span class="stat green"><b>7</b> live event presets</span>
-      <span class="stat green"><b>{selftest_count()}</b> headless assertions</span>
-      <span class="stat green"><b>$0</b> art spend</span>
+      <span class="stat green"><b>{st['species']}</b> enemy species</span>
+      <span class="stat green"><b>{st['presets']}</b> live event presets</span>
+      <span class="stat green"><b>{st['achievements']}</b> achievements</span>
     </div>
   </header>
   <nav class="filters">
