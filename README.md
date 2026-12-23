@@ -1,0 +1,21 @@
+# LOOTFALL
+
+**Grab the wall.** A co-op arcade dungeon crawl where every floor is one decision: bank the loot and live, or push deeper and risk it all.
+
+**Live preview:** https://chagen200.github.io/lootfall/ — the full gallery: every race, class, system, and floor, shot straight from the build.
+
+## Modes
+
+- **Campaign** — 4-seat co-op crawl. Friends drop in mid-floor as co-op crawlers: shared stash, shared elevator, one stair down.
+- **Mixed / Team / Solo** — the full 64-crawler floor opens up: PvPvE with the big-lobby ceiling. Campaign parties, fireteams, and solos share the same floor.
+- **Floor 10 crowns one** — exactly one winner or one winning team. No ties, no shared vault.
+
+## Roster
+
+- **9 races** — human, vampire, automaton, fungal, goblin, catfolk, incubus, undead, and the new **Mimic**: a chest in the dark wearing a hero shape. Mimicry bites the arc, and prey your teeth finish pays double coin.
+- **9 classes** — warden, gunner, hexer, ravager, wretch, and more.
+- **17 mob faces** with their own silhouettes and aggro tells.
+
+## Built from code
+
+Every sprite, tile, melody, and sound effect is drawn and synthesized by the build itself. What you see is the game, not a mockup.
