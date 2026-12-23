@@ -19,8 +19,11 @@ const Defs := preload("res://scripts/Defs.gd")
 var owner_player = null
 var entry := {}
 var outlaw := false
+var ffa := false                        # free-for-all fill bot: nobody is safe
 var human = null
 var _target = null
+var _ffa_foe = null                      # the current FFA prey (monster or rival)
+var _ffa_cd := 0.0                       # rival-swipe cooldown
 var _acc := 0.0
 var _outlaw_cd := 0.0
 var _greeted := false
@@ -35,6 +38,9 @@ func brain(p, roster_slice: Dictionary) -> void:
 func _retarget() -> void:
 	human = _find_human()
 	_target = null
+	if ffa:
+		_ffa_foe = _find_ffa_foe()
+		return
 	if outlaw or human == null:
 		return
 	var best := INF
@@ -57,6 +63,7 @@ func _physics_process(delta: float) -> void:
 	if not owner_player.is_inside_tree() or owner_player.health <= 0:
 		return
 	_outlaw_cd = maxf(0.0, _outlaw_cd - delta)
+	_ffa_cd = maxf(0.0, _ffa_cd - delta)
 	_acc += delta
 	if _acc >= 0.3:
 		_acc = 0.0
@@ -76,7 +83,9 @@ func _act() -> void:
 	if owner_player.health <= 0:
 		ai.dir = Vector2.ZERO
 		return
-	if outlaw:
+	if ffa:
+		_act_ffa(ai)
+	elif outlaw:
 		_act_outlaw(ai)
 	elif _target != null and is_instance_valid(_target):
 		_act_fight(ai, _target.global_position, 150.0)
@@ -84,6 +93,76 @@ func _act() -> void:
 		_act_escort(ai)
 	else:
 		ai.dir = Vector2.ZERO
+
+# ---- FREE-FOR-ALL: the fill brain. Nobody is safe, so prey is whatever bleeds
+# closest - a monster or a rival crawler. Monsters die to the owner's real swing;
+# a rival crawler is swiped through their own damage path, the same way an outlaw
+# ambush lands, so armor, iframes and death all behave exactly as they should.
+func _act_ffa(ai: Dictionary) -> void:
+	if _ffa_foe == null or not is_instance_valid(_ffa_foe) or _ffa_foe.get("ghost") == true:
+		_retarget()
+	if _ffa_foe == null or not is_instance_valid(_ffa_foe):
+		_wander(ai)
+		return
+	var foe_pos: Vector2 = _ffa_foe.global_position
+	var to: Vector2 = foe_pos - owner_player.global_position
+	var dist: float = to.length()
+	if dist > 1.0:
+		ai.face = to.normalized()
+	if not _ffa_foe.is_in_group("player"):
+		_act_fight(ai, foe_pos, 150.0)          # a monster: the owner's real swing
+		return
+	# a rival crawler: close the gap, then swipe on a cooldown
+	if dist > 80.0:
+		ai.dir = to.normalized()
+	elif dist < 46.0:
+		ai.dir = -to.normalized()
+	else:
+		ai.dir = Vector2.ZERO
+	if dist < 100.0 and _ffa_cd <= 0.0:
+		_ffa_cd = randf_range(0.8, 1.4)
+		if _ffa_foe.has_method("take_damage"):
+			_ffa_foe.take_damage(randi_range(5, 11), owner_player.global_position)
+
+## The nearest thing that bleeds: a monster or a rival crawler, whichever is
+## closer. In a free-for-all every other crawler on the floor is prey.
+func _find_ffa_foe():
+	var best = null
+	var best_d := 520.0
+	for e in owner_player.get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.get("ghost") == true:
+			continue
+		var de: float = owner_player.global_position.distance_to(e.global_position)
+		if de < best_d:
+			best_d = de
+			best = e
+	for p in owner_player.get_tree().get_nodes_in_group("player"):
+		if p == owner_player or not is_instance_valid(p) or p.health <= 0:
+			continue
+		var dp: float = owner_player.global_position.distance_to(p.global_position)
+		if dp < best_d:
+			best_d = dp
+			best = p
+	return best
+
+## No prey in sight: drift toward loot so the floor still reads as alive.
+func _wander(ai: Dictionary) -> void:
+	var best = null
+	var best_d := 600.0
+	for l in owner_player.get_tree().get_nodes_in_group("loot"):
+		if not is_instance_valid(l):
+			continue
+		var dl: float = owner_player.global_position.distance_to(l.global_position)
+		if dl < best_d:
+			best_d = dl
+			best = l
+	if best != null:
+		var to: Vector2 = best.global_position - owner_player.global_position
+		if to.length() > 24.0:
+			ai.dir = to.normalized()
+			ai.face = to.normalized()
+			return
+	ai.dir = Vector2.ZERO
 
 func _act_outlaw(ai: Dictionary) -> void:
 	if human == null or not is_instance_valid(human):
@@ -148,6 +227,8 @@ func _find_human():
 	return null
 
 func _speak(_force: bool) -> void:
+	if ffa:
+		return                                # rivals don't chat; they just swing
 	if human == null or not is_instance_valid(human):
 		return
 	var key := "idle"

@@ -73,6 +73,7 @@ var _demo := ""
 const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
 const CREW_SCRIPT := preload("res://scripts/Crew.gd")
 var _crew_nodes: Array = []               # [{node, brain, entry}] -- the offline crew
+var _fill_nodes: Array = []                # [{node, brain, entry}] -- NPC fill crawlers
 var _dev_look: Dictionary = {}
 var _devour_kind := ""             # --devour=<kind>: QA hook, wear a form at floor start
 var _remotes: Dictionary = {}      # peer_id -> RemoteHero (the rest of the party)
@@ -191,6 +192,9 @@ func _ready() -> void:
             _party_test = s.substr(13)
         elif s.begins_with("--demo="):
             _demo = s.substr(7)
+        elif s == "--fill":
+            ## host-side NPC fill: pad the roster to the cap with AI crawlers
+            Net.set_npc_fill(true)
     # QA: user://safe.txt overrides --safe= for on-device bisecting (no re-export).
     # It exists because Android launches can't pass --safe=N reliably.
     if FileAccess.file_exists("user://safe.txt"):
@@ -1953,6 +1957,7 @@ func _try_descend() -> void:
         player.health = player.max_health
         player.health_changed.emit(player.health, player.max_health)
     _crew_floor_start()
+    _fill_floor()
     if Net.mode == "host":
         Net.floor_num = next
         Net.rpc("welcome", Net.floor_seed, next)
@@ -3627,8 +3632,8 @@ func _selftest() -> void:
         kinds_seen[_roll_kind()] = true
     _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
     var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel",
-	"husk", "mimic", "hound", "sporeling", "wisp", "golem",
-	"ghoul", "revenant", "bat", "rat", "ogre"]
+    "husk", "mimic", "hound", "sporeling", "wisp", "golem",
+    "ghoul", "revenant", "bat", "rat", "ogre"]
     _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in known_kinds))
     _check("every kind has a tuned silhouette", known_kinds.all(func(k): return ENEMY_SCRIPT.MOB_SCALE.has(k)))
 
@@ -3754,6 +3759,12 @@ func _selftest() -> void:
         ids.append(i + 1)
     var drop := Teams.assign(ids, 4)
     _check("a 64-crawler drop seats every crawler", drop.size() == 64)
+    # NPC fill: the host pads the roster to the cap; never below zero, never when off
+    Net.set_npc_fill(true)
+    _check("fill pads the roster to the cap", Net.fill_plan(10) == Net.seat_cap() - 10)
+    _check("fill never seats a negative crowd", Net.fill_plan(Net.seat_cap() + 5) == 0)
+    Net.set_npc_fill(false)
+    _check("fill off seats nobody", Net.fill_plan(1) == 0)
     var tset := {}
     for k in drop.keys():
         tset[drop[k]] = true
@@ -3967,6 +3978,78 @@ func _boot_crew() -> void:
         bot.died.connect(_on_bot_died.bind(rec))
         _crew_nodes.append(rec)
 
+
+# ---------------------------------------------------------------------------
+# THE FILL -- pad a short roster to the floor's cap with NPC crawlers. The host
+# flips Net.npc_fill; when on, empty seats are filled so a 40-crawler drop still
+# reads as the crowd the floor promises. Each fill bot is a real Player node with
+# a Crew brain in FREE-FOR-ALL mood: it fights monsters, other fill bots and any
+# rival crawler, and drops loot through the same path a human uses.
+# ---------------------------------------------------------------------------
+func _fill_floor() -> void:
+    if not Net.npc_fill:
+        _clear_fill()
+        return
+    # revive the fallen with the floor, like the crew does
+    for rec in _fill_nodes:
+        var bot: Node = rec["node"]
+        if is_instance_valid(bot):
+            bot.health = bot.max_health
+            bot.visible = true
+    # count the real (non-bot) crawlers already standing on the floor
+    var real := 0
+    for n in get_tree().get_nodes_in_group("player"):
+        if is_instance_valid(n) and not n.is_bot:
+            real += 1
+    var want := Net.fill_plan(real)
+    while _fill_nodes.size() < want:
+        _seat_fill_bot()
+    while _fill_nodes.size() > want:
+        var rec: Dictionary = _fill_nodes.pop_back()
+        if is_instance_valid(rec["node"]):
+            rec["node"].free()
+        if is_instance_valid(rec["brain"]):
+            rec["brain"].free()
+
+func _seat_fill_bot() -> void:
+    var idx := _fill_nodes.size()
+    var cname := String(Defs.FILL_NAMES[idx % Defs.FILL_NAMES.size()])
+    if idx >= Defs.FILL_NAMES.size():
+        cname += "-%d" % int(idx / Defs.FILL_NAMES.size())   # a deeper crowd keeps names
+    var entry := {"name": cname, "crawls": 0, "grudge": {}, "outlaw": false}
+    var bot: Node = PLAYER_SCRIPT.new()
+    bot.is_bot = true
+    bot.hero_name = cname
+    var rid := String(Defs.RACE_ORDER[randi() % Defs.RACE_ORDER.size()])
+    var cid := String(Defs.CLASS_ORDER[randi() % Defs.CLASS_ORDER.size()])
+    Defs.build_player(bot, rid, cid, "female" if randf() < 0.5 else "male")
+    bot.look = GameState.look
+    add_child(bot)
+    # scatter the fill across the floor so it reads as a crowd, not a queue
+    var ang := randf() * TAU
+    var rad := randf_range(140.0, 430.0)
+    bot.global_position = Vector2(cos(ang), sin(ang)) * rad
+    var brain: Node = CREW_SCRIPT.new()
+    add_child(brain)
+    brain.brain(bot, entry)
+    brain.ffa = true
+    var rec := {"node": bot, "brain": brain, "entry": entry}
+    bot.died.connect(_on_fill_died.bind(rec))
+    _fill_nodes.append(rec)
+
+func _on_fill_died(rec: Dictionary) -> void:
+    var bot: Node = rec["node"]
+    if not is_instance_valid(bot):
+        return
+    bot.visible = false                    # the fallen wait for the next floor
+
+func _clear_fill() -> void:
+    for rec in _fill_nodes:
+        if is_instance_valid(rec["node"]):
+            rec["node"].free()
+        if is_instance_valid(rec["brain"]):
+            rec["brain"].free()
+    _fill_nodes.clear()
 
 func _on_bot_died(rec: Dictionary) -> void:
     var bot: Node = rec["node"]

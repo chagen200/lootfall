@@ -575,6 +575,26 @@ func cycle_drop_mode() -> String:
 	set_drop_mode(DROP_MODES[(i + 1) % DROP_MODES.size()])
 	return drop_mode
 
+# ---- NPC FILL: pad a short roster so a big floor never feels empty ----
+#
+# The 64-seat free-for-all only breathes when it is full. If only 40 crawlers show
+# up, seat the other 24 as NPC rivals so the floor reads as the crowd it promises.
+# The host toggles it and the host seats them: the fill is a host decision (the
+# host owns the floor), and the NPCs fight, die and drop loot through the SAME
+# Player path a human uses - no new combat subsystem.
+var npc_fill := false                    # host toggle: pad the roster to the cap
+
+## How many NPC crawlers to seat so the roster reaches the floor's cap. Pure and
+## testable: 0 when the toggle is off or the roster is already full.
+func fill_plan(real_count: int) -> int:
+	if not npc_fill:
+		return 0
+	return maxi(0, seat_cap() - real_count)
+
+## The host flips the fill. Kept host-side; clients just render what the host seats.
+func set_npc_fill(on: bool) -> void:
+	npc_fill = on
+
 func team_of(id: int) -> int:
 	if teams.has(id):
 		return int(teams[id])

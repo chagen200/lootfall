@@ -244,6 +244,12 @@ static func roman(r: int) -> String:
 # Named AI crawlers that fill an empty roster (see scripts/Crew.gd). The lines
 # they speak are data, not code: a crew should feel like a party, not a turret.
 const CREW_NAMES := ["RAT", "MOLE", "WISP", "ECHO", "BRACK", "SIXX", "MOTE", "VEX"]
+# Names for the fill crawlers that pad a short roster to the cap (see Game._fill_floor).
+# A crowd needs a crowd of names, so the pool runs deeper than the crew's.
+const FILL_NAMES := ["RAT", "MOLE", "WISP", "ECHO", "BRACK", "SIXX", "MOTE", "VEX",
+	"ASH", "BONE", "CIND", "DUSK", "FANG", "GLOOM", "HALF", "IRON", "JINX", "KILN",
+	"LICH", "MURK", "NIB", "ONYX", "PIKE", "QUILL", "RUST", "SLOM", "THORN", "URN",
+	"VOLT", "WYRD", "YAWP", "ZINC", "GRIM", "HUSK", "SLAG", "TAR", "WRECK", "GNAW"]
 const CREW_CHAT := {
 	"idle": ["keep moving", "gold finds us", "stay sharp", "this floor smells funny"],
 	"assist": ["nice shot", "got your back", "one more", "yes - keep them coming"],
