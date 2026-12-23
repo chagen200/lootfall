@@ -57,8 +57,10 @@ static func rule(parent: Control, pos: Vector2, w: float, color := Color(0.2, 0.
 	parent.add_child(r)
 
 ## Flat vector glyphs as polygons. kind: blade | diamond | coin | chevron |
-## house | spark. Unit-space art, scaled by s; origin at the glyph's middle.
-static func glyph(parent: Node, kind: String, pos: Vector2, color: Color, s := 1.0) -> Polygon2D:
+## house | spark | gun | orb. Unit-space art, scaled by s; origin at the glyph's
+## middle. Points first, node second: a Control that draws in _draw needs the
+## outline, not a child Polygon2D.
+static func glyph_points(kind: String, s := 1.0) -> PackedVector2Array:
 	var u: Array = []
 	match kind:
 		"blade":
@@ -75,15 +77,24 @@ static func glyph(parent: Node, kind: String, pos: Vector2, color: Color, s := 1
 			u = [[-8, -1], [0, -9], [8, -1], [8, 8], [-8, 8]]
 		"spark":
 			u = [[0, -9], [2, -2], [9, 0], [2, 2], [0, 9], [-2, 2], [-9, 0], [-2, -2]]
+		"gun":
+			# side-on pistol, muzzle to the right: slide, grip, trigger guard notch
+			u = [[-9, -6], [2, -6], [4, -8], [9, -8], [9, -3], [2, -3], [0, 2],
+				[0, 6], [-6, 6], [-6, 2], [-9, 2]]
+		"orb":
+			u = [[0, -8], [5.66, -5.66], [8, 0], [5.66, 5.66], [0, 8], [-5.66, 5.66], [-8, 0], [-5.66, -5.66]]
 		_:
 			u = [[0, -6], [6, 6], [-6, 6]]
+	var pts := PackedVector2Array()
+	for v in u:
+		pts.append(Vector2(float(v[0]), float(v[1])) * s)
+	return pts
+
+static func glyph(parent: Node, kind: String, pos: Vector2, color: Color, s := 1.0) -> Polygon2D:
 	var g := Polygon2D.new()
 	g.color = color
 	g.position = pos
 	g.z_index = 5
-	var pts := PackedVector2Array()
-	for v in u:
-		pts.append(Vector2(float(v[0]), float(v[1])) * s)
-	g.polygon = pts
+	g.polygon = glyph_points(kind, s)
 	parent.add_child(g)
 	return g

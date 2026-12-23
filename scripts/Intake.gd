@@ -1,24 +1,66 @@
 extends CanvasLayer
+## Intake lobby: the choice before every descent.
+##
+## Three columns: the RACE WALL (nine real dolls, painted by SelectTile), a lit
+## stage showing the crawler you are picking at four times life size, and the
+## TRADE WALL. The old screen was eighteen text rows; this one is a poster wall
+## with a body on it.
+##
+## Keys: W/S walk the roster, A/D swap walls, G form, ENTER descend. Mouse and
+## touch click straight onto a card.
 
 const SHOP_SCRIPT := preload("res://scripts/Shop.gd")
 const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
 const LOOK_SCRIPT := preload("res://scripts/LookScreen.gd")
 const VAULT_SCRIPT := preload("res://scripts/VaultScreen.gd")
 const VaultData := preload("res://scripts/Vault.gd")
-## Intake lobby: the choice before every descent. Pick a race and a class.
-## Keys: W/S move, A/D switch column, ENTER descend. Mouse also works.
-
-signal started(race_id: String, class_id: String, gender: String)
-
+const TILE_SCRIPT := preload("res://scripts/SelectTile.gd")
+const STAGE_SCRIPT := preload("res://scripts/SelectStage.gd")
 const Defs := preload("res://scripts/Defs.gd")
 const Chrome := preload("res://scripts/Chrome.gd")
 
-const ROW_H := 30.0            # 11 class rows must clear the info block
-const ROW_GAP := 4.0
-const COL_L := 110.0
-const COL_R := 690.0
-const COL_W := 480.0
-const ROWS_Y := 208.0
+signal started(race_id: String, class_id: String, gender: String)
+
+# --- board geometry (1280x720) ----------------------------------------------
+const COLS := 3
+const RACE_X := 36.0
+const RACE_Y := 196.0
+const RACE_W := 92.0
+const RACE_H := 92.0
+const RACE_PITCH_X := 102.0
+const RACE_PITCH_Y := 102.0
+const CLASS_X := 756.0
+const CLASS_Y := 196.0
+const CLASS_W := 156.0
+const CLASS_H := 92.0
+const CLASS_PITCH_X := 166.0
+
+## Each race gets its own light, so the wall reads as nine doorways instead of
+## nine copies of one panel.
+const RACE_ACCENT := {
+	"vampire": Color(0.86, 0.26, 0.32),
+	"catfolk": Color(0.95, 0.72, 0.30),
+	"automaton": Color(0.56, 0.72, 0.88),
+	"fungal": Color(0.56, 0.86, 0.46),
+	"goblin": Color(0.72, 0.86, 0.36),
+	"human": Color(0.95, 0.83, 0.35),
+	"incubus": Color(0.90, 0.36, 0.72),
+	"undead": Color(0.60, 0.78, 0.72),
+	"mimic": Color(0.82, 0.62, 0.34),
+}
+
+## A trade is drawn by the weapon it is built around.
+const CLASS_ICON := {
+	"wretch": ["blade", Color(0.66, 0.68, 0.72)],
+	"warden": ["blade", Color(0.56, 0.76, 0.96)],
+	"gunner": ["gun", Color(0.95, 0.62, 0.30)],
+	"hexer": ["orb", Color(0.72, 0.55, 0.96)],
+	"ravager": ["blade", Color(0.90, 0.42, 0.40)],
+	"mimic": ["chevron", Color(0.86, 0.56, 0.76)],
+	"peddler": ["coin", Color(0.95, 0.83, 0.35)],
+	"chanter": ["spark", Color(0.50, 0.90, 0.80)],
+	"hexblade": ["diamond", Color(0.72, 0.80, 0.96)],
+}
 
 var _races: Array = []
 var _classes: Array = []
@@ -26,10 +68,14 @@ var _r := 0
 var _c := 0
 var _col := 0
 var _gender := "male"
-var _race_btns: Array = []
-var _class_btns: Array = []
+var _race_tiles: Array = []
+var _class_tiles: Array = []
+var _stage
+var _name_lbl: Label
+var _sub_lbl: Label
+var _blurb_lbl: Label
 var _form_btn: Button
-var _info: Label
+var _look_btn: Button
 var _shop: Node = null
 var _vault
 var _look_scr
@@ -42,426 +88,499 @@ var _ip_edit: LineEdit
 var _join_btn: Button
 
 func _ready() -> void:
-    layer = 10
-    add_to_group("menu_open")
-    Sfx.music("lobby")
-    _races = Defs.race_ids()
-    _classes = Defs.class_ids()
-    _queue_setup.call_deferred()
+	layer = 10
+	add_to_group("menu_open")
+	Sfx.music("lobby")
+	_races = Defs.race_ids()
+	_classes = Defs.class_ids()
+	_queue_setup.call_deferred()
 
-    var root := Control.new()
-    root.set_anchors_preset(Control.PRESET_FULL_RECT)
-    root.mouse_filter = Control.MOUSE_FILTER_PASS
-    add_child(root)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(root)
 
-    var bg := ColorRect.new()
-    bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-    bg.color = Color(0.045, 0.045, 0.062)
-    root.add_child(bg)
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.045, 0.045, 0.062)
+	root.add_child(bg)
 
-    var title := Label.new()
-    title.position = Vector2(COL_L, 58)
-    title.size = Vector2(540, 64)
-    title.text = "LOOTFALL"
-    title.add_theme_font_size_override("font_size", 52)
-    title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
-    root.add_child(title)
-    Chrome.rule(root, Vector2(COL_L + 2, 119), 430.0, Color(0.95, 0.83, 0.35, 0.5), 3.0)
-    Chrome.glyph(root, "blade", Vector2(505, 88), Color(0.95, 0.83, 0.35, 0.85), 1.5)
+	var title := Label.new()
+	title.position = Vector2(36, 18)
+	title.size = Vector2(420, 64)
+	title.text = "LOOTFALL"
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(0.95, 0.83, 0.35))
+	root.add_child(title)
+	Chrome.rule(root, Vector2(38, 82), 336.0, Color(0.95, 0.83, 0.35, 0.5), 3.0)
+	Chrome.glyph(root, "blade", Vector2(360, 50), Color(0.95, 0.83, 0.35, 0.85), 1.5)
 
-    var sub := Label.new()
-    sub.position = Vector2(COL_L + 4, 126)
-    sub.size = Vector2(1060, 30)
-    sub.text = "INTAKE  --  nobody comes back the same shape they went down as"
-    sub.add_theme_font_size_override("font_size", 18)
-    sub.add_theme_color_override("font_color", Color(0.55, 0.55, 0.62))
-    root.add_child(sub)
+	var sub := Label.new()
+	sub.position = Vector2(40, 88)
+	sub.size = Vector2(660, 24)
+	sub.text = "INTAKE  --  nobody comes back the same shape they went down as"
+	sub.add_theme_font_size_override("font_size", 16)
+	sub.add_theme_color_override("font_color", Color(0.55, 0.55, 0.62))
+	root.add_child(sub)
 
-    _meta = Label.new()
-    _meta.position = Vector2(COL_L + 4, 150)
-    _meta.size = Vector2(1060, 24)
-    _meta.add_theme_font_size_override("font_size", 17)
-    _meta.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
-    root.add_child(_meta)
+	_meta = Label.new()
+	_meta.position = Vector2(40, 114)
+	_meta.size = Vector2(620, 24)
+	_meta.add_theme_font_size_override("font_size", 16)
+	_meta.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
+	root.add_child(_meta)
 
-    _header(root, "RACE", COL_L, "blade")
-    _header(root, "CLASS", COL_R, "diamond")
+	_header(root, "RACE", RACE_X, "blade")
+	_header(root, "TRADE", CLASS_X, "diamond")
 
-    ## cosmetic body axis: G or this button flips male/female; never a stat
-    _form_btn = Button.new()
-    _form_btn.position = Vector2(COL_L + 250, 168)
-    _form_btn.size = Vector2(220, 30)
-    _form_btn.focus_mode = Control.FOCUS_NONE
-    _form_btn.add_theme_font_size_override("font_size", 15)
-    Chrome.btn(_form_btn, Color(0.09, 0.06, 0.08), Color(0.55, 0.3, 0.45))
-    _form_btn.pressed.connect(_cycle_gender)
-    root.add_child(_form_btn)
+	for i in _races.size():
+		_race_tiles.append(_race_tile(root, i))
+	for i in _classes.size():
+		_class_tiles.append(_class_tile(root, i))
 
-    for i in _races.size():
-        _race_btns.append(_row(root, i, COL_L, true, i))
-    for i in _classes.size():
-        _class_btns.append(_row(root, i, COL_R, false, i))
+	_stage = STAGE_SCRIPT.new()
+	_stage.position = Vector2(344, 196)
+	_stage.size = Vector2(396, 300)
+	root.add_child(_stage)
 
-    _info = Label.new()
-    _info.position = Vector2(COL_L, 592)
-    _info.size = Vector2(1060, 62)
-    _info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _info.add_theme_font_size_override("font_size", 17)
-    root.add_child(_info)
+	## cosmetic body axis: G or this button flips male/female; never a stat
+	_form_btn = Button.new()
+	_form_btn.position = Vector2(344, 504)
+	_form_btn.size = Vector2(190, 30)
+	_form_btn.focus_mode = Control.FOCUS_NONE
+	_form_btn.add_theme_font_size_override("font_size", 14)
+	Chrome.btn(_form_btn, Color(0.09, 0.06, 0.08), Color(0.55, 0.3, 0.45))
+	_form_btn.pressed.connect(_cycle_gender)
+	root.add_child(_form_btn)
 
-    _coop_strip(root)
+	## the doll on the stage is wearing your look, so the look sheet is one click away
+	_look_btn = Button.new()
+	_look_btn.position = Vector2(550, 504)
+	_look_btn.size = Vector2(190, 30)
+	_look_btn.text = "LOOK [C]"
+	_look_btn.focus_mode = Control.FOCUS_NONE
+	_look_btn.add_theme_font_size_override("font_size", 14)
+	Chrome.btn(_look_btn, Color(0.06, 0.07, 0.09), Color(0.3, 0.4, 0.45))
+	_look_btn.pressed.connect(_open_look)
+	root.add_child(_look_btn)
 
-    ## one click from the front door to the dungeon: a stranger never has to
-    ## read a single row before something is happening
-    var quick := Button.new()
-    quick.text = "START A RUN"
-    quick.position = Vector2(COL_R + 100, 96)
-    quick.size = Vector2(280, 56)
-    quick.add_theme_font_size_override("font_size", 24)
-    quick.focus_mode = Control.FOCUS_NONE
-    Chrome.btn(quick, Color(0.13, 0.1, 0.04), Color(0.85, 0.68, 0.25))
-    quick.pressed.connect(_quick_start)
-    root.add_child(quick)
+	_name_lbl = Label.new()
+	_name_lbl.position = Vector2(344, 534)
+	_name_lbl.size = Vector2(396, 40)
+	_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_lbl.add_theme_font_size_override("font_size", 28)
+	_name_lbl.add_theme_color_override("font_color", Color(0.95, 0.86, 0.55))
+	root.add_child(_name_lbl)
 
-    var qhint := Label.new()
-    qhint.position = Vector2(COL_R + 104, 156)
-    qhint.size = Vector2(280, 22)
-    qhint.text = "human warden, no reading required"
-    qhint.add_theme_font_size_override("font_size", 14)
-    qhint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
-    root.add_child(qhint)
+	_sub_lbl = Label.new()
+	_sub_lbl.position = Vector2(344, 574)
+	_sub_lbl.size = Vector2(396, 22)
+	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sub_lbl.add_theme_font_size_override("font_size", 16)
+	_sub_lbl.add_theme_color_override("font_color", Color(0.62, 0.72, 0.74))
+	root.add_child(_sub_lbl)
 
-    var go := Button.new()
-    go.text = "GO IN"
-    go.position = Vector2(COL_R + 100, 660)
-    go.size = Vector2(380, 54)
-    go.add_theme_font_size_override("font_size", 22)
-    go.focus_mode = Control.FOCUS_NONE
-    Chrome.btn(go, Color(0.05, 0.1, 0.08), Color(0.35, 0.75, 0.5))
-    go.pressed.connect(_start)
-    root.add_child(go)
+	_blurb_lbl = Label.new()
+	_blurb_lbl.position = Vector2(344, 598)
+	_blurb_lbl.size = Vector2(396, 62)
+	_blurb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_blurb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_blurb_lbl.add_theme_font_size_override("font_size", 13)
+	_blurb_lbl.add_theme_color_override("font_color", Color(0.58, 0.58, 0.66))
+	root.add_child(_blurb_lbl)
 
-    var hint := Label.new()
-    hint.position = Vector2(COL_L, 682)
-    hint.size = Vector2(640, 24)
-    hint.text = "W/S select   A/D column   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look"
-    hint.add_theme_font_size_override("font_size", 14)
-    hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
-    root.add_child(hint)
+	_coop_strip(root)
 
-    _refresh()
+	## one click from the front door to the dungeon: a stranger never has to
+	## read a single card before something is happening
+	var quick := Button.new()
+	quick.text = "START A RUN"
+	quick.position = Vector2(944, 70)
+	quick.size = Vector2(296, 50)
+	quick.add_theme_font_size_override("font_size", 22)
+	quick.focus_mode = Control.FOCUS_NONE
+	Chrome.btn(quick, Color(0.13, 0.1, 0.04), Color(0.85, 0.68, 0.25))
+	quick.pressed.connect(_quick_start)
+	root.add_child(quick)
+
+	var qhint := Label.new()
+	qhint.position = Vector2(946, 124)
+	qhint.size = Vector2(296, 20)
+	qhint.text = "human warden, no reading required"
+	qhint.add_theme_font_size_override("font_size", 13)
+	qhint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
+	root.add_child(qhint)
+
+	var go := Button.new()
+	go.text = "GO IN"
+	go.position = Vector2(756, 550)
+	go.size = Vector2(488, 60)
+	go.add_theme_font_size_override("font_size", 24)
+	go.focus_mode = Control.FOCUS_NONE
+	Chrome.btn(go, Color(0.05, 0.1, 0.08), Color(0.35, 0.75, 0.5))
+	go.pressed.connect(_start)
+	root.add_child(go)
+
+	var hint := Label.new()
+	hint.position = Vector2(756, 624)
+	hint.size = Vector2(488, 46)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.text = "W/S walk   A/D walls   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look"
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
+	root.add_child(hint)
+
+	_refresh()
 
 func _header(root: Control, text: String, x: float, kind: String = "") -> void:
-    var h := Label.new()
-    h.position = Vector2(x + (30.0 if kind != "" else 0.0), 172)
-    h.size = Vector2(COL_W, 28)
-    h.text = text
-    h.add_theme_font_size_override("font_size", 20)
-    h.add_theme_color_override("font_color", Color(0.72, 0.68, 0.55))
-    root.add_child(h)
-    if kind != "":
-        Chrome.glyph(root, kind, Vector2(x + 12, 186), Color(0.72, 0.68, 0.55), 1.0)
-    Chrome.rule(root, Vector2(x, 202), COL_W)
+	var h := Label.new()
+	h.position = Vector2(x + (30.0 if kind != "" else 0.0), 156)
+	h.size = Vector2(488, 28)
+	h.text = text
+	h.add_theme_font_size_override("font_size", 20)
+	h.add_theme_color_override("font_color", Color(0.72, 0.68, 0.55))
+	root.add_child(h)
+	if kind != "":
+		Chrome.glyph(root, kind, Vector2(x + 12, 172), Color(0.72, 0.68, 0.55), 1.0)
+	Chrome.rule(root, Vector2(x, 188), 488.0 if x > 700.0 else 292.0)
 
-func _row(root: Control, i: int, x: float, is_race: bool, idx: int) -> Button:
-    var b := Button.new()
-    b.position = Vector2(x, ROWS_Y + float(i) * (ROW_H + ROW_GAP))
-    b.size = Vector2(COL_W, ROW_H)
-    b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    b.focus_mode = Control.FOCUS_NONE
-    b.add_theme_font_size_override("font_size", 18)
-    b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-    Chrome.btn(b)
-    if is_race:
-        b.pressed.connect(_pick_race.bind(idx))
-        b.mouse_entered.connect(_hover_race.bind(idx))
-    else:
-        b.pressed.connect(_pick_class.bind(idx))
-        b.mouse_entered.connect(_hover_class.bind(idx))
-    root.add_child(b)
-    return b
+func _tile_pos(i: int, x0: float, y0: float, pitch_x: float) -> Vector2:
+	return Vector2(x0 + float(i % COLS) * pitch_x, y0 + float(i / COLS) * RACE_PITCH_Y)
 
-func _pick_race(i: int) -> void:
-    _r = i
-    _col = 0
-    _refresh()
+func _race_tile(root: Control, i: int) -> Node:
+	var t = TILE_SCRIPT.new()
+	t.kind = "race"
+	t.id = String(_races[i])
+	t.size = Vector2(RACE_W, RACE_H)
+	t.position = _tile_pos(i, RACE_X, RACE_Y, RACE_PITCH_X)
+	t.picked.connect(_on_race_picked)
+	t.hovered.connect(_on_race_hovered)
+	root.add_child(t)
+	return t
 
-func _pick_class(i: int) -> void:
-    _c = i
-    _col = 1
-    _refresh()
+func _class_tile(root: Control, i: int) -> Node:
+	var t = TILE_SCRIPT.new()
+	t.kind = "class"
+	t.id = String(_classes[i])
+	t.size = Vector2(CLASS_W, CLASS_H)
+	t.position = _tile_pos(i, CLASS_X, CLASS_Y, CLASS_PITCH_X)
+	t.picked.connect(_on_class_picked)
+	t.hovered.connect(_on_class_hovered)
+	root.add_child(t)
+	return t
 
-func _hover_race(i: int) -> void:
-    _r = i
-    _col = 0
-    _refresh()
+func _on_race_picked(id: String) -> void:
+	var i: int = _races.find(id)
+	if i < 0:
+		return
+	Sfx.play("nav", -10.0)
+	_r = i
+	_col = 0
+	_refresh()
 
-func _hover_class(i: int) -> void:
-    _c = i
-    _col = 1
-    _refresh()
+func _on_class_picked(id: String) -> void:
+	var i: int = _classes.find(id)
+	if i < 0:
+		return
+	Sfx.play("nav", -10.0)
+	_c = i
+	_col = 1
+	_refresh()
+
+func _on_race_hovered(id: String) -> void:
+	var i: int = _races.find(id)
+	if i < 0 or i == _r:
+		return
+	_r = i
+	_col = 0
+	_refresh()
+
+func _on_class_hovered(id: String) -> void:
+	var i: int = _classes.find(id)
+	if i < 0 or i == _c:
+		return
+	_c = i
+	_col = 1
+	_refresh()
 
 func _refresh() -> void:
-    _refresh_meta()
-    for i in _race_btns.size():
-        _style(_race_btns[i], Defs.display_name(_races[i], _gender), String(Defs.race(_races[i])["tag"]), i == _r)
-    for i in _class_btns.size():
-        _style(_class_btns[i], String(Defs.hero_class(_classes[i])["name"]), String(Defs.hero_class(_classes[i])["tag"]), i == _c)
-    var r: Dictionary = Defs.race(_races[_r])
-    var c: Dictionary = Defs.hero_class(_classes[_c])
-    var hp := int(int(r["hp"]) + int(c["hp"]))
-    _info.text = "%s %s   --   %d HP\n%s\n%s" % [Defs.display_name(_races[_r], _gender), c["name"], hp, String(r["blurb"]), String(c["blurb"])]
-    if is_instance_valid(_form_btn):
-        _form_btn.text = "FORM: " + String(_gender).to_upper() + "  [G]"
+	_refresh_meta()
+	var look: Dictionary = GameState.look
+	for i in _race_tiles.size():
+		var t = _race_tiles[i]
+		var rid := String(_races[i])
+		t.title = Defs.display_name(rid, _gender)
+		t.accent = RACE_ACCENT.get(rid, Color(0.95, 0.83, 0.35))
+		t.gender = _gender
+		t.look = look
+		t.sel = i == _r
+		t.queue_redraw()
+	for i in _class_tiles.size():
+		var t = _class_tiles[i]
+		var cid := String(_classes[i])
+		var icon: Array = CLASS_ICON.get(cid, ["blade", Color(0.66, 0.68, 0.72)])
+		t.title = String(Defs.hero_class(cid)["name"])
+		t.tag = String(Defs.hero_class(cid)["tag"])
+		t.glyph_kind = String(icon[0])
+		t.accent = icon[1]
+		t.sel = i == _c
+		t.queue_redraw()
+
+	var rid := String(_races[_r])
+	var cid := String(_classes[_c])
+	var r: Dictionary = Defs.race(rid)
+	var c: Dictionary = Defs.hero_class(cid)
+	var hp: int = int(int(r["hp"]) + int(c["hp"]))
+	if is_instance_valid(_stage):
+		_stage.race = rid
+		_stage.gender = _gender
+		_stage.look = look
+		_stage.accent = RACE_ACCENT.get(rid, Color(0.95, 0.83, 0.35))
+	if is_instance_valid(_name_lbl):
+		_name_lbl.text = "%s %s" % [Defs.display_name(rid, _gender), String(c["name"])]
+	if is_instance_valid(_sub_lbl):
+		_sub_lbl.text = "%d HP   SPD %d%%   %s" % [
+			hp, roundi(float(r["speed"]) * float(c["speed"]) * 100.0),
+			String(c["weapon"]).to_upper()]
+	if is_instance_valid(_blurb_lbl):
+		_blurb_lbl.text = "%s\n%s" % [String(r["blurb"]), String(c["blurb"])]
+	if is_instance_valid(_form_btn):
+		_form_btn.text = "FORM: " + String(_gender).to_upper() + "  [G]"
 
 func _cycle_gender() -> void:
-    Sfx.play("nav", -8.0)
-    var i: int = Defs.GENDERS.find(_gender)
-    _gender = String(Defs.GENDERS[(i + 1) % Defs.GENDERS.size()])
-    _refresh()
+	Sfx.play("nav", -8.0)
+	var i: int = Defs.GENDERS.find(_gender)
+	_gender = String(Defs.GENDERS[(i + 1) % Defs.GENDERS.size()])
+	_refresh()
 
 func _refresh_meta() -> void:
-    if not is_instance_valid(_meta):
-        return
-    var vranks := 0
-    for e in VaultData.LIST:
-        vranks += GameState.vault_rank(String(e["id"]))
-    _meta.text = "LEVEL %d   %d/%d xp   %d contracts   %d/%d pocket   %dg banked   vault %d/%d" % [
-        GameState.level(), GameState.xp_into_level(), GameState.XP_PER_LEVEL,
-        GameState.bounties_done, GameState.bounties.size(), GameState.MAX_BOUNTIES,
-        GameState.credits, vranks, _vault_rank_total()]
+	if not is_instance_valid(_meta):
+		return
+	var vranks := 0
+	for e in VaultData.LIST:
+		vranks += GameState.vault_rank(String(e["id"]))
+	_meta.text = "LEVEL %d   %d/%d xp   %d contracts   %d/%d pocket   %dg banked   vault %d/%d" % [
+		GameState.level(), GameState.xp_into_level(), GameState.XP_PER_LEVEL,
+		GameState.bounties_done, GameState.bounties.size(), GameState.MAX_BOUNTIES,
+		GameState.credits, vranks, _vault_rank_total()]
 
 func _vault_rank_total() -> int:
-    var n := 0
-    for e in VaultData.LIST:
-        n += int(e["max"])
-    return n
-
-func _style(b: Button, name: String, tag: String, sel: bool) -> void:
-    b.text = ("\u25B6 " if sel else "   ") + name + "   [" + tag + "]"
-    b.add_theme_stylebox_override("normal", Chrome.panel(
-        Color(0.11, 0.095, 0.05) if sel else Color(0.07, 0.075, 0.09),
-        Color(0.85, 0.68, 0.25) if sel else Color(0.17, 0.2, 0.23)))
-    b.add_theme_stylebox_override("hover", Chrome.panel(
-        Color(0.12, 0.1, 0.05) if sel else Color(0.09, 0.1, 0.12),
-        Color(0.95, 0.78, 0.35) if sel else Color(0.3, 0.35, 0.38)))
-    if sel:
-        b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.4))
-        b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.55))
-    else:
-        b.add_theme_color_override("font_color", Color(0.6, 0.6, 0.67))
-        b.add_theme_color_override("font_hover_color", Color(0.82, 0.82, 0.88))
+	var n := 0
+	for e in VaultData.LIST:
+		n += int(e["max"])
+	return n
 
 func _unhandled_input(event: InputEvent) -> void:
-    var k := Pad.k_of(event)
-    if k == 0:
-        return
-    if is_instance_valid(_bounty) or is_instance_valid(_vault):
-        return
-    if k == KEY_W or k == KEY_UP:
-        if _col == 0:
-            _r = (_r - 1 + _races.size()) % _races.size()
-        else:
-            _c = (_c - 1 + _classes.size()) % _classes.size()
-        _refresh()
-    elif k == KEY_S or k == KEY_DOWN:
-        if _col == 0:
-            _r = (_r + 1) % _races.size()
-        else:
-            _c = (_c + 1) % _classes.size()
-        _refresh()
-    elif k == KEY_A or k == KEY_LEFT:
-        _col = 0
-        _refresh()
-    elif k == KEY_D or k == KEY_RIGHT:
-        _col = 1
-        _refresh()
-    elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
-        _start()
-    elif k == KEY_B:
-        _open_shop()
-    elif k == KEY_Q:
-        _open_bounties()
-    elif k == KEY_V:
-        _open_vault()
-    elif k == KEY_C:
-        _open_look()
-    elif k == KEY_G:
-        _cycle_gender()
-    elif k == KEY_H:
-        _toggle_host()
-    else:
-        return
-    get_viewport().set_input_as_handled()
+	var k := Pad.k_of(event)
+	if k == 0:
+		return
+	if is_instance_valid(_bounty) or is_instance_valid(_vault):
+		return
+	if k == KEY_W or k == KEY_UP:
+		if _col == 0:
+			_r = (_r - 1 + _races.size()) % _races.size()
+		else:
+			_c = (_c - 1 + _classes.size()) % _classes.size()
+		Sfx.play("nav", -12.0)
+		_refresh()
+	elif k == KEY_S or k == KEY_DOWN:
+		if _col == 0:
+			_r = (_r + 1) % _races.size()
+		else:
+			_c = (_c + 1) % _classes.size()
+		Sfx.play("nav", -12.0)
+		_refresh()
+	elif k == KEY_A or k == KEY_LEFT:
+		_col = 0
+		_refresh()
+	elif k == KEY_D or k == KEY_RIGHT:
+		_col = 1
+		_refresh()
+	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
+		_start()
+	elif k == KEY_B:
+		_open_shop()
+	elif k == KEY_Q:
+		_open_bounties()
+	elif k == KEY_V:
+		_open_vault()
+	elif k == KEY_C:
+		_open_look()
+	elif k == KEY_G:
+		_cycle_gender()
+	elif k == KEY_H:
+		_toggle_host()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 ## Lobby vendor: spends banked credits, so extraction pays for permanent kit.
 func _open_shop() -> void:
-    if is_instance_valid(_shop):
-        return
-    _shop = SHOP_SCRIPT.new()
-    _shop.name = "LobbyShop"
-    _shop.floor_no = maxi(1, GameState.best_floor)
-    _shop.mode = "lobby"
-    _shop.purse = GameState.credits
-    _shop.owned = GameState.owned.duplicate()
-    _shop.scope = GameState.equipped.duplicate()
-    add_child(_shop)
-    _shop.bought.connect(func(id: String, _cost: int) -> void:
-        GameState.grant_and_equip(id)            # permanent: this is banked gear
-        GameState.credits = _shop.purse
-        GameState.save_game()
-        _shop.sync(GameState.owned, GameState.equipped)
-        _refresh())
-    _shop.closed.connect(func() -> void:
-        GameState.credits = _shop.purse
-        GameState.save_game()
-        _shop = null
-        _refresh())
+	if is_instance_valid(_shop):
+		return
+	_shop = SHOP_SCRIPT.new()
+	_shop.name = "LobbyShop"
+	_shop.floor_no = maxi(1, GameState.best_floor)
+	_shop.mode = "lobby"
+	_shop.purse = GameState.credits
+	_shop.owned = GameState.owned.duplicate()
+	_shop.scope = GameState.equipped.duplicate()
+	add_child(_shop)
+	_shop.bought.connect(func(id: String, _cost: int) -> void:
+		GameState.grant_and_equip(id)            # permanent: this is banked gear
+		GameState.credits = _shop.purse
+		GameState.save_game()
+		_shop.sync(GameState.owned, GameState.equipped)
+		_refresh())
+	_shop.closed.connect(func() -> void:
+		GameState.credits = _shop.purse
+		GameState.save_game()
+		_shop = null
+		_refresh())
 
 ## The Vault: banked credits turn into permanent stats that follow you down.
 func _open_vault() -> void:
-    if is_instance_valid(_vault):
-        return
-    _vault = VAULT_SCRIPT.new()
-    _vault.name = "VaultScreen"
-    add_child(_vault)
-    _vault.closed.connect(func() -> void:
-        _vault = null
-        _refresh())
+	if is_instance_valid(_vault):
+		return
+	_vault = VAULT_SCRIPT.new()
+	_vault.name = "VaultScreen"
+	add_child(_vault)
+	_vault.closed.connect(func() -> void:
+		_vault = null
+		_refresh())
 
 ## Cosmetic sheet: body, cloak, accent, blade glow. Always free.
 func _open_look() -> void:
-    if is_instance_valid(_look_scr):
-        return
-    _look_scr = LOOK_SCRIPT.new()
-    _look_scr.name = "LookScreen"
-    add_child(_look_scr)
-    _look_scr.closed.connect(func() -> void:
-        _look_scr = null
-        _refresh())
+	if is_instance_valid(_look_scr):
+		return
+	_look_scr = LOOK_SCRIPT.new()
+	_look_scr.name = "LookScreen"
+	add_child(_look_scr)
+	_look_scr.closed.connect(func() -> void:
+		_look_scr = null
+		_refresh())
 
 ## Bounty board: repeatable contracts, paid into the persistent XP track.
 func _open_bounties() -> void:
-    if is_instance_valid(_bounty):
-        return
-    _bounty = BOUNTY_SCRIPT.new()
-    _bounty.name = "BountyBoard"
-    _bounty.depth = maxi(1, GameState.best_floor)
-    add_child(_bounty)
-    _bounty.closed.connect(func() -> void:
-        _bounty = null
-        _refresh())
+	if is_instance_valid(_bounty):
+		return
+	_bounty = BOUNTY_SCRIPT.new()
+	_bounty.name = "BountyBoard"
+	_bounty.depth = maxi(1, GameState.best_floor)
+	add_child(_bounty)
+	_bounty.closed.connect(func() -> void:
+		_bounty = null
+		_refresh())
 
 ## Co-op at the door: host or join without ever touching a command line.
 func _coop_strip(root: Control) -> void:
-    var g = get_parent()
-    _host_btn = Button.new()
-    _host_btn.position = Vector2(700, 58)
-    _host_btn.size = Vector2(170, 32)
-    _host_btn.text = "HOST A PARTY"
-    _host_btn.focus_mode = Control.FOCUS_NONE
-    Chrome.btn(_host_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
-    _host_btn.add_theme_font_size_override("font_size", 16)
-    _host_btn.pressed.connect(_toggle_host)
-    root.add_child(_host_btn)
+	_host_btn = Button.new()
+	_host_btn.position = Vector2(700, 30)
+	_host_btn.size = Vector2(160, 30)
+	_host_btn.text = "HOST A PARTY"
+	_host_btn.focus_mode = Control.FOCUS_NONE
+	Chrome.btn(_host_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
+	_host_btn.add_theme_font_size_override("font_size", 15)
+	_host_btn.pressed.connect(_toggle_host)
+	root.add_child(_host_btn)
 
-    _ip_edit = LineEdit.new()
-    _ip_edit.position = Vector2(882, 58)
-    _ip_edit.size = Vector2(180, 32)
-    _ip_edit.placeholder_text = "host ip"
-    _ip_edit.add_theme_font_size_override("font_size", 16)
-    Chrome.line(_ip_edit)
-    root.add_child(_ip_edit)
+	_ip_edit = LineEdit.new()
+	_ip_edit.position = Vector2(866, 30)
+	_ip_edit.size = Vector2(176, 30)
+	_ip_edit.placeholder_text = "host ip"
+	_ip_edit.add_theme_font_size_override("font_size", 15)
+	Chrome.line(_ip_edit)
+	root.add_child(_ip_edit)
 
-    _join_btn = Button.new()
-    _join_btn.position = Vector2(1066, 58)
-    _join_btn.size = Vector2(100, 32)
-    _join_btn.text = "JOIN"
-    _join_btn.focus_mode = Control.FOCUS_NONE
-    Chrome.btn(_join_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
-    _join_btn.add_theme_font_size_override("font_size", 16)
-    _join_btn.pressed.connect(_toggle_join)
-    root.add_child(_join_btn)
+	_join_btn = Button.new()
+	_join_btn.position = Vector2(1048, 30)
+	_join_btn.size = Vector2(88, 30)
+	_join_btn.text = "JOIN"
+	_join_btn.focus_mode = Control.FOCUS_NONE
+	Chrome.btn(_join_btn, Color(0.05, 0.09, 0.1), Color(0.3, 0.55, 0.58))
+	_join_btn.add_theme_font_size_override("font_size", 15)
+	_join_btn.pressed.connect(_toggle_join)
+	root.add_child(_join_btn)
 
-    _drop_btn = Button.new()
-    _drop_btn.position = Vector2(COL_R + 100, 540)
-    _drop_btn.size = Vector2(380, 40)
-    _drop_btn.focus_mode = Control.FOCUS_NONE
-    _drop_btn.add_theme_font_size_override("font_size", 17)
-    Chrome.btn(_drop_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
-    _drop_btn.pressed.connect(_cycle_drop)
-    root.add_child(_drop_btn)
+	_drop_btn = Button.new()
+	_drop_btn.position = Vector2(756, 504)
+	_drop_btn.size = Vector2(488, 38)
+	_drop_btn.focus_mode = Control.FOCUS_NONE
+	_drop_btn.add_theme_font_size_override("font_size", 16)
+	Chrome.btn(_drop_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
+	_drop_btn.pressed.connect(_cycle_drop)
+	root.add_child(_drop_btn)
 
-    _coop = Label.new()
-    _coop.position = Vector2(110, 645)
-    _coop.size = Vector2(668, 40)
-    _coop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _coop.add_theme_font_size_override("font_size", 12)
-    _coop.add_theme_color_override("font_color", Color(0.5, 0.62, 0.6))
-    root.add_child(_coop)
-    _refresh_coop()
+	_coop = Label.new()
+	_coop.position = Vector2(36, 502)
+	_coop.size = Vector2(292, 92)
+	_coop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coop.add_theme_font_size_override("font_size", 11)
+	_coop.add_theme_color_override("font_color", Color(0.5, 0.62, 0.6))
+	root.add_child(_coop)
+	_refresh_coop()
 
 ## The host picks how a full floor is seated: squads of four, everybody solo, or the
 ## mixed drop (friends keep their squad, strangers land alone). Clients get whatever
 ## the host set, so the button only ever shows the local intent.
 func _cycle_drop() -> void:
-    Sfx.play("nav", -8.0)
-    var i := Net.DROP_MODES.find(Net.drop_mode)
-    Net.drop_mode = String(Net.DROP_MODES[(i + 1) % Net.DROP_MODES.size()])
-    if Net.mode == "host":
-        Net.push_teams()
-    _refresh_coop()
+	Sfx.play("nav", -8.0)
+	var i := Net.DROP_MODES.find(Net.drop_mode)
+	Net.drop_mode = String(Net.DROP_MODES[(i + 1) % Net.DROP_MODES.size()])
+	if Net.mode == "host":
+		Net.push_teams()
+	_refresh_coop()
 
 func _toggle_host() -> void:
-    var g = get_parent()
-    if bool(g._net_host):
-        g._net_host = false
-        g._net_join = ""
-    else:
-        g._net_host = true
-        g._net_join = ""
-    _refresh_coop()
+	var g = get_parent()
+	if bool(g._net_host):
+		g._net_host = false
+		g._net_join = ""
+	else:
+		g._net_host = true
+		g._net_join = ""
+	_refresh_coop()
 
 func _toggle_join() -> void:
-    var g = get_parent()
-    var ip := _ip_edit.text.strip_edges()
-    if ip == "":
-        _coop.text = "type the host's ip first - the host sees it on their party sheet [P]"
-        return
-    g._net_join = ip
-    g._net_host = false
-    _refresh_coop()
+	var g = get_parent()
+	var ip := _ip_edit.text.strip_edges()
+	if ip == "":
+		_coop.text = "type the host's ip first - the host sees it on their party sheet [P]"
+		return
+	g._net_join = ip
+	g._net_host = false
+	_refresh_coop()
 
 func _refresh_coop() -> void:
-    var g = get_parent()
-    if not is_instance_valid(_coop):
-        return
-    if is_instance_valid(_drop_btn):
-        _drop_btn.text = "DROP:  " + String(Net.drop_mode).to_upper()
-    var btn_col := Color(1.0, 0.86, 0.4)
-    _host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
-    if bool(g._net_host):
-        var ip: String = Net.local_ip()
-        _coop.text = "HOSTING on port %d - friends type %s above and press JOIN\n%s (%d seats); you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip", Net.drop_label(), Net.seat_cap()]
-    elif String(g._net_join) != "":
-        _coop.text = "JOINING %s:%d on lootfall" % [String(g._net_join), Net.PORT]
-    else:
-        _coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.seat_cap()
+	var g = get_parent()
+	if not is_instance_valid(_coop):
+		return
+	if is_instance_valid(_drop_btn):
+		_drop_btn.text = "DROP:  " + String(Net.drop_mode).to_upper()
+	var btn_col := Color(1.0, 0.86, 0.4)
+	_host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
+	if bool(g._net_host):
+		var ip: String = Net.local_ip()
+		_coop.text = "HOSTING on port %d - friends type %s above and press JOIN\n%s (%d seats); you own the floor's monsters" % [Net.PORT, ip if ip != "" else "your ip", Net.drop_label(), Net.seat_cap()]
+	elif String(g._net_join) != "":
+		_coop.text = "JOINING %s:%d on lootfall" % [String(g._net_join), Net.PORT]
+	else:
+		_coop.text = "solo run. press HOST to open a crawl for up to %d crawlers" % Net.seat_cap()
 
 func _start() -> void:
-    Sfx.play("descend", -3.0)
-    started.emit(_races[_r], _classes[_c], _gender)
-    queue_free()
+	Sfx.play("descend", -3.0)
+	started.emit(_races[_r], _classes[_c], _gender)
+	queue_free()
 
 ## Default body: human warden. Skips the whole menu for a first-time player.
 func _quick_start() -> void:
-    var ri: int = _races.find("human")
-    var ci: int = _classes.find("warden")
-    if ri >= 0:
-        _r = ri
-    if ci >= 0:
-        _c = ci
-    _start()
+	var ri: int = _races.find("human")
+	var ci: int = _classes.find("warden")
+	if ri >= 0:
+		_r = ri
+	if ci >= 0:
+		_c = ci
+	_start()
 
 ## --- the lobby queue: the crawl drops on a clock, not on a button ---------------
 ## Everyone waiting in the lobby is sent to the races at the same moment: the queue
@@ -473,33 +592,34 @@ var crawl_running := false
 var _queue_lbl: Label
 
 func _queue_setup() -> void:
-    crawl_left = CRAWL_WAIT
-    crawl_running = true
-    _queue_lbl = Label.new()
-    _queue_lbl.add_theme_font_size_override("font_size", 15)
-    _queue_lbl.add_theme_color_override("font_color", Color(0.62, 0.95, 0.9))
-    # bottom-left lane, clear of the class rows and the GO IN button
-    _queue_lbl.position = Vector2(110, 662)
-    _queue_lbl.size = Vector2(620, 22)
-    add_child(_queue_lbl)
-    _queue_tick(0.0)
+	crawl_left = CRAWL_WAIT
+	crawl_running = true
+	_queue_lbl = Label.new()
+	_queue_lbl.add_theme_font_size_override("font_size", 14)
+	_queue_lbl.add_theme_color_override("font_color", Color(0.62, 0.95, 0.9))
+	_queue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# under the race wall, clear of the stage copy and the GO IN button
+	_queue_lbl.position = Vector2(36, 600)
+	_queue_lbl.size = Vector2(292, 60)
+	add_child(_queue_lbl)
+	_queue_tick(0.0)
 
 func _process(delta: float) -> void:
-    if not crawl_running:
-        return
-    if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):
-        return                       # a sheet is up: the lobby clock waits for you
-    crawl_left = maxf(0.0, crawl_left - delta)
-    _queue_tick(delta)
-    if crawl_left <= 0.0:
-        crawl_running = false
-        _start()
+	if not crawl_running:
+		return
+	if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):
+		return                       # a sheet is up: the lobby clock waits for you
+	crawl_left = maxf(0.0, crawl_left - delta)
+	_queue_tick(delta)
+	if crawl_left <= 0.0:
+		crawl_running = false
+		_start()
 
 func _queue_tick(_delta: float) -> void:
-    if not is_instance_valid(_queue_lbl):
-        return
-    var t: int = int(ceil(crawl_left))
-    var who := "1 crawler waiting"
-    if Net.is_online():
-        who = "%d crawlers in the lobby" % maxi(1, int(Net.peer_count()))
-    _queue_lbl.text = "CRAWL DROPS IN %d:%02d  -  %s  -  ENTER drops now" % [t / 60, t % 60, who]
+	if not is_instance_valid(_queue_lbl):
+		return
+	var t: int = int(ceil(crawl_left))
+	var who := "1 crawler waiting"
+	if Net.is_online():
+		who = "%d crawlers in the lobby" % maxi(1, int(Net.peer_count()))
+	_queue_lbl.text = "CRAWL DROPS IN %d:%02d\n%s  -  ENTER drops now" % [t / 60, t % 60, who]

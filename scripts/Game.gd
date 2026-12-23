@@ -60,6 +60,7 @@ var _shot_path := ""
 var _shot_shop := false
 var _shot_title := false
 var _pick := ""
+var _menu_pick := ""
 var _intake
 var _title
 var _shop
@@ -172,6 +173,9 @@ func _ready() -> void:
             _autopsy_death = true
         elif s.begins_with("--pick="):
             _pick = s.substr(7)
+        elif s.begins_with("--menu="):
+            # QA: open the intake board with a pick already standing on the stage
+            _menu_pick = s.substr(7)
         elif s.begins_with("--gold="):
             _dev_gold = int(s.substr(7))
         elif s.begins_with("--wear="):
@@ -578,6 +582,19 @@ func _show_intake() -> void:
     _intake.name = "Intake"
     add_child(_intake)
     _intake.started.connect(_on_intake_started)
+    if _menu_pick != "":
+        var mp := _menu_pick.split(",")
+        if mp.size() > 0:
+            var ri: int = _intake._races.find(mp[0])
+            if ri >= 0:
+                _intake._r = ri
+        if mp.size() > 1:
+            var ci: int = _intake._classes.find(mp[1])
+            if ci >= 0:
+                _intake._c = ci
+        if mp.size() > 2 and Defs.GENDERS.has(mp[2]):
+            _intake._gender = String(mp[2])
+        _intake._refresh()
     if _shot_shop:
         _intake._open_shop()
     if _shot_bounties:

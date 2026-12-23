@@ -126,17 +126,17 @@ static func resolve(look: Dictionary) -> Dictionary:
 
 ## Paint a hero at `at`, scaled by `s`. Both the live player and the preview
 ## sheet call this, so the sheet can never lie about what you get.
-static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male") -> void:
+static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male", decor := true) -> void:
 	var c: Dictionary = resolve(look)
 	# real art wins over the vector doll: layered greyscale masks tinted per slot
 	if race != "":
 		var layers: Dictionary = SpriteSheets.hero_layers(race, gender)
 		if not layers.is_empty():
-			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase)
+			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor)
 			return
 	var side: Vector2 = facing.orthogonal()
 	# ground cue: a soft shadow plus a thin footing ring so the hero never gets lost
-	if s >= 0.9:
+	if decor and s >= 0.9:
 		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
 		ci.draw_circle(Vector2.ZERO, 12.4 * s, Color(0.0, 0.0, 0.0, 0.34))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -157,7 +157,8 @@ static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, f
 	var fwd: Vector2 = at + facing * 6.6 * s
 	ci.draw_circle(fwd + side * 2.2 * s, 1.35 * s, c.accent)
 	ci.draw_circle(fwd - side * 2.2 * s, 1.35 * s, c.accent)
-	# blade and its glow
-	var tip: Vector2 = at + facing * 21.0 * s
-	ci.draw_line(at + facing * 7.0 * s, tip, c.glow, maxf(1.0, 2.4 * s))
-	ci.draw_circle(tip, 2.2 * s, c.glow.lerp(Color.WHITE, 0.45))
+	# blade and its glow: in-world only, so a menu portrait is a body not a stub
+	if decor:
+		var tip: Vector2 = at + facing * 21.0 * s
+		ci.draw_line(at + facing * 7.0 * s, tip, c.glow, maxf(1.0, 2.4 * s))
+		ci.draw_circle(tip, 2.2 * s, c.glow.lerp(Color.WHITE, 0.45))
