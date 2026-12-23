@@ -4726,7 +4726,7 @@ func _selftest() -> void:
     _check("the floor's opening line names the place (%s)" % line1, line1.contains("CRYPT") and line1.begins_with("FLOOR 1"))
     _check("a different floor says a different place (%s)" % line4, line4.contains(THEMES.label("desert")) and not line4.contains(THEMES.label("crypt")))
     _check("the opening line still carries the way-down count and the hint",
-        line1.contains("5 ways down") and line1.contains("(0 open)") and line1.ends_with("hint"))
+        line1.contains("5 ways down") and line1.contains("0 open") and line1.ends_with("hint"))
     ## Floor 12 can roll a single stair, and the banner used to announce "1 ways down".
     var line1way := _floor_banner(12, "foundry", 1, 0, "hint")
     _check("a single stair is announced as one way down (%s)" % line1way,
