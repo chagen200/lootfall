@@ -91,6 +91,7 @@ var _start_floor := 1            # QA: --floor=7 drops straight in
 var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
+var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
@@ -148,6 +149,10 @@ func _ready() -> void:
                 _pick = "human,wretch"
         elif s == "--houseplay":
             _want_houseplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s == "--shopgate":
+            _want_shopgate = true
             if _pick == "":
                 _pick = "human,wretch"
         elif s == "--pactplay":
@@ -707,6 +712,8 @@ func _build_scene() -> void:
         _partyplay.call_deferred()
     if _want_houseplay:
         _houseplay.call_deferred()
+    if _want_shopgate:
+        _shopgate.call_deferred()
     if _want_pactplay:
         _pactplay.call_deferred()
     if _start_floor > 1:
@@ -1021,6 +1028,69 @@ func _partyplay() -> void:
     else:
         print("PARTYPLAY %d FAILED" % tally[1])
         _quit_soon(1)
+
+## QA: the stall's draught shelf. Opens the real shop, presses TAB for real, and
+## reads the rows it actually renders - a shelf that only exists in code is no shelf.
+func _shopgate() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    for i in 3:
+        await get_tree().process_frame
+    carried = 500
+    _open_shop()
+    var s = _shop
+    say.call("the stall opens on the wares page", is_instance_valid(s) and s.page == 0)
+    if is_instance_valid(s):
+        say.call("gear is offered first (%d wares, %d draughts)" % [s._offers.size(), s.shelf.size()],
+            s._offers.size() > 0 and s.shelf.size() >= 4)
+        say.call("a ware row reads as gear", String(s._line(0)).contains("T") and not String(s._line(0)).contains("DRAUGHT"))
+        s._unhandled_input(_gate_key(KEY_TAB))
+        say.call("TAB turns to the draught shelf", s.page == 1)
+        say.call("a draught row names itself and its price",
+            String(s._line(0)).contains("DRAUGHT") and String(s._line(0)).contains("g"))
+        say.call("the purse line shows the page", String(s._purse_lbl.text).contains("DRAUGHTS"))
+        var before := carried
+        s._sel = 0
+        s._buy(0)
+        say.call("a draught is sold into the pack (%d in pack, %dg carried)" % [_pack_count(), carried],
+            _pack_count() == 1 and carried < before)
+        say.call("the price comes off the purse exactly once (%dg spent)" % (before - carried),
+            before - carried == int(Items.consumable_price(String(s.shelf[0]))))
+        var was := carried
+        s.purse = 0
+        s._buy(0)
+        say.call("an empty purse buys nothing", carried == was and _pack_count() == 1)
+        s._unhandled_input(_gate_key(KEY_TAB))
+        say.call("TAB turns back to the wares", s.page == 0 and s._sel == 0)
+        s.closed.emit()
+        await get_tree().process_frame
+        say.call("closing the stall drops it and unpauses the floor",
+            not is_instance_valid(_shop) and not get_tree().paused)
+    get_tree().paused = false
+    carried = 0
+    run_pack = {}
+    _sync_pack()
+    print("SHOPGATE ALL CHECKS PASSED (%d)" % tally[0] if tally[1] == 0 else "SHOPGATE FAILED (%d)" % tally[1])
+    get_tree().quit(0 if tally[1] == 0 else 1)
+
+func _pack_count() -> int:
+    var n := 0
+    for k in run_pack:
+        n += int(run_pack[k])
+    return n
+
+func _gate_key(code: int) -> InputEventKey:
+    var e := InputEventKey.new()
+    e.keycode = code
+    e.pressed = true
+    return e
 
 func _houseplay() -> void:
     var tally := [0, 0]
@@ -2034,6 +2104,7 @@ func _open_shop() -> void:
     add_child(_shop)
     Achievements.note("shops")
     _shop.bought.connect(_on_shop_bought)
+    _shop.bought_consumable.connect(_on_shop_draught)
     _shop.closed.connect(_on_shop_closed)
     get_tree().paused = true
 
@@ -2064,6 +2135,19 @@ func _on_shop_bought(item_id: String, cost: int) -> void:
             hud.show_message("EQUIPPED  %s" % String(bought.get("name", item_id)), 2.0)
         else:
             hud.show_message("STOWED  %s - gear fits in your safehouse, not mid-fight" % String(bought.get("name", item_id)), 3.0)
+
+## A draught is bought into the PACK, not the bank: it dies with the crawler, which
+## is the whole point of the price. Nothing here touches run_owned.
+func _on_shop_draught(id: String, cost: int) -> void:
+    _purse_take(cost)
+    Achievements.note("credits_spent", cost)
+    run_pack[id] = int(run_pack.get(id, 0)) + 1
+    _sync_pack()
+    if is_instance_valid(_shop):
+        _shop.set_purse(carried)
+    if is_instance_valid(hud):
+        hud.carried = carried
+        hud.show_message("BOUGHT  %s (pack)" % Items.consumable_name(id), 2.0)
 
 func _on_shop_closed() -> void:
     get_tree().paused = false
@@ -4661,6 +4745,10 @@ func _pack_test() -> void:
         hud_src.append(String(hp.get("name", "")))
     hprobe.free()
     _check("the HUD carries the pack line", hud_src.has("pack") and hud_src.has("boxes"))
+    var stall = SHOP_SCRIPT.new()        # never added to the tree: _ready never builds UI
+    var sells := stall.has_signal("bought_consumable") and stall.has_method("_ids")
+    stall.free()
+    _check("the stall can sell a draught off the shelf", sells)
 
 func _check(label: String, cond: bool) -> void:
     if cond:

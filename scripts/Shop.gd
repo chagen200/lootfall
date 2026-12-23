@@ -10,6 +10,7 @@ const Chrome := preload("res://scripts/Chrome.gd")
 const ICON_DIR := "res://assets/art/icons/"
 
 signal bought(item_id: String, cost: int)
+signal bought_consumable(id: String, cost: int)
 signal closed
 
 var floor_no := 1
@@ -18,6 +19,8 @@ var mode := "run"               # "run" | "lobby"
 var scope: Dictionary = {}      # slot -> item id, as equipped RIGHT NOW
 var owned: Array = []           # item ids owned RIGHT NOW
 var _offers: Array[String] = []
+var shelf: Array[String] = []   # the draught shelf: consumables, second page
+var page := 0                   # 0 = wares (gear), 1 = draughts
 var _sel := 0
 var _msg := ""
 var _msg_t := 0.0
@@ -36,6 +39,10 @@ func _ready() -> void:
 	add_to_group("menu_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_offers = Items.offers(floor_no, 6)
+	if mode == "run":
+		shelf.clear()
+		for cid in Items.consumable_ids():
+			shelf.append(String(cid))
 	_build()
 	_refresh()
 
@@ -101,7 +108,7 @@ func _build() -> void:
 
 	_detail = _mk(Vector2(26, 512), Vector2(1060, 52), 18, Color(0.72, 0.72, 0.8))
 	_hint = _mk(Vector2(26, 588), Vector2(1060, 30), 16, Color(0.5, 0.5, 0.58))
-	_hint.text = "W/S select   ENTER buy/equip   B or ESC close"
+	_hint.text = "W/S select   ENTER buy/equip   %sB or ESC close" % ("TAB wares/draughts   " if shelf.size() > 0 else "")
 	panel.add_child(_detail)
 	panel.add_child(_hint)
 
@@ -142,6 +149,14 @@ func _owns(id: String) -> bool:
 func _equipped(id: String, slot: String) -> bool:
 	return String(scope.get(slot, "")) == id
 
+## One row space, two pages: gear on the first, draughts on the second. TAB swaps
+## and the selection resets, so a crawler never buys the wrong thing mid-fight.
+func _ids() -> Array:
+	return shelf if page == 1 else _offers
+
+func _total() -> int:
+	return _ids().size()
+
 func _cost(id: String) -> int:
 	return 0 if _owns(id) else Items.price_at(id, floor_no)
 
@@ -149,13 +164,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	var k := Pad.k_of(event)
 	if k != 0:
 		match k:
+			KEY_TAB:
+				if shelf.size() > 0:
+					page = 1 - page
+					_sel = 0
+					_refresh()
 			KEY_W, KEY_UP:
-				if _offers.size() > 0:
-					_sel = wrapi(_sel - 1, 0, _offers.size())
+				if _total() > 0:
+					_sel = wrapi(_sel - 1, 0, _total())
 					_refresh()
 			KEY_S, KEY_DOWN:
-				if _offers.size() > 0:
-					_sel = wrapi(_sel + 1, 0, _offers.size())
+				if _total() > 0:
+					_sel = wrapi(_sel + 1, 0, _total())
 					_refresh()
 			KEY_ENTER, KEY_KP_ENTER: _buy(_sel)
 			KEY_B, KEY_ESCAPE:
@@ -170,49 +190,62 @@ func _process(delta: float) -> void:
 			_refresh()
 
 func _line(i: int) -> String:
-	var id: String = _offers[i]
+	var id: String = _ids()[i]
+	var mark := ">" if i == _sel else " "
+	if page == 1:
+		var c := Items.consumable(id)
+		return "%s %s %s %s %s" % [
+			mark, _pad(String(c.get("name", id)), 17), "DRAUGHT",
+			_pad("%dg" % Items.consumable_price(id), 9), String(c.get("blurb", ""))]
 	var it := Items.get_item(id)
 	var slot := String(it["slot"])
 	var tag := "EQUIPPED" if _equipped(id, slot) else ("OWNED" if _owns(id) else "%dg" % _cost(id))
-	var mark := ">" if i == _sel else " "
 	return "%s %s %s T%d   %s  %s" % [
 		mark, _pad(String(it["name"]), 17), _pad(slot, 8), int(it["tier"]), _pad(tag, 9), String(it["blurb"])]
 
 func _refresh() -> void:
 	if not is_instance_valid(_purse_lbl):
 		return
-	_purse_lbl.text = "%s: %dg" % ["CARRIED" if mode == "run" else "BANKED", purse]
+	_purse_lbl.text = "%s: %dg   [%s]" % ["CARRIED" if mode == "run" else "BANKED", purse,
+		"WARES" if page == 0 else "DRAUGHTS"]
 	for i in _rows.size():
 		var l := _rows[i]
 		if i < _rowbgs.size():
 			var rb: ColorRect = _rowbgs[i]
-			if i >= _offers.size():
+			if i >= _total():
 				rb.color = Color(0, 0, 0, 0)
 			elif i == _sel:
 				rb.color = Color(0.14, 0.115, 0.05, 1.0)
 			else:
 				rb.color = Color(0.075, 0.075, 0.095, 1.0)
-		if i >= _offers.size():
+		if i >= _total():
 			l.text = ""
 			if i < _icons.size():
 				_icons[i].texture = null
 			continue
 		l.text = _line(i)
-		var id: String = _offers[i]
+		var id: String = _ids()[i]
 		if i < _icons.size():
 			_icons[i].texture = _icon(id)
 			_icons[i].modulate = Color(1, 1, 1, 1) if (i == _sel or _owns(id)) else Color(0.82, 0.82, 0.88, 1)
 		var col := Color(0.88, 0.88, 0.92)
 		if i == _sel:
 			col = Color(1.0, 0.92, 0.55)
-		elif not _owns(id) and _cost(id) > purse:
+		elif page == 1 and Items.consumable_price(id) > purse:
+			col = Color(0.55, 0.4, 0.4)
+		elif page == 0 and not _owns(id) and _cost(id) > purse:
 			col = Color(0.55, 0.4, 0.4)
 		l.add_theme_color_override("font_color", col)
 	if _msg != "":
 		_detail.text = _msg
 		_detail.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45))
-	elif _sel < _offers.size():
-		var id2: String = _offers[_sel]
+	elif page == 1 and _sel < _total():
+		var c := Items.consumable(_ids()[_sel])
+		_detail.text = "ENTER buys %s for %dg - it rides in the pack and dies with the run." % [
+			String(c.get("name", "")), Items.consumable_price(_ids()[_sel])]
+		_detail.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
+	elif _sel < _total():
+		var id2: String = _ids()[_sel]
 		var it := Items.get_item(id2)
 		if _equipped(id2, String(it["slot"])):
 			_detail.text = "Equipped. %s" % String(it["blurb"])
@@ -223,9 +256,23 @@ func _refresh() -> void:
 		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
 
 func _buy(i: int) -> void:
-	if i >= _offers.size():
+	if i >= _total():
 		return
-	var id: String = _offers[i]
+	var id: String = _ids()[i]
+	if page == 1:
+		var price := Items.consumable_price(id)
+		if price > purse:
+			_msg = "Not enough gold - %dg short." % (price - purse)
+			_msg_t = 2.0
+			_refresh()
+			return
+		purse -= price
+		_msg = "Bought %s%s" % [Items.consumable_name(id), "  (-%dg)" % price]
+		_msg_t = 2.0
+		_refresh()
+		Sfx.play("buy", -4.0)
+		bought_consumable.emit(id, price)
+		return
 	var it := Items.get_item(id)
 	var cost := _cost(id)
 	if cost > purse:
