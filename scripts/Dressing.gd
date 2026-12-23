@@ -76,6 +76,8 @@ func relayout(seed_in: int, ext: float, keepouts: Array) -> void:
 
 
 func _process(delta: float) -> void:
+    if not GameState.setting("dressing"):
+        return
     _acc += delta
     if _acc >= 0.033:
         _acc = 0.0
@@ -83,6 +85,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+    if not GameState.setting("dressing"):
+        return
     var t := float(Time.get_ticks_msec())
     _draw_puddles(t)
     _draw_props(t)

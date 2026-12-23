@@ -90,6 +90,7 @@ var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarante
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
 var _house_inside := false       # standing inside its radius right now
+var _house_interior = null       # the walkable room behind the front door (E)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _late_reveal := false        # last-quarter mercy reveal
@@ -97,6 +98,7 @@ const FLOOR_ART := preload("res://scripts/FloorArt.gd")
 const PURSE := preload("res://scripts/Purse.gd")
 const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
 const DRESSING := preload("res://scripts/Dressing.gd")
+const HOUSE_INTERIOR := preload("res://scripts/HouseInterior.gd")
 var _floor_art: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
 var exits: Array = []             # pads generated for the current floor
@@ -1210,6 +1212,18 @@ func _place_house() -> void:
 
 ## Per frame: am I inside, does the clock stop, what does the HUD say.
 func _house_tick() -> void:
+    if is_instance_valid(_house_interior):
+        # In the room: the collapse is paused, the door is the exit.
+        if is_instance_valid(clock):
+            clock.running = false
+        if is_instance_valid(player):
+            player.sheltered = true
+            player.in_sanctuary = true
+            player.sanctuary_pos = _house_interior.position
+            player.sanctuary_ward = null
+            player.rest_tick(SAFEHOUSE.REST_HP * get_process_delta_time())
+            _house_interior.set_focus(_house_interior.hotspot_at(player.global_position))
+        return
     if not is_instance_valid(_house) or not is_instance_valid(player):
         return
     var inside: bool = player.global_position.distance_to(_house.position) <= SAFEHOUSE.RADIUS
@@ -1287,6 +1301,82 @@ func _house_action() -> void:
             hud.show_message("the house is fully fitted", 3.0)
         else:
             hud.show_message("no fitting you can pay for (cheapest %dg, carrying %dg)" % [cheapest, carried], 3.5)
+
+## E: the front door. Claimed houses open into a real room with working stations;
+## unclaimed doors only ever had the H-key deal.
+func _enter_house() -> void:
+    if not is_instance_valid(_house) or not is_instance_valid(player):
+        return
+    if player.global_position.distance_to(_house.position) > SAFEHOUSE.RADIUS + 18.0:
+        return
+    if not bool(GameState.safehouse_owned):
+        _house_action()   # no interior yet: the H deal IS the interaction
+        return
+    if is_instance_valid(_house_interior):
+        return
+    _house_interior = HOUSE_INTERIOR.new()
+    _house_interior.name = "HouseInterior"
+    _house_interior.position = _house.position
+    add_child(_house_interior)
+    _house.queue_free()   # the door steps aside while you're in the room
+    _house = null
+    if is_instance_valid(player):
+        player.room_rect = _house_interior.room_rect_global()
+        player.global_position = _house_interior.position + HOUSE_INTERIOR.ENTER_POS
+    if is_instance_valid(clock):
+        clock.running = false
+    if is_instance_valid(hud):
+        hud.show_message("HOME - E leaves, walk to a station for its panel", 3.0)
+
+## Leave the interior: back to the doorstep, the collapse resumes.
+func _exit_house() -> void:
+    if not is_instance_valid(_house_interior) or not is_instance_valid(player):
+        return
+    var door_pos: Vector2 = _house_interior.position
+    _house_interior.queue_free()
+    _house_interior = null
+    if is_instance_valid(player):
+        player.room_rect = Rect2()
+        player.global_position = door_pos + Vector2(0, SAFEHOUSE.RADIUS * 0.6)
+        player.velocity = Vector2.ZERO
+    _place_house()
+    if is_instance_valid(hud):
+        hud.show_message("back on the floor - the collapse waits for no one", 2.0)
+
+func _house_station_used(station_id: String) -> void:
+    match station_id:
+        "forge":
+            _open_forge()
+        "strongbox":
+            if is_instance_valid(hud):
+                hud.show_message("the strongbox holds %dg - nothing to spend here yet" % int(GameState.gold), 2.5)
+        "hearth":
+            player.rest_tick(SAFEHOUSE.REST_HP * 3.0)
+            if is_instance_valid(hud):
+                hud.show_message("the hearth warms you - HP restored", 2.0)
+        "bunk":
+            player.rest_tick(SAFEHOUSE.REST_HP * 5.0)
+            if is_instance_valid(hud):
+                hud.show_message("a long rest - you feel restored", 2.5)
+        "shrine":
+            if is_instance_valid(hud):
+                hud.show_message("the shrine hums softly - blessings await", 2.0)
+        "lantern":
+            if is_instance_valid(hud):
+                hud.show_message("the lantern flickers - a sign of home", 1.5)
+        "veteran":
+            if not GameState.veterans.is_empty():
+                var v = GameState.veterans[0]
+                if is_instance_valid(hud):
+                    hud.show_message(str(v.get("name", "a veteran")) + " nods at you", 2.0)
+            else:
+                if is_instance_valid(hud):
+                    hud.show_message("no veterans yet - rescue them from the depths", 2.5)
+        "door":
+            _exit_house()
+        _:
+            if is_instance_valid(hud):
+                hud.show_message("nothing happens", 1.2)
 
 func exits_found() -> int:
     var n := 0
@@ -1879,12 +1969,25 @@ func _unhandled_input(event: InputEvent) -> void:
         _open_switchboard()          # toggle; the screen owns closing on ESC/B
         get_viewport().set_input_as_handled()
         return
+    if k == KEY_O:
+        _open_options()              # options work even while the world is paused
+        get_viewport().set_input_as_handled()
+        return
     if k != KEY_R and Pad.menu_open(get_tree()):
         return                       # world verbs sleep while any sheet is up
     if k == KEY_R and _dead:
         get_tree().reload_current_scene()
     elif k == KEY_E and not _dead:
-        _try_extract()
+        if is_instance_valid(_house_interior):
+            var hotspot: String = _house_interior.hotspot_at(player.global_position)
+            if hotspot != "":
+                _house_station_used(hotspot)
+            else:
+                _exit_house()
+        elif is_instance_valid(_house) and player.global_position.distance_to(_house.position) <= SAFEHOUSE.RADIUS + 18.0 and bool(GameState.safehouse_owned):
+            _enter_house()
+        else:
+            _try_extract()
     elif k == KEY_Q and not _dead:
         _try_descend()
     elif k == KEY_B and not _dead:
@@ -1929,6 +2032,17 @@ func _open_switchboard() -> void:
     _switchboard.closed.connect(func(): _switchboard = null)
 
 var _forge = null
+var _options_screen = null
+
+func _open_options() -> void:
+    if is_instance_valid(_options_screen):
+        _options_screen.queue_free()
+        _options_screen = null
+        return
+    _options_screen = preload("res://scripts/OptionsScreen.gd").new()
+    _options_screen.name = "Options"
+    add_child(_options_screen)
+    _options_screen.closed.connect(func(): _options_screen = null)
 
 ## F inside your own house opens the forge, where banked credits temper gear
 ## levels that survive death. The forge fitting must be bought first (H key).

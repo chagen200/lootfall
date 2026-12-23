@@ -27,6 +27,17 @@ var bounties_done: int = 0
 var equipped: Dictionary = {}  # slot -> item id
 var vault: Dictionary = {}     # vault upgrade id -> permanent rank
 var sound_off := false         # audio preference, survives death and save reloads but not a reset
+## Player-facing feel options (O key). Lives in the save so the rig's preferences
+## outlive the run. reset() deliberately leaves it alone - these belong to the
+## player's machine, not to their progress.
+var settings := {"shake": true, "numbers": true, "dressing": true}
+
+func setting(key: String) -> bool:
+	return bool(settings.get(key, true))
+
+func set_setting(key: String, v: bool) -> void:
+	settings[key] = v
+	save_game()
 var first_run_done := false    # FIRST DIVE objectives shown once, then never again
 var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 
@@ -264,6 +275,7 @@ func save_game() -> void:
 		"vault": vault,
 		"look": look,
 		"sound_off": sound_off,
+		"settings": settings,
 		"first_run_done": first_run_done,
 		"veterans": veterans,
 		"gear_levels": gear_levels,
@@ -300,6 +312,13 @@ func load_game() -> bool:
 	bounty_prog = d.get("bounty_prog", {})
 	bounties_done = int(d.get("bounties_done", 0))
 	sound_off = bool(d.get("sound_off", false))
+	# Settings merge over defaults so an old save (no settings key) still boots
+	# with every option on, and future keys land at their default instead of nil.
+	var saved_settings = d.get("settings", {})
+	settings = {"shake": true, "numbers": true, "dressing": true}
+	if typeof(saved_settings) == TYPE_DICTIONARY:
+		for k in saved_settings:
+			settings[String(k)] = bool(saved_settings[k])
 	first_run_done = bool(d.get("first_run_done", false))
 	vault = d.get("vault", {})
 	look = Looks.sanitize(d.get("look", {}))

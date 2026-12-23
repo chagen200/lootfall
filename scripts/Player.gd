@@ -22,6 +22,7 @@ var ai := {                          # the bot's voice -- the same actions the k
 }
 var hero_name := ""                  # display name: chat, kill feed, the grudge ledger
 var last_hit_by := ""                # who last swung at this body
+var room_rect := Rect2()             # non-empty: the safehouse interior - the body stays inside this rect
 
 const FAMILY_STATS := {
     "sword": {"range": 46.0, "arc_deg": 110.0, "damage": 12, "cooldown": 0.32},
@@ -192,6 +193,10 @@ func _physics_process(delta: float) -> void:
     else:
         velocity = dir.normalized() * speed
     move_and_slide()
+
+    # Inside the safehouse interior the room is the world: clamp the body to it.
+    if room_rect != Rect2():
+        global_position = global_position.clamp(room_rect.position, room_rect.end)
 
     if _flash > 0.0:
         modulate = Color(2.4, 0.6, 0.6)

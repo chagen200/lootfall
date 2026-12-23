@@ -1,0 +1,155 @@
+extends CanvasLayer
+## The options sheet (O key) - feel and display toggles that live in the save.
+## Four switches: screen shake, floating numbers, floor dressing and sound.
+## Juice and Dressing read GameState.settings live, so a flip takes effect the
+## instant it lands - no floor rebuild, no reload, no restart.
+
+signal closed
+
+const ROWS := [
+	{"id": "shake", "name": "SCREEN SHAKE", "desc": "camera punch on hits and kills"},
+	{"id": "numbers", "name": "FLOATING NUMBERS", "desc": "damage and gain text in the world"},
+	{"id": "dressing", "name": "FLOOR DRESSING", "desc": "props, torches and dust motes"},
+	{"id": "sound", "name": "SOUND", "desc": "all game audio (M mutes too)"},
+]
+
+var _sel := 0
+var _msg := ""
+var _msg_t := 0.0
+
+var _rows: Array[Label] = []
+var _detail: Label
+
+func row_count() -> int:
+	return ROWS.size()
+
+func _ready() -> void:
+	layer = 28
+	add_to_group("menu_open")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	_refresh()
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.02, 0.035, 0.92)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+
+	var panel := Panel.new()
+	panel.position = Vector2(140, 70)
+	panel.size = Vector2(1000, 540)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.055, 0.07, 1.0)
+	sb.border_color = Color(0.30, 0.34, 0.42, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", sb)
+	root.add_child(panel)
+
+	var head := _mk(Vector2(26, 16), Vector2(700, 40), 30, Color(0.75, 0.85, 1.0))
+	head.text = "OPTIONS  -  feel & display"
+	panel.add_child(head)
+
+	var sub := _mk(Vector2(26, 60), Vector2(940, 24), 16, Color(0.55, 0.55, 0.62))
+	sub.text = "These live in your save. The world reads them live - flip one and watch it land."
+	panel.add_child(sub)
+
+	for i in ROWS.size():
+		var l := _mk(Vector2(26, 104 + i * 56), Vector2(940, 44), 19, Color(0.88, 0.88, 0.92))
+		_rows.append(l)
+		panel.add_child(l)
+
+	var div := ColorRect.new()
+	div.color = Color(0.22, 0.22, 0.26, 0.8)
+	div.position = Vector2(26, 344)
+	div.size = Vector2(940, 1)
+	panel.add_child(div)
+
+	_detail = _mk(Vector2(26, 358), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
+	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_detail)
+
+	var hint := _mk(Vector2(26, 486), Vector2(940, 26), 15, Color(0.5, 0.5, 0.58))
+	hint.text = "W/S select   ENTER toggle   ESC/O close   (O opens this from anywhere)"
+	panel.add_child(hint)
+
+func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = size
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+## Current on/off state of row i. Sound mirrors the live Sfx mute.
+func _state(i: int) -> bool:
+	var id := String(ROWS[i]["id"])
+	if id == "sound":
+		return not Sfx.muted
+	return GameState.setting(id)
+
+func _toggle(i: int) -> void:
+	var id := String(ROWS[i]["id"])
+	if id == "sound":
+		Sfx.muted = not Sfx.muted
+		GameState.sound_off = Sfx.muted
+		GameState.save_game()
+	else:
+		GameState.set_setting(id, not GameState.setting(id))
+	_msg = "%s: %s" % [String(ROWS[i]["name"]), "ON" if _state(i) else "OFF"]
+	_msg_t = 2.0
+	_refresh()
+
+func _refresh() -> void:
+	for i in _rows.size():
+		var on := _state(i)
+		var mark := ">" if i == _sel else " "
+		_rows[i].text = "%s  %s  [%s]  -  %s" % [
+			mark, String(ROWS[i]["name"]),
+			"ON " if on else "OFF", String(ROWS[i]["desc"])]
+		var col := Color(0.88, 0.88, 0.92)
+		if i == _sel:
+			col = Color(1.0, 0.92, 0.55)
+		elif not on:
+			col = Color(0.55, 0.50, 0.50)
+		_rows[i].add_theme_color_override("font_color", col)
+	if _msg != "":
+		_detail.text = _msg
+		_detail.add_theme_color_override("font_color", Color(0.95, 0.72, 0.45))
+	elif _sel < ROWS.size():
+		_detail.text = "%s - %s. Currently %s." % [
+			String(ROWS[_sel]["name"]), String(ROWS[_sel]["desc"]),
+			"ON" if _state(_sel) else "OFF"]
+		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
+
+func _unhandled_input(event: InputEvent) -> void:
+	var k := Pad.k_of(event)
+	if k != 0:
+		match k:
+			KEY_W, KEY_UP:
+				_sel = wrapi(_sel - 1, 0, ROWS.size())
+				_msg = ""
+				_refresh()
+			KEY_S, KEY_DOWN:
+				_sel = wrapi(_sel + 1, 0, ROWS.size())
+				_msg = ""
+				_refresh()
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_toggle(_sel)
+			KEY_ESCAPE, KEY_O, KEY_Q:
+				closed.emit()
+				queue_free()
+		get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+	if _msg_t > 0.0:
+		_msg_t -= delta
+		if _msg_t <= 0.0:
+			_msg = ""
+			_refresh()

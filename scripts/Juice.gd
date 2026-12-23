@@ -37,6 +37,8 @@ func hitstop(ms: int, scale: float = 0.08) -> void:
 func shake_for(amount: float) -> void:
     if not enabled:
         return
+    if not GameState.setting("shake"):
+        return
     shake = clampf(maxf(shake, amount), 0.0, 1.0)
 
 ## Pixels to offset the camera by; squared so small hits barely move.
@@ -46,6 +48,10 @@ func shake_pixels() -> Vector2:
 
 ## A number that floats up and dies. World space: parent it to the arena.
 func number(parent: Node, pos: Vector2, text: String, color: Color = Color.WHITE, size: int = 20) -> void:
+    if not enabled:
+        return
+    if not GameState.setting("numbers"):
+        return
     if not is_instance_valid(parent):
         return
     var l := Label.new()
