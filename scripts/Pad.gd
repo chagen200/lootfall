@@ -15,6 +15,9 @@ func _ready() -> void:
 ## Menus: A confirms, B backs out, X/Y carry the screen verbs, shoulders page sideways,
 ## d-pad walks the list. B maps to ESCAPE rather than KEY_B so it backs out of the five
 ## screens that close on ESC and the two that close on Q (see BACK).
+## True while the on-screen thumbpad is live: aim follows the stick, not the mouse
+static var touch_active := false
+
 static func as_key(event: InputEvent) -> int:
 	if not (event is InputEventJoypadButton):
 		return 0

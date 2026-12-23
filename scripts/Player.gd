@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
             _buff_speed = 0.0
             _apply_ranks()
 
-    if use_mouse_aim and not is_bot:
+    if use_mouse_aim and not is_bot and not Pad.touch_active:
         var to_mouse := get_global_mouse_position() - global_position
         if to_mouse.length() > 8.0:
             facing = to_mouse.normalized()
@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
     # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
     # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
     var dir: Vector2 = ai.dir if is_bot else Input.get_vector("move_left", "move_right", "move_up", "move_down")
-    if dir != Vector2.ZERO and not use_mouse_aim:
+    if dir != Vector2.ZERO and (not use_mouse_aim or Pad.touch_active):
         facing = ai.face if is_bot else dir.normalized()
     anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
     # Animation state machine: advance one-shot action states, then fall back to

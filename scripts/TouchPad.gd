@@ -84,6 +84,19 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		_drag(d.index, d.position)
+	# web: a phone browser often hands the engine an emulated mouse instead of screen
+	# touches. Same handlers, touch index 0 - the stick and the verbs work either way.
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_press(0, mb.position)
+			else:
+				_release(0)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _touches.has(0) and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_drag(0, mm.position)
 
 func _press(index: int, pos: Vector2) -> void:
 	if _touches.has(index):

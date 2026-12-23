@@ -18,6 +18,7 @@ func _ready() -> void:
 		set_process(false)
 		set_process_input(false)
 		return
+	Pad.touch_active = true
 	var pad: Control = preload("res://scripts/TouchPad.gd").new()
 	pad.name = "TouchPad"
 	add_child(pad)
