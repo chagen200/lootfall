@@ -8,6 +8,19 @@ const TILE := 64.0
 var extent := 1100.0            # arena half-width; the game sets it per floor (FloorManager.arena_extent)
 const BLOCKS := 30
 
+## Art kit (Retro Diffusion, assets/art/floor): a 4-variant 32 px flagstone atlas and a
+## 64 px tiling wall-block top. Both are drawn nearest-filtered at 2x under the pixel
+## sprites; missing textures fall back to the old flat fills so the headless gate and
+## any art-less checkout still draw a floor.
+const FLOOR_KIT_PATH := "res://assets/art/floor/floor_kit.png"
+const BLOCK_TOP_PATH := "res://assets/art/floor/block_top.png"
+const KIT_TILE := 32.0
+const FLOOR_TINT := Color(0.36, 0.38, 0.46)
+const BLOCK_TOP_TINT := Color(0.60, 0.62, 0.70)
+var _floor_tex: Texture2D
+var _block_tex: Texture2D
+var _floor_variants := 1
+
 const C_FLOOR_A := Color(0.128, 0.134, 0.158)
 const C_FLOOR_B := Color(0.148, 0.155, 0.182)
 const C_SEAM := Color(0.074, 0.078, 0.094)
@@ -25,6 +38,13 @@ var blocks: Array = []          # [Rect2, seed] so the layout only rolls once
 
 
 func _ready() -> void:
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    if ResourceLoader.exists(FLOOR_KIT_PATH):
+        _floor_tex = load(FLOOR_KIT_PATH)
+        if _floor_tex != null:
+            _floor_variants = maxi(1, int(_floor_tex.get_width() / KIT_TILE))
+    if ResourceLoader.exists(BLOCK_TOP_PATH):
+        _block_tex = load(BLOCK_TOP_PATH)
     if blocks.is_empty():
         roll(1337)
 
@@ -65,8 +85,19 @@ func _draw_tiles() -> void:
     for ty in range(-n, n + 1):
         for tx in range(-n, n + 1):
             var h: float = _hash2(tx, ty)
-            var base: Color = C_FLOOR_A.lerp(C_FLOOR_B, h)
             var r := Rect2(Vector2(tx * TILE, ty * TILE), Vector2(TILE, TILE))
+            if _floor_tex != null:
+                # hashed variant pick, hashed brightness jitter: laid stone, not a stamp
+                var v: int = int(h * float(_floor_variants) * 2.0) % _floor_variants
+                var k: float = 0.90 + 0.20 * _hash2(tx + 91, ty - 17)
+                draw_texture_rect_region(_floor_tex, r,
+                    Rect2(v * KIT_TILE, 0.0, KIT_TILE, KIT_TILE),
+                    Color(FLOOR_TINT.r * k, FLOOR_TINT.g * k, FLOOR_TINT.b * k, 1.0))
+                if h > 0.975:
+                    # occasional dark stain so the grid never reads as perfectly regular
+                    draw_rect(r, Color(0.0, 0.0, 0.0, 0.12), true)
+                continue
+            var base: Color = C_FLOOR_A.lerp(C_FLOOR_B, h)
             draw_rect(r, base, true)
             # seam: right + bottom edge, so tiles read as laid stone
             draw_line(Vector2(r.position.x + TILE, r.position.y), Vector2(r.position.x + TILE, r.position.y + TILE), C_SEAM, 1.0)
@@ -103,8 +134,11 @@ func _draw_blocks() -> void:
         var face := Rect2(r.position, r.size + Vector2(0.0, lift))
         draw_rect(face, C_WALL_FACE, true)
         draw_rect(face, C_WALL_LIP, false, 2.0)
-        # top face
-        draw_rect(Rect2(r.position + Vector2(0.0, 0.0), r.size), C_WALL_TOP, true)
+        # top face: tiled stone when the block kit is present
+        if _block_tex != null:
+            draw_texture_rect(_block_tex, Rect2(r.position, r.size), true, BLOCK_TOP_TINT)
+        else:
+            draw_rect(Rect2(r.position + Vector2(0.0, 0.0), r.size), C_WALL_TOP, true)
         # lit edges: top + left, so light reads as coming from above-left
         draw_line(r.position, r.position + Vector2(r.size.x, 0.0), C_WALL_HI, 2.0)
         draw_line(r.position, r.position + Vector2(0.0, r.size.y), C_WALL_HI, 1.5)

@@ -19,6 +19,29 @@ var _acc := 0.0                 # redraw throttle: flicker at ~30fps, not 144
 
 const PROP_KINDS := ["bones", "barrel", "puddle", "crystal", "grate", "rack", "skull"]
 
+## Sprite kit for the floor props (Retro Diffusion, assets/art/floor/props): one 64 px
+## sprite per kind, drawn at PROPS_SCALE[kind] under the live dressing. A kind with no
+## sprite (puddle) or a missing file keeps the code-drawn fallback below.
+const PROP_TEX := {
+    "bones": "res://assets/art/floor/props/bones.png",
+    "barrel": "res://assets/art/floor/props/barrel.png",
+    "crystal": "res://assets/art/floor/props/crystal.png",
+    "grate": "res://assets/art/floor/props/grate.png",
+    "rack": "res://assets/art/floor/props/rack.png",
+    "skull": "res://assets/art/floor/props/skull.png",
+}
+const PROP_SCALE := {"bones": 0.46, "barrel": 0.50, "crystal": 0.52, "grate": 0.44, "rack": 0.54, "skull": 0.40}
+var _prop_tex := {}
+
+
+func _ready() -> void:
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    for kind in PROP_TEX:
+        if ResourceLoader.exists(PROP_TEX[kind]):
+            var tx: Texture2D = load(PROP_TEX[kind])
+            if tx != null:
+                _prop_tex[kind] = tx
+
 ## Pure layout math, static so the headless harness can assert it without a scene.
 ## keepouts: Vector2 positions props must stay clear of (spawn ring, exits, house).
 static func layout(seed_in: int, ext: float, keepouts: Array) -> Dictionary:
@@ -114,6 +137,14 @@ func _draw_props(t: float) -> void:
         var c: Vector2 = p["pos"]
         var s: float = p["s"]
         var h: float = float(p["seed"] % 1000) / 1000.0
+        if _prop_tex.has(kind):
+            var tx: Texture2D = _prop_tex[kind]
+            var sc: float = s * float(PROP_SCALE.get(kind, 0.5))
+            var sz := Vector2(64.0, 64.0) * sc
+            # a soft contact shadow so the prop sits ON the stone instead of floating
+            draw_circle(c + Vector2(0.0, sz.y * 0.26), sz.x * 0.30, Color(0.0, 0.0, 0.0, 0.32))
+            draw_texture_rect(tx, Rect2(c - sz * 0.5, sz), false)
+            continue
         match kind:
             "bones":
                 var a := h * TAU_FULL
