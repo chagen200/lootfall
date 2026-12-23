@@ -292,6 +292,33 @@ func _demo_scene() -> void:
     if _demo != "":
         ## screenshot demos: strip the floor banner, it cut across the frame
         hud.show_message("", 0.01)
+    if _demo == "crew":
+        ## the crew mid-crawl: a line over each shoulder, and one crawler already
+        ## holding a grudge - it hunts instead of following
+        var lines := ["bank it and live", "deeper. obviously", "you shot me. remember that"]
+        for i in mini(3, _crew_nodes.size()):
+            var rec: Dictionary = _crew_nodes[i]
+            var bot: Node = rec["node"]
+            if not is_instance_valid(bot):
+                continue
+            var lab := Label.new()
+            lab.text = String(lines[i])
+            lab.add_theme_font_size_override("font_size", 12)
+            lab.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42) if i == 2 else Color(0.72, 0.84, 1.0))
+            lab.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+            lab.add_theme_constant_override("shadow_offset_x", 2)
+            lab.add_theme_constant_override("shadow_offset_y", 2)
+            lab.z_index = 50
+            bot.get_parent().add_child(lab)
+            lab.position = bot.global_position + Vector2(-46, -48 - i * 16)
+            if i == 2:
+                var grudge: Dictionary = rec["entry"]["grudge"]
+                grudge["hero"] = String(player.hero_name) if is_instance_valid(player) else "CRAWLER"
+                grudge["floor"] = 1
+                rec["entry"]["outlaw"] = true
+                var brain = rec["brain"]
+                if brain != null:
+                    brain.outlaw = true
     if _demo == "switchboard":
         ## the rule desk mid-event: blood moon applied, so the board reads deviant
         Rules.apply_event("blood_moon", false)

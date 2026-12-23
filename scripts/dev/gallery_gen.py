@@ -50,6 +50,8 @@ CARDS = [
      "Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble."),
     ("17_muster", "The muster", "systems",
      "Four seats, host or join, pick your body, your form and your trade before the lift goes down. Sworn fours are the classic shape - the same roster drops into squads, lone wolves or a full 64-crawler floor when the host seats it."),
+    ("33_crew", "The crew", "systems",
+     "Solo, but never alone - three named crawlers fill the empty seats: they follow, they cover you, they keep their word. Flatten one with your own hand and it remembers your name."),
     ("19_party", "Co-op, four seats", "systems",
      "Two party members ghosted in beside the player - the classic sworn four on one floor. Those same seats scale: fireteams, squads of eight, lone wolves or a mixed drop seating up to 64 crawlers, host-seated at the lift."),
     ("29_switchboard", "The switchboard", "systems",
