@@ -8,6 +8,7 @@
 
 - **Campaign** — 4-seat co-op crawl. Friends drop in mid-floor as co-op crawlers: shared stash, shared elevator, one stair down.
 - **Mixed / Team / Solo** — the full 64-crawler floor opens up: PvPvE with the big-lobby ceiling. Campaign parties, fireteams, and solos share the same floor.
+- **Solo with crew** - the lift seats three crew beside a lone crawler: escort, porters to the lift, commentary. They haul your banked gold down and they remember what you do to them - one floor of honest hostility, then back in line.
 - **Floor 10 crowns one** — exactly one winner or one winning team. No ties, no shared vault.
 
 ## Roster
