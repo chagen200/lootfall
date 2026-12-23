@@ -5051,6 +5051,16 @@ func _pack_test() -> void:
         Items.consumable_price("heal_potion", 6) > Items.consumable_price("heal_potion", 1))
     _check("the deep markup stays honest (never past 1.9x)",
         Items.consumable_price("ward_scroll", 30) <= int(65.0 * 1.9))
+    ## Chat: the lobby never pretends a message landed somewhere. Offline it says so,
+    ## blank lines never post, and the log holds the last six lines only.
+    var voice = INTAKE_SCRIPT.new()
+    voice._chat_push("one")
+    for i in range(9):
+        voice._chat_push("line %d" % i)
+    _check("the crawl log keeps only the last six lines (%d)" % voice._chat_lines.size(),
+        voice._chat_lines.size() == 6 and voice._chat_lines[5] == "line 8")
+    _check("a solo crawl refuses to pretend it was heard", not Net.say("anyone there"))
+    voice.free()
 
 func _check(label: String, cond: bool) -> void:
     if cond:

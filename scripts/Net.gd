@@ -31,6 +31,8 @@ signal box_granted(fnum: int)   # the host split a Gatekeeper's box down to this
 signal pvp_hit_received(dmg: int, from_team: int, from_id: int, fx: float, fy: float)
 ## A rival we dropped: the host says what spills out of their pack.
 signal spoils_received(gold: int, xp: int, victim: String)
+## A rival spoke: the crawl has a voice, not just a scoreboard.
+signal chat_in(pid: int, text: String)
 
 const PORT := 7777
 const TICK := 0.05
@@ -717,3 +719,33 @@ func push_prestige() -> void:
 func recv_prestige() -> void:
 	GameState.prestige_unlocked = true
 	GameState.save_game()
+
+## CHAT: one line at a time, fanned to the party. The sender prints its own line so a
+## lagged link never eats what you just said; everyone else hears it through chat_in.
+## Returns false when there is no party to talk to, so the lobby can say so out loud.
+func say(text: String) -> bool:
+	var t: String = text.strip_edges().replace("\n", " ").replace("\r", " ")
+	if t == "":
+		return false
+	if t.length() > 120:
+		t = t.substr(0, 120)
+	if not is_online():
+		return false
+	rpc("recv_chat", my_id(), t)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func recv_chat(pid: int, text: String) -> void:
+	if not multiplayer.has_multiplayer_peer():
+		return
+	if pid == my_id():
+		return
+	chat_in.emit(pid, String(text).substr(0, 120))
+
+## What a peer id looks like in the log. No handles yet, so a crawler is a number.
+func name_of(pid: int) -> String:
+	if pid == my_id():
+		return "you"
+	if pid == 1:
+		return "host"
+	return "crawler %d" % pid

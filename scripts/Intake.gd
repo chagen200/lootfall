@@ -87,6 +87,13 @@ var _locked := false
 var _notice: Label
 var _notice_t := 0.0
 var _new_btn: Button
+## The crawl has a voice: a chat line that doubles as the solo player's only
+## company, so the lobby is never a silent waiting room.
+var _chat_box: Panel
+var _chat_log: Label
+var _chat_edit: LineEdit
+var _chat_lines: Array[String] = []
+var _chat_open := false
 var _new_armed := 0.0
 var _drop_btn: Button
 var _coop: Label
@@ -251,11 +258,52 @@ func _ready() -> void:
 	_new_btn.visible = false
 	root.add_child(_new_btn)
 
+	_chat_box = Panel.new()
+	_chat_box.position = Vector2(36, 474)
+	_chat_box.size = Vector2(1208, 210)
+	_chat_box.add_theme_stylebox_override("panel", Chrome.panel(Color(0.028, 0.032, 0.042, 1.0), Color(0.24, 0.33, 0.33)))
+	_chat_box.z_index = 30
+	_chat_box.visible = false
+	root.add_child(_chat_box)
+
+	var chat_title := Label.new()
+	chat_title.text = "THE CRAWL  //  say   [ESC] to close"
+	chat_title.position = Vector2(16, 8)
+	chat_title.size = Vector2(1176, 20)
+	chat_title.add_theme_font_size_override("font_size", 12)
+	chat_title.add_theme_color_override("font_color", Color(0.35, 0.46, 0.46))
+	_chat_box.add_child(chat_title)
+
+	_chat_log = Label.new()
+	_chat_log.position = Vector2(16, 34)
+	_chat_log.size = Vector2(1176, 124)
+	_chat_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_chat_log.clip_text = true
+	_chat_log.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_chat_log.add_theme_font_size_override("font_size", 14)
+	_chat_log.add_theme_color_override("font_color", Color(0.72, 0.77, 0.76))
+	_chat_box.add_child(_chat_log)
+
+	_chat_edit = LineEdit.new()
+	_chat_edit.position = Vector2(16, 164)
+	_chat_edit.size = Vector2(1176, 34)
+	_chat_edit.placeholder_text = "type, then ENTER   -   nothing you say moves an item or a coin"
+	_chat_edit.max_length = 120
+	_chat_edit.add_theme_font_size_override("font_size", 14)
+	Chrome.line(_chat_edit)
+	_chat_box.add_child(_chat_edit)
+	_chat_edit.text_submitted.connect(_on_chat_submitted)
+
+	if not Net.chat_in.is_connected(_on_chat_in):
+		Net.chat_in.connect(_on_chat_in)
+	if OS.get_cmdline_user_args().has("--chat"):
+		_demo_chat()
+
 	var hint := Label.new()
 	hint.position = Vector2(756, 624)
 	hint.size = Vector2(488, 46)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.text = "W/S walk   A/D walls   G form   ENTER descend   H host   B shop   Q bounties   V vault   C look   N new body"
+	hint.text = "W/S walk   A/D walls   G form   ENTER descend   H host   T say   B shop   Q bounties   V vault   C look   N new body"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.45, 0.45, 0.52))
 	root.add_child(hint)
@@ -436,6 +484,72 @@ func _new_character() -> void:
 	_refresh()
 	_say("The pick is open. This crawler starts where every crawler starts - and keeps everything you banked.")
 
+## Lobby chat. There is no party yet in solo, and the log says so plainly rather
+## than pretending a message went somewhere.
+func _open_chat() -> void:
+	if _chat_open:
+		return
+	if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):
+		return
+	_chat_open = true
+	_chat_box.visible = true
+	_chat_edit.text = ""
+	_render_chat()
+	_chat_edit.grab_focus()
+
+func _close_chat() -> void:
+	_chat_open = false
+	if is_instance_valid(_chat_box):
+		_chat_box.visible = false
+	if is_instance_valid(_chat_edit):
+		_chat_edit.release_focus()
+		_chat_edit.text = ""
+
+func _on_chat_submitted(t: String) -> void:
+	var line: String = t.strip_edges()
+	_chat_edit.text = ""
+	if line == "":
+		_close_chat()
+		return
+	_chat_push("you: " + line)
+	if not Net.say(line):
+		_chat_push("   (no party in earshot - a solo crawl keeps its own counsel)")
+	_chat_edit.grab_focus()
+
+func _on_chat_in(pid: int, t: String) -> void:
+	_chat_push(Net.name_of(pid) + ": " + t)
+	Sfx.play("nav", -16.0)
+	if not _chat_open and is_instance_valid(_notice):
+		_say(Net.name_of(pid) + ": " + t)
+
+func _chat_push(line: String) -> void:
+	_chat_lines.append(line)
+	while _chat_lines.size() > 6:
+		_chat_lines.pop_front()
+	_render_chat()
+
+func _render_chat() -> void:
+	if not is_instance_valid(_chat_log):
+		return
+	if _chat_lines.is_empty():
+		_chat_log.text = "quiet. nobody has said a word since the last bell."
+		return
+	var out := ""
+	for i in range(_chat_lines.size()):
+		if i > 0:
+			out += "\n"
+		out += _chat_lines[i]
+	_chat_log.text = out
+
+## QA: `--chat` paints the log with a plausible night and leaves it open for a shot.
+## Demo words only - nothing here ever reaches a peer.
+func _demo_chat() -> void:
+	_chat_push("host: bell rings in 90. no re-roll, no bail - we go down together.")
+	_chat_push("crawler 2: anyone got a spare draught? mine broke on the fourth bell")
+	_chat_push("host: stall's open. buy before you drop, it never follows you down")
+	_chat_push("you: taking the left passage this time. the right one ate me")
+	_open_chat()
+
 func _refresh_new_btn() -> void:
 	if not is_instance_valid(_new_btn):
 		return
@@ -471,6 +585,12 @@ func _vault_rank_total() -> int:
 func _unhandled_input(event: InputEvent) -> void:
 	var k := Pad.k_of(event)
 	if k == 0:
+		return
+	if _chat_open:
+		# The line edit swallows letters; only the way out is left to the lobby.
+		if k == KEY_ESCAPE or k == KEY_T:
+			_close_chat()
+			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(_bounty) or is_instance_valid(_vault):
 		return
@@ -518,6 +638,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_host()
 	elif k == KEY_N:
 		_new_character()
+	elif k == KEY_T or k == KEY_SLASH:
+		_open_chat()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -683,6 +805,7 @@ func _refresh_coop() -> void:
 
 func _start() -> void:
 	Sfx.play("descend", -3.0)
+	_close_chat()
 	started.emit(_races[_r], _classes[_c], _gender)
 	queue_free()
 
