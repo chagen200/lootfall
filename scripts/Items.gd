@@ -254,3 +254,31 @@ static func roll_box(floor_no: int, seed_v: int) -> Dictionary:
     if pool2.is_empty():
         return {"kind": "consumable", "id": "heal_potion", "floor": f}
     return {"kind": "gear", "id": String(pool2[rng.randi_range(0, pool2.size() - 1)]), "floor": f}
+
+## What the scrapyard's furnace charges to re-roll one slot - deeper racks cost
+## more to smelt, so the gamble scales with the gear it can hand back.
+static func reforge_cost(best_floor: int) -> int:
+    var tier := clampi(1 + int(maxi(1, best_floor) / 4), 1, 3)
+    return 40 + 30 * tier
+
+## A scrapyard reforge: the SAME slot, a fresh piece, drawn out of the tier band
+## of the deepest floor you have ever reached - the furnace never hands back junk
+## from above your current depth. Pure given the seed, so a selftest can prove the
+## slot and the band without a live pull.
+static func reforge(slot: String, best_floor: int, seed_v: int) -> String:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(seed_v)
+    var f := maxi(1, best_floor)
+    var tier := clampi(1 + int(f / 4), 1, 3)
+    var pool: Array = []
+    for id in ITEMS.keys():
+        var it: Dictionary = ITEMS[id]
+        if String(it.get("slot", "")) == slot and int(it.get("tier", 1)) == tier:
+            pool.append(String(id))
+    if pool.is_empty():
+        for id2 in ITEMS.keys():
+            if String(ITEMS[id2].get("slot", "")) == slot:
+                pool.append(String(id2))
+    if pool.is_empty():
+        return ""
+    return String(pool[rng.randi_range(0, pool.size() - 1)])

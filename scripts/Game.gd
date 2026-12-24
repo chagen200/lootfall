@@ -124,12 +124,14 @@ var _at_surface := false         # QA: --surface starts on Floor Zero (needs a -
 var _surface_shot := false       # QA: --surface-shot drops there and captures it
 var _surface_play := false       # QA: --surfaceplay asserts the hub rules headless
 var _kennel_play := false        # QA: --kennelplay asserts the kennel rules headless
+var _craft_play := false         # QA: --craftplay asserts the scrapyard rules headless
 var _housing = null              # the housing desk sheet (surface)
 var _perks = null                # the perk shrine sheet (surface)
 var _market = null               # the loot-market stall sheet (surface)
 var _bounty = null              # the bounty-board sheet (surface)
 var _tailor = null              # the Look (tailor's) sheet (surface)
 var _kennel = null              # the kennel sheet: adopt / swap a companion (surface)
+var _craft = null               # the scrapyard sheet: smelt / reforge a slot (surface)
 var _pet_node: Node2D = null    # the companion body walking beside the hero (world)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
@@ -148,6 +150,7 @@ const VAULT_SCREEN := preload("res://scripts/VaultScreen.gd")
 const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
 const LOOK_SCRIPT := preload("res://scripts/LookScreen.gd")
 const KENNEL_SCRIPT := preload("res://scripts/KennelScreen.gd")
+const SCRAPYARD_SCRIPT := preload("res://scripts/Scrapyard.gd")
 const PET_SCRIPT := preload("res://scripts/Pet.gd")
 const PETS_DATA := preload("res://scripts/Pets.gd")
 var _floor_art: Node2D = null
@@ -313,6 +316,12 @@ func _ready() -> void:
             _kennel_play = true
             if _pick == "":
                 _pick = "human,wretch"
+        elif s == "--craftplay":
+            # QA: assert the scrapyard rules headless (smelt / reforge / counter)
+            _at_surface = true
+            _craft_play = true
+            if _pick == "":
+                _pick = "human,wretch"
         elif s.begins_with("--safe="):
             _safe = int(s.substr(7))
         elif s == "--party-demo":
@@ -362,7 +371,7 @@ func _ready() -> void:
             gender = parts[2]
         if _dev_gold > 0:
             GameState.credits = _dev_gold
-        if _at_surface or _surface_play or _kennel_play:
+        if _at_surface or _surface_play or _kennel_play or _craft_play:
             _enter_surface()          # QA: land on FLOOR ZERO instead of floor 1
         else:
             _build_scene()
@@ -2441,6 +2450,8 @@ func _enter_surface() -> void:
         _surfaceplay.call_deferred()
     if _kennel_play:
         _kennelplay.call_deferred()
+    if _craft_play:
+        _craftplay.call_deferred()
 
 ## Tear the hub down and build the real crawl. Called by the stairs.
 func _leave_surface() -> void:
@@ -2510,6 +2521,8 @@ func _surface_use() -> void:
             _open_tailor()
         "kennel":
             _open_kennel()
+        "scrapyard":
+            _open_craft()
         "stairs":
             if is_instance_valid(_tutorial):
                 _tutorial.step("decide")
@@ -2605,6 +2618,19 @@ func _open_kennel() -> void:
     _kennel.closed.connect(func() -> void:
         _kennel = null
         _sync_pet())
+    if is_instance_valid(_tutorial):
+        _tutorial.step("hunt")
+
+## The scrapyard: smelt a slot for credits, or reforge it against your depth.
+func _open_craft() -> void:
+    if is_instance_valid(_craft):
+        return
+    _craft = SCRAPYARD_SCRIPT.new()
+    _craft.name = "Scrapyard"
+    add_child(_craft)
+    Achievements.note("shops")
+    _craft.closed.connect(func() -> void:
+        _craft = null)
     if is_instance_valid(_tutorial):
         _tutorial.step("hunt")
 
@@ -2739,6 +2765,51 @@ func _kennelplay() -> void:
         _quit_soon(0)
     else:
         print("KENNELPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
+## QA: --craftplay asserts the scrapyard rules headless (smelt / reforge / counter).
+func _craftplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    GameState.grant_and_equip("scrap_blade")
+    GameState.best_floor = 4
+    GameState.credits = 0
+    var cost := Items.reforge_cost(GameState.best_floor)
+
+    say.call("smelt pays the pawn value", GameState.smelt_value("weapon") == Items.pawn_value("scrap_blade"))
+    say.call("a bare slot pays nothing", GameState.smelt_value("trinket") == 0)
+    say.call("reforge refuses a bare slot", String(GameState.reforge_slot("trinket").get("reason", "")) == "empty")
+    say.call("reforge refuses when poor", String(GameState.reforge_slot("weapon").get("reason", "")) == "poor")
+
+    var before := int(GameState.reforges)
+    GameState.credits = cost
+    var r := GameState.reforge_slot("weapon")
+    var new_id := String(r.get("id", ""))
+    say.call("a paid reforge lands", r.get("ok", false))
+    say.call("the furnace keeps your old piece", String(r.get("kept", "")) == "scrap_blade")
+    say.call("it rolls a different piece for the same slot", new_id != "scrap_blade")
+    say.call("the new piece is your depth band, not junk", int(Items.get_item(new_id).get("tier", 0)) == 2)
+    say.call("the slot now wears the new piece", String(GameState.equipped.get("weapon", "")) == new_id)
+    say.call("the cost was actually paid", int(GameState.credits) == 0)
+    say.call("the reforge counter moved one", int(GameState.reforges) == before + 1)
+    say.call("the old piece survives in the collection", GameState.owns("scrap_blade"))
+    say.call("a reforge is pure given the seed", Items.reforge("weapon", 4, 999) == Items.reforge("weapon", 4, 999))
+    say.call("a shallow depth rolls tier-1 only", int(Items.get_item(Items.reforge("weapon", 1, 7)).get("tier", 0)) == 1)
+    say.call("reforge cost rises with depth", Items.reforge_cost(12) > Items.reforge_cost(4))
+
+    print("CRAFTPLAY %d/%d" % [tally[0], tally[0] + tally[1]])
+    if tally[1] == 0:
+        print("CRAFTPLAY %d PASSED" % tally[0])
+        _quit_soon(0)
+    else:
+        print("CRAFTPLAY %d FAILED" % tally[1])
         _quit_soon(1)
 
 ## QA: --surfaceplay asserts the Floor Zero hub rules headless.
@@ -3670,6 +3741,8 @@ func _unhandled_input(event: InputEvent) -> void:
                     _open_perks()
                 KEY_K:
                     _open_kennel()
+                KEY_Y:
+                    _open_craft()
                 KEY_M:
                     Sfx.muted = not Sfx.muted
                     GameState.sound_off = Sfx.muted
@@ -5582,7 +5655,7 @@ func _selftest() -> void:
     var known := ["kills", "elites", "bosses", "spells", "race_acts", "gold_banked", "loot",
         "credits_spent", "shops", "extracts", "gold_lost", "depth", "floors", "deaths",
         "look_changes", "vault_buys", "bounties", "runs", "best_purse",
-        "parcels", "caches", "clean_runs", "pets"]
+        "parcels", "caches", "clean_runs", "pets", "reforges"]
     var orphan_conds: Array = []
     for aid in Achievements.all_ids():
         var ad: Dictionary = Achievements.def_of(aid)

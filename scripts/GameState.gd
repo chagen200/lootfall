@@ -37,6 +37,7 @@ var char_race := ""
 var char_cls := ""
 var char_gender := "male"
 var descents := 0              # dives started, survived or not - the lock's counter
+var reforges := 0             # scrapyard re-rolls: monotonic, so a reload cannot replay a pull
 
 var sound_off := false         # audio preference, survives death and save reloads but not a reset
 ## Player-facing feel options (O key). Lives in the save so the rig's preferences
@@ -180,6 +181,55 @@ func grant_and_equip(id: String) -> bool:
 		owned.append(id)
 	equipped[String(it["slot"])] = id
 	return true
+
+# --- THE SCRAPYARD: smelt what you outgrew, gamble a slot back at your depth ---
+
+## What the furnace pays for a slot's current piece (the pawn price). 0 if empty.
+func smelt_value(slot: String) -> int:
+	var id := String(equipped.get(slot, ""))
+	if id == "":
+		return 0
+	return Items.pawn_value(id)
+
+## Cash the slot's piece in for its smelt value. Returns the credits gained, or
+## -1 if the slot is bare. Moves the reforge counter (one-way, like descents).
+func smelt_slot(slot: String) -> int:
+	var id := String(equipped.get(slot, ""))
+	if id == "":
+		return -1
+	var gain := Items.pawn_value(id)
+	equipped.erase(slot)
+	credits += gain
+	save_game()
+	return gain
+
+## Feed the furnace. Pays the depth-priced cost and rolls a fresh piece for the
+## SAME slot out of the deepest floor you have reached. Returns
+## {ok, id, spent, kept}, or {ok:false, reason:"empty"|"poor"[, cost]}. The piece
+## that went in is never destroyed - it stays in `owned`; the fire only re-rolls
+## the SLOT, so a bad pull still leaves your old piece safe in the collection.
+func reforge_slot(slot: String) -> Dictionary:
+	var kept := String(equipped.get(slot, ""))
+	if kept == "":
+		return {"ok": false, "reason": "empty"}
+	var cost := Items.reforge_cost(best_floor)
+	if credits < cost:
+		return {"ok": false, "reason": "poor", "cost": cost}
+	var new_id := Items.reforge(slot, best_floor, _reforge_seed(slot))
+	if new_id == "":
+		return {"ok": false, "reason": "empty"}
+	credits -= cost
+	if not owns(new_id):
+		owned.append(new_id)
+	equipped[slot] = new_id
+	reforges += 1
+	save_game()
+	return {"ok": true, "id": new_id, "spent": cost, "kept": kept}
+
+## A seed that moves forward every time: two rolls never repeat, and a reload
+## cannot replay the same pull because the counter is part of the seed.
+func _reforge_seed(slot: String) -> int:
+	return int(hash(slot) + reforges * 7919 + best_floor * 131)
 
 ## Extraction commit: whatever gear the run is carrying becomes permanent.
 func commit_run(gear_map: Dictionary, ids: Array) -> void:
@@ -361,6 +411,7 @@ func save_game() -> void:
 		"char_cls": char_cls,
 		"char_gender": char_gender,
 		"descents": descents,
+		"reforges": reforges,
 		"look": look,
 		"sound_off": sound_off,
 		"settings": settings,
@@ -418,6 +469,7 @@ func load_game() -> bool:
 	char_cls = String(d.get("char_cls", ""))
 	char_gender = String(d.get("char_gender", "male"))
 	descents = int(d.get("descents", 0))
+	reforges = int(d.get("reforges", 0))
 	# gated by achievements: a colour you have not earned cannot be worn
 	look = Looks.sanitize(d.get("look", {}), achievements)
 	veterans = d.get("veterans", [])
@@ -458,5 +510,6 @@ func reset() -> void:
 	char_cls = ""
 	char_gender = "male"
 	descents = 0
+	reforges = 0
 	stash = {}
 	first_run_done = false

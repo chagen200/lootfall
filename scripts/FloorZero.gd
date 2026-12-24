@@ -31,6 +31,7 @@ const STATIONS := {
 	"perks": Vector2(750.0, 90.0),
 	"kennel": Vector2(-560.0, 330.0),
 	"stairs": Vector2(0.0, 340.0),
+	"scrapyard": Vector2(560.0, 330.0),
 }
 
 const STATION_NAMES := {
@@ -42,6 +43,7 @@ const STATION_NAMES := {
 	"perks": "PERK SHRINE",
 	"kennel": "THE KENNEL",
 	"stairs": "THE STAIRS DOWN",
+	"scrapyard": "THE SCRAPYARD",
 }
 
 ## One-line blurb printed under the focused station's name.
@@ -54,6 +56,7 @@ const STATION_BLURB := {
 	"perks": "permanent upgrades that follow you down",
 	"kennel": "adopt a body that walks beside you into the dark",
 	"stairs": "step down and the crawl begins",
+	"scrapyard": "smelt what you outgrew, or reforge the slot at your depth",
 }
 
 ## The flat glyph that floats over a focused station (Chrome.glyph_points kinds).
@@ -66,6 +69,7 @@ const STATION_GLYPH := {
 	"perks": "spark",
 	"kennel": "chevron",
 	"stairs": "chevron",
+	"scrapyard": "spark",
 }
 
 const REACH := 92.0        # how close a crawler must stand to use a station
@@ -372,6 +376,26 @@ func _building(id: String, p: Vector2, lit: bool) -> void:
 			draw_rect(Rect2(p + Vector2(84.0, -8.0), Vector2(16.0, 16.0)), Color(0.62, 0.48, 0.28))  # a feeding bowl
 			draw_circle(p + Vector2(92.0, 0.0), 5.0, Color(0.90, 0.86, 0.72, 0.5 + 0.3 * absf(sin(_t * 3.0))))
 			draw_rect(Rect2(p + Vector2(-96.0, -22.0 + wag * 0.2), Vector2(3.0, 14.0)), Color(0.55, 0.42, 0.24)) # a tail thumping by the door
+
+		"scrapyard":
+			# a squat brick foundry: chimney, a glowing furnace mouth, an anvil on the apron
+			draw_rect(Rect2(p + Vector2(-64.0, -62.0), Vector2(128.0, 54.0)), Color(0.20, 0.14, 0.12))
+			draw_rect(Rect2(p + Vector2(-74.0, -78.0), Vector2(148.0, 18.0)), roof)
+			draw_rect(Rect2(p + Vector2(34.0, -132.0), Vector2(22.0, 56.0)), Color(0.17, 0.13, 0.12))
+			draw_rect(Rect2(p + Vector2(30.0, -80.0), Vector2(30.0, 10.0)), Color(0.24, 0.18, 0.15))
+			var hearth := 0.5 + 0.5 * sin(_t * 5.0)
+			draw_rect(Rect2(p + Vector2(-26.0, -34.0), Vector2(52.0, 30.0)), Color(0.06, 0.05, 0.05))
+			draw_rect(Rect2(p + Vector2(-20.0, -28.0), Vector2(40.0, 22.0)), Color(1.0, 0.52, 0.20, 0.55 + hearth * 0.35))
+			draw_circle(p + Vector2(0.0, -18.0), 12.0, Color(1.0, 0.72, 0.34, 0.30 + hearth * 0.25))
+			draw_rect(Rect2(p + Vector2(-92.0, -2.0), Vector2(34.0, 20.0)), Color(0.30, 0.26, 0.22))
+			draw_rect(Rect2(p + Vector2(-84.0, -16.0), Vector2(16.0, 16.0)), Color(0.34, 0.30, 0.26))
+			draw_rect(Rect2(p + Vector2(62.0, -6.0), Vector2(30.0, 22.0)), Color(0.28, 0.24, 0.20))
+			draw_rect(Rect2(p + Vector2(70.0, -20.0), Vector2(14.0, 16.0)), Color(0.32, 0.28, 0.24))
+			draw_rect(Rect2(p + Vector2(56.0, 14.0), Vector2(44.0, 8.0)), Color(0.20, 0.20, 0.24))
+			draw_rect(Rect2(p + Vector2(66.0, 6.0), Vector2(24.0, 10.0)), Color(0.36, 0.36, 0.40))
+			for i in 3:
+				var sx := -40.0 + float(i) * 22.0
+				draw_rect(Rect2(p + Vector2(sx, 16.0), Vector2(10.0, 8.0)), Color(0.26, 0.22, 0.18))
 		"stairs":
 			# a stone stairwell dropping out of the plaza, with a warm glow from below
 			draw_rect(Rect2(p + Vector2(-120.0, -36.0), Vector2(240.0, 96.0)), Color(0.06, 0.06, 0.08))

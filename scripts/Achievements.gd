@@ -79,6 +79,8 @@ const DEFS := {
 	"runs_10": {"name": "Back For More", "desc": "Start ten runs.", "ap": 15, "cat": "mastery", "cond": {"runs": 10}},
 	"kennel_first": {"name": "Not Alone Down Here", "desc": "Adopt your first companion.", "ap": 10, "cat": "mastery", "cond": {"pets": 1}},
 	"kennel_three": {"name": "A Strange Family", "desc": "Adopt three companions.", "ap": 20, "cat": "mastery", "cond": {"pets": 3}},
+	"scrapyard_first": {"name": "Second Life", "desc": "Reforge a piece at the scrapyard.", "ap": 10, "cat": "mastery", "cond": {"reforges": 1}},
+	"scrapyard_ten": {"name": "Furnace Tender", "desc": "Reforge ten pieces at the scrapyard.", "ap": 25, "cat": "mastery", "cond": {"reforges": 10}},
 }
 
 func _ready() -> void:
