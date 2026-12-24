@@ -904,6 +904,22 @@ func _capture_after(sec: float) -> void:
             add_child(be)
             be.set_kind(String(kinds[i]))
             be.global_position = base + Vector2(-120.0 + 120.0 * float(i), -90.0)
+            # stage the RHYTHM too, not just the skin, and freeze it: the shot should
+            # catch the tell itself. A brute mid-telegraph, a darter mid-circle.
+            be.set_physics_process(false)
+            if pn != null:
+                be._target = pn
+                if be.windup_time > 0.0 and be.preferred_range > 0.0:
+                    be.mode = "orbit"
+                    be.mode_t = 0.62
+                    be.mode_full = 1.2
+                    be.orbit_side = 1.0
+                elif be.windup_time > 0.0:
+                    be.mode = "windup"
+                    be.mode_t = be.windup_time * 0.45
+                    be.mode_full = be.windup_time
+                    be.lunge_dir = (pn.global_position - be.global_position).normalized()
+            be.queue_redraw()
     if _want_gate and is_instance_valid(fm):
         fm.boss_defeated = true
         if carried <= 0:
