@@ -84,6 +84,23 @@ var net_id := 0        ## stable id the host hands out; clients address damage t
 var ghost := false     ## a client's mirror of the host's enemy: drawn, never simulated
 var _placed := false   ## has this mirror been put on the map at least once
 
+# ---- trash behaviour: three threat rhythms, not one chase with three numbers ----
+## chase   - walk you down, touch you (the baseline wretch)
+## orbit   - keep a distance and circle, then dart in on a windup
+## windup  - a hard tell, then a straight lunge you can step out of
+## recover - spent and open: the window where your steel counts for more
+var mode := "chase"
+var mode_t := 0.0
+var mode_full := 1.0       ## the length mode_t started at, so cues can ramp 0->1
+var orbit_side := 1.0
+var preferred_range := 0.0   ## >0: keep this gap and circle before committing
+var windup_time := 0.0       ## >0: mobs telegraphed before they lunge
+var lunge_speed := 0.0
+var lunge_time := 0.0
+var recover_time := 0.0
+var punish_mult := 1.0       ## damage taken while spent
+var lunge_dir := Vector2.ZERO
+
 func _ready() -> void:
     add_to_group("enemies")
     if ghost:
@@ -154,8 +171,10 @@ func _physics_process(delta: float) -> void:
         var sm: float = Rules.mult("enemy_speed") if Rules != null else 1.0
         if is_boss and slam_state == 3:
             push = _charge_dir * CHARGE_SPEED * sm
-        else:
+        elif is_boss:
             push = chase_dir() * speed * sm
+        else:
+            push = _trash_think(delta, sm)
             ## Sanctuary: an owned house throws monsters off its ward ring, so a
             ## party can actually rest instead of fighting at the doorstep.
             if is_instance_valid(_target) and bool(_target.get("in_sanctuary")):
@@ -247,12 +266,92 @@ func chase_dir() -> Vector2:
         return Vector2.ZERO
     return to.normalized()
 
+## The trash brain. Returns this frame's own locomotion (knockback is added outside).
+## Every state is readable: an orbiter telegraphs before it darts, a lunger commits
+## on a straight line you can step out of, and a spent mob is open for the punish.
+func _trash_think(delta: float, sm: float) -> Vector2:
+    mode_t = maxf(0.0, mode_t - delta)
+    var to := Vector2.ZERO
+    var dist := 0.0
+    if is_instance_valid(_target):
+        to = _target.global_position - global_position
+        dist = to.length()
+    match mode:
+        "orbit":
+            if dist < 1.0:
+                return Vector2.ZERO
+            var tangent := Vector2(-to.y, to.x).normalized() * orbit_side
+            var radial := to.normalized()
+            if mode_t <= 0.0:
+                _wind_up()
+                return Vector2.ZERO
+            # hold the ring, then slide inward as the orbit winds down
+            var bite := clampf(1.0 - mode_t / maxf(mode_full, 0.001), 0.0, 1.0)
+            return (tangent * 0.95 + radial * (0.10 + 0.55 * bite)) * speed * 0.85 * sm
+        "windup":
+            if mode_t <= 0.0:
+                lunge_dir = to.normalized() if dist > 1.0 else Vector2.ZERO
+                mode = "lunge"
+                mode_t = lunge_time
+            return Vector2.ZERO
+        "lunge":
+            if mode_t <= 0.0:
+                mode = "recover"
+                mode_t = recover_time
+                if Sfx != null:
+                    Sfx.play("windup", -8.0)      # the spent wheeze, quieter than the tell
+            return lunge_dir * lunge_speed * sm
+        "recover":
+            if mode_t <= 0.0:
+                mode = "chase"
+                if preferred_range > 0.0:
+                    mode_t = randf_range(0.7, 1.5)
+                    orbit_side = 1.0 if randf() < 0.5 else -1.0
+                    return Vector2.ZERO
+            return Vector2.ZERO
+        _:  # chase
+            if preferred_range > 0.0 and dist < preferred_range and dist > 1.0:
+                mode = "orbit"
+                mode_t = randf_range(0.8, 1.6)
+                mode_full = mode_t
+                orbit_side = 1.0 if randf() < 0.5 else -1.0
+                return Vector2.ZERO
+            if windup_time > 0.0 and dist < touch_range + 46.0 and dist > 1.0 and mode_t <= 0.0:
+                _wind_up()
+                return Vector2.ZERO
+            return chase_dir() * speed * sm
+
+## Commit to a telegraph. Shared so every lunger announces itself the same way.
+func _wind_up() -> void:
+    if windup_time <= 0.0:
+        lunge_dir = chase_dir()
+        mode = "lunge"
+        mode_t = lunge_time
+        return
+    mode = "windup"
+    mode_t = windup_time
+    if Sfx != null:
+        Sfx.play("windup", -5.0)
+    if Juice != null and is_inside_tree():
+        var c := _tell_color()
+        Juice.ring(get_parent(), global_position, c, 26.0, windup_time, 2.0)
+
+## Tell colour per family: orange heavy, cyan skitter, red baseline.
+func _tell_color() -> Color:
+    if punish_mult >= 1.6:
+        return Color(1.0, 0.62, 0.22)
+    if lunge_speed >= 380.0:
+        return Color(0.45, 0.92, 1.0)
+    return Color(1.0, 0.40, 0.32)
+
 ## Contact damage. Returns true if it landed this frame.
 func _try_touch() -> bool:
     if _touch > 0.0 or not is_instance_valid(_target):
         return false
     if bool(_target.get("sheltered")):
         return false              # you cannot be touched inside a safehouse
+    if windup_time > 0.0 and mode != "lunge":
+        return false              # this one does not claw idly: it commits, then it lands
     if global_position.distance_to(_target.global_position) > touch_range:
         return false
     _touch = touch_cd
@@ -277,6 +376,15 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
     # THE SWITCHBOARD scales incoming steel; x1.00 by default, the host flips it live
     if Rules != null:
         amount = int(round(float(amount) * Rules.mult("damage_dealt")))
+    # spent and open: hitting a mob inside its recovery window is the whole point
+    if mode == "recover" and punish_mult > 1.0:
+        amount = int(round(float(amount) * punish_mult))
+    # a real hit inside a tell cancels it -- the telegraph is a promise, not a script
+    if mode == "windup" and amount >= 6:
+        mode = "recover"
+        mode_t = recover_time * 0.5
+        if Juice != null and is_inside_tree():
+            Juice.burst(get_parent(), global_position, _tell_color(), 6, 70.0, 0.18)
     health = max(0, health - amount)
     _flash = 0.12
     if Juice != null and is_inside_tree() and amount < 9000:
@@ -366,6 +474,23 @@ func _draw_intent(s: float) -> void:
     var d := chase_dir()
     if d.length() < 0.01:
         return
+    # the tell: while winding up, paint the line it is about to take. Vector, not art,
+    # so the cue reads even on a silhouette that has no sheet yet.
+    if mode == "windup":
+        var c := _tell_color()
+        var reach: float = lunge_speed * lunge_time
+        var k: float = 1.0 - clampf(mode_t / maxf(windup_time, 0.001), 0.0, 1.0)
+        draw_line(Vector2.ZERO, d * reach, Color(c.r, c.g, c.b, 0.10 + 0.22 * k), 3.0 + 6.0 * k)
+        draw_arc(Vector2.ZERO, 15.0 * s + 8.0 * k, 0.0, TAU, 22, Color(c.r, c.g, c.b, 0.85), 2.0)
+        return
+    if mode == "lunge":
+        var lc := _tell_color()
+        draw_line(-d * 26.0, d * 12.0, Color(lc.r, lc.g, lc.b, 0.35), 7.0)
+        return
+    if mode == "recover":
+        # spent: a dull, dimmed body marker tells you the window is open
+        draw_arc(Vector2.ZERO, 13.0 * s, 0.0, TAU, 18, Color(0.55, 0.55, 0.62, 0.55), 1.5)
+        return
     var p: Vector2 = d * (18.0 * s)
     var side := Vector2(-d.y, d.x)
     draw_colored_polygon(PackedVector2Array([
@@ -375,6 +500,8 @@ func _draw_intent(s: float) -> void:
 ## Archetypes: same threat model (easy), three readable silhouettes.
 func set_kind(k: String) -> void:
     kind = k
+    mode = "chase"
+    mode_t = 0.0
     match kind:
         "skitter", "crawler", "hound", "sporeling", "wisp", "bat", "rat":
             max_health = 16
@@ -384,6 +511,14 @@ func set_kind(k: String) -> void:
             touch_range = 20.0
             hit_radius = 11.0
             knockback = 340.0
+            # THE DARTER: will not brawl. Circles just out of reach, then a fast tell
+            # and a short hop in. Squishy, so the counter-play is patience, not trade.
+            preferred_range = 96.0
+            windup_time = 0.26
+            lunge_speed = 430.0
+            lunge_time = 0.16
+            recover_time = 0.55
+            punish_mult = 1.5
         "brute", "sentinel", "golem", "ogre":
             max_health = 62
             health = 62
@@ -392,6 +527,14 @@ func set_kind(k: String) -> void:
             touch_range = 28.0
             hit_radius = 18.0
             knockback = 120.0
+            # THE COMMITTER: slow walk, a long orange tell, a heavy straight line,
+            # then a long spent window. Beat it by stepping aside -- never by trading.
+            preferred_range = 0.0
+            windup_time = 0.62
+            lunge_speed = 330.0
+            lunge_time = 0.30
+            recover_time = 1.05
+            punish_mult = 1.75
         _:
             max_health = 30
             health = 30
@@ -400,4 +543,11 @@ func set_kind(k: String) -> void:
             touch_range = 24.0
             hit_radius = 14.0
             knockback = 260.0
+            # THE GRAZER: no trick, just pressure. Walk you down and bleed you.
+            preferred_range = 0.0
+            windup_time = 0.0
+            lunge_speed = 0.0
+            lunge_time = 0.0
+            recover_time = 0.0
+            punish_mult = 1.0
     queue_redraw()

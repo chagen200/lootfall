@@ -4237,6 +4237,72 @@ func _selftest() -> void:
     bfz.queue_free()
     bsum.queue_free()
     pv.queue_free()
+
+    # --- trash rhythms: three threats with three answers, not one chase ---
+    var dart = ENEMY_SCRIPT.new()
+    add_child(dart)
+    dart.set_kind("skitter")
+    var commit = ENEMY_SCRIPT.new()
+    add_child(commit)
+    commit.set_kind("brute")
+    var graze = ENEMY_SCRIPT.new()
+    add_child(graze)
+    graze.set_kind("wretch")
+    _check("the darter holds a ring (%.0fpx) while the others just close" % dart.preferred_range,
+        dart.preferred_range > 60.0 and commit.preferred_range == 0.0 and graze.preferred_range == 0.0)
+    _check("only the committer sells a long tell (%.2fs vs %.2fs)" % [commit.windup_time, graze.windup_time],
+        commit.windup_time > 0.5 and graze.windup_time == 0.0)
+    _check("the punish window is worth chasing (x%.2f vs x%.2f)" % [commit.punish_mult, graze.punish_mult],
+        commit.punish_mult > 1.5 and graze.punish_mult == 1.0)
+    var pt2 := PLAYER_SCRIPT.new()
+    add_child(pt2)
+    pt2.global_position = Vector2.ZERO
+    pt2.health = 100
+    pt2.snapshot_base()
+    dart._target = pt2
+    dart.global_position = Vector2(40, 0)   # already inside its ring: it should circle, not brawl
+    dart._trash_think(0.016, 1.0)
+    var circle: Vector2 = dart._trash_think(0.016, 1.0)
+    _check("a darter inside its ring circles more than it closes (%s, sideways %.0f vs inward %.0f)" % [
+        dart.mode, absf(circle.y), absf(circle.x)],
+        dart.mode == "orbit" and absf(circle.y) > absf(circle.x) * 1.5)
+    commit._target = pt2
+    commit.global_position = Vector2(0, 60)
+    commit._trash_think(0.016, 1.0)
+    _check("a committer spends a tell before it moves (%s, %.2fs left)" % [commit.mode, commit.mode_t],
+        commit.mode == "windup" and commit.mode_t > 0.4)
+    var told: bool = commit._try_touch()
+    _check("a tell on its own spills no blood (hit %s, hp %d)" % [told, pt2.health],
+        not told and pt2.health == 100)
+    var chp0: int = commit.health
+    commit.take_damage(10)
+    _check("steel inside a tell cancels it (%s, %d -> %d hp)" % [commit.mode, chp0, commit.health],
+        commit.mode == "recover" and commit.health <= chp0)
+    commit.mode = "windup"
+    commit.mode_t = 0.0
+    commit._trash_think(0.01, 1.0)
+    _check("an uncancelled tell resolves into the lunge (%s, dir len %.2f)" % [
+        commit.mode, commit.lunge_dir.length()], commit.mode == "lunge")
+    var open = ENEMY_SCRIPT.new()
+    add_child(open)
+    open.set_kind("brute")
+    open.max_health = 500
+    open.health = 500
+    var hp_a: int = open.health
+    open.mode = "recover"
+    open.take_damage(20)
+    var open_hit: int = hp_a - open.health
+    var hp_b: int = open.health
+    open.mode = "chase"
+    open.take_damage(20)
+    var walk_hit: int = hp_b - open.health
+    _check("the same blade bites harder on a spent mob (%d vs %d)" % [open_hit, walk_hit],
+        open_hit > walk_hit and walk_hit > 0)
+    dart.queue_free()
+    commit.queue_free()
+    graze.queue_free()
+    open.queue_free()
+    pt2.queue_free()
     fm.floor_num = 1
     GameState.reset()
     GameState.credits = 400

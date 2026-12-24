@@ -24,10 +24,18 @@ var hero_name := ""                  # display name: chat, kill feed, the grudge
 var last_hit_by := ""                # who last swung at this body
 var room_rect := Rect2()             # non-empty: the safehouse interior - the body stays inside this rect
 
+## Every family lands a different KIND of strike, not the same strike with different
+## numbers. `verb` names the feel; the rest are that verb's own knobs.
+##   cleave - heavy commit: widest arc, highest reach, steps you in, roots you for it
+##   volley - three pellets in a fan, each its own line, each hits only the NEAREST
+##   chain  - self-burst that keeps jumping to whatever stands near its victim
 const FAMILY_STATS := {
-    "sword": {"range": 46.0, "arc_deg": 110.0, "damage": 12, "cooldown": 0.32},
-    "gun":   {"range": 260.0, "arc_deg": 18.0,  "damage": 9,  "cooldown": 0.22},
-    "magic": {"range": 90.0,  "arc_deg": 360.0, "damage": 7,  "cooldown": 0.50},
+    "sword": {"range": 54.0, "arc_deg": 130.0, "damage": 12, "cooldown": 0.42,
+        "verb": "cleave", "lunge": 190.0, "commit": 0.14},
+    "gun":   {"range": 260.0, "arc_deg": 18.0,  "damage": 6,  "cooldown": 0.30,
+        "verb": "volley", "pellets": 3, "spread": 8.0, "recoil": 130.0},
+    "magic": {"range": 90.0,  "arc_deg": 360.0, "damage": 6,  "cooldown": 0.55,
+        "verb": "chain", "hops": 2, "hop_range": 170.0, "hop_frac": 0.55},
 }
 
 var speed := 240.0
@@ -85,6 +93,15 @@ var gear := {}
 var _base := {}
 
 var _attack_cd := 0.0
+var _lunge_t := 0.0            # sword: forward step carried by the cleave
+var _lunge_dir := Vector2.ZERO
+var _lunge_power := 0.0
+var _recoil_t := 0.0           # gun: the fan shoves the body back a step
+var _recoil_dir := Vector2.ZERO
+var _recoil_power := 0.0
+var _commit := 0.0             # sword: dash locked out while the heavy swing lands
+var snare_time := 0.0          # jungle spores / asylum wails slow the legs
+var snare_mult := 1.0
 var _dash_cd := 0.0
 var _dash_time := 0.0
 var _dash_dir := Vector2.ZERO
@@ -207,7 +224,15 @@ func _physics_process(delta: float) -> void:
         _dash_time = max(0.0, _dash_time - delta)
         velocity = _dash_dir * speed * 2.6
     else:
-        velocity = dir.normalized() * speed
+        velocity = dir.normalized() * speed * (snare_mult if snare_time > 0.0 else 1.0)
+        if _lunge_t > 0.0:
+            velocity += _lunge_dir * _lunge_power
+        if _recoil_t > 0.0:
+            velocity += _recoil_dir * _recoil_power
+    _lunge_t = max(0.0, _lunge_t - delta)
+    _recoil_t = max(0.0, _recoil_t - delta)
+    _commit = max(0.0, _commit - delta)
+    snare_time = max(0.0, snare_time - delta)
     move_and_slide()
 
     # Inside the safehouse interior the room is the world: clamp the body to it.
@@ -278,7 +303,6 @@ func attack() -> int:
     if mimic_style == "bolt":
         _mimic_bolt()
         return 0
-    var hits := 0
     if Sfx != null:
         Sfx.play("swing", -2.0)
     _set_anim("attack", 0.22)
@@ -299,25 +323,119 @@ func attack() -> int:
                 Juice.ring(get_parent(), global_position, glow, 30.0, 0.22, 2.0)
             else:
                 Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, glow)
+    var fam := "mimic" if mimic_style != "" else weapon_family
+    match fam:
+        "gun":
+            return _volley(dmg)
+        "magic":
+            var cooked: Array = _arc_pass(dmg, Vector2.ZERO, false)
+            return cooked.size() + _chain(cooked, dmg)
+        _:
+            var cut: Array = _arc_pass(dmg, Vector2.ZERO, false)
+            if fam == "sword":
+                _lunge(float(FAMILY_STATS["sword"].get("lunge", 190.0)))
+            return cut.size()
+
+## GUN: a fan of `pellets`, each shot its own line, and each line only ever lands on
+## its NEAREST body. Fanned at one target it still counts once; fired point-blank into
+## a crowd it counts once per pellet. The fan also shoves the shooter back a step.
+func _volley(dmg: int) -> int:
+    var s: Dictionary = FAMILY_STATS["gun"]
+    var n := int(s.get("pellets", 3))
+    var spread := float(s.get("spread", 8.0))
+    var hits := 0
+    for i in range(n):
+        var off := 0.0 if n <= 1 else lerpf(-spread, spread, float(i) / float(n - 1))
+        var aim: Vector2 = facing.rotated(deg_to_rad(off))
+        if Juice != null and is_inside_tree():
+            Juice.burst(get_parent(), global_position + aim * 26.0, _weapon_glow(), 3, 44.0, 0.12)
+        hits += _arc_pass(dmg, aim, true).size()
+    _recoil_t = 0.10
+    _recoil_dir = -facing
+    _recoil_power = float(s.get("recoil", 130.0))
+    return hits
+
+## MAGIC: the burst does not end where it started. From the last body it cooked, the
+## spell jumps to the nearest untouched thing, twice, at a discount.
+func _chain(cooked: Array, dmg: int) -> int:
+    if cooked.is_empty():
+        return 0
+    var s: Dictionary = FAMILY_STATS["magic"]
+    var hops := int(s.get("hops", 2))
+    var reach := float(s.get("hop_range", 170.0))
+    var frac := float(s.get("hop_frac", 0.55))
+    var seen: Array = []
+    for n in cooked:
+        if is_instance_valid(n):
+            seen.append(n)
+    if seen.is_empty():
+        return 0
+    var from: Vector2 = (seen[seen.size() - 1] as Node2D).global_position
+    var extra := 0
+    for i in range(hops):
+        var best: Node2D = null
+        var bd := reach * reach
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if seen.has(e) or e.ghost:
+                continue
+            var d: float = from.distance_squared_to(e.global_position)
+            if d < bd:
+                bd = d
+                best = e
+        if best == null:
+            break
+        if Juice != null and is_inside_tree():
+            Juice.burst(get_parent(), (from + best.global_position) * 0.5, Color(0.72, 0.86, 1.0), 5, 30.0, 0.14)
+            Juice.burst(get_parent(), best.global_position, Color(0.85, 0.92, 1.0), 4, 26.0, 0.12)
+        best.take_damage(maxi(1, int(round(float(dmg) * frac))), from)
+        seen.append(best)
+        from = best.global_position
+        extra += 1
+    return extra
+
+## SWORD: the cleave commits. A short forward step rides the swing and the dash is
+## locked out for the wind-down, so a whiffed heavy is a real cost, not a free reset.
+func _lunge(power: float) -> void:
+    _lunge_t = 0.12
+    _lunge_dir = facing
+    _lunge_power = power
+    _commit = float(FAMILY_STATS["sword"].get("commit", 0.14))
+
+## One resolution pass over everything the strike can touch. Empty `aim` means the
+## body's facing. `nearest_only` keeps just the closest target in each pool (gun
+## pellets), otherwise everything caught in the arc takes it (cleave, burst).
+func _arc_pass(dmg: int, aim: Vector2, nearest_only: bool) -> Array:
+    var out: Array = []
+    var picked: Array = []
     for e in get_tree().get_nodes_in_group("enemies"):
-        if attack_hits(e.global_position, e.hit_radius):
-            if e.ghost:
-                # the host owns enemy hp; a client only asks it to apply damage
-                Net.report_hit(e.net_id, dmg, global_position)
-            else:
-                e.take_damage(dmg, global_position)
-            hits += 1
+        if attack_hits(e.global_position, e.hit_radius, aim):
+            picked.append(e)
+    if nearest_only:
+        picked = _nearest(picked)
+    for e in picked:
+        if e.ghost:
+            # the host owns enemy hp; a client only asks it to apply damage
+            Net.report_hit(e.net_id, dmg, global_position)
+        else:
+            e.take_damage(dmg, global_position)
+    out.append_array(picked)
     # Local crew: friendly fire is ON -- a stray swing lands on a teammate, and a
     # crewmate you flatten remembers it. The grudge ledger is real.
     if not is_bot:
+        var crew: Array = []
         for h in get_tree().get_nodes_in_group("player"):
             if h == self or not h.is_bot or h.health <= 0:
                 continue
-            if attack_hits(h.global_position, 16.0):
-                h.take_damage(dmg, global_position, hero_name)
-                hits += 1
+            if attack_hits(h.global_position, 16.0, aim):
+                crew.append(h)
+        if nearest_only:
+            crew = _nearest(crew)
+        for h in crew:
+            h.take_damage(dmg, global_position, hero_name)
+        out.append_array(crew)
     # rival crawlers: same arc, but the swing is only a request - the host vets the
     # team table, and a fireteam can never be split by a stray swing
+    var rivals: Array = []
     for h in get_tree().get_nodes_in_group("party_hero"):
         if not ("hp" in h) or int(h.hp) <= 0:
             continue
@@ -325,28 +443,47 @@ func attack() -> int:
             continue
         if Net.pact_harmless(Net.my_id(), int(h.net_id)):
             continue                                   # a sworn truce: the swing passes through
-        if attack_hits(h.global_position, 14.0):
-            Net.pvp_hit(int(h.net_id), dmg, global_position.x, global_position.y)
-            hits += 1
-    return hits
+        if attack_hits(h.global_position, 14.0, aim):
+            rivals.append(h)
+    if nearest_only:
+        rivals = _nearest(rivals)
+    for h in rivals:
+        Net.pvp_hit(int(h.net_id), dmg, global_position.x, global_position.y)
+    out.append_array(rivals)
+    return out
+
+## The single closest body of a set - what a pellet line actually lands on.
+func _nearest(nodes: Array) -> Array:
+    if nodes.size() < 2:
+        return nodes
+    var best: Node2D = nodes[0]
+    var bd := global_position.distance_squared_to(best.global_position)
+    for i in range(1, nodes.size()):
+        var d: float = global_position.distance_squared_to((nodes[i] as Node2D).global_position)
+        if d < bd:
+            bd = d
+            best = nodes[i]
+    return [best]
 
 ## Pure geometry: is a target inside this strike's range + facing arc?
-## A worn form measures by the corpse's own reach and gait.
-func attack_hits(target: Vector2, target_radius: float) -> bool:
+## A worn form measures by the corpse's own reach and gait. A non-zero `aim` overrides
+## the facing, which is how a fanned pellet asks "what is on MY line".
+func attack_hits(target: Vector2, target_radius: float, aim: Vector2 = Vector2.ZERO) -> bool:
     var to := target - global_position
     var dist := to.length()
+    var f: Vector2 = aim if aim.length() > 0.0001 else facing
     if mimic_time > 0.0 and not mimic_attack.is_empty():
         if dist > float(mimic_attack.get("range", 40.0)) + target_radius:
             return false
         if dist <= 0.001:
             return true
-        return absf(rad_to_deg(facing.angle_to(to))) <= float(mimic_attack.get("arc", 120.0)) * 0.5
+        return absf(rad_to_deg(f.angle_to(to))) <= float(mimic_attack.get("arc", 120.0)) * 0.5
     var s: Dictionary = FAMILY_STATS[weapon_family]
     if dist > float(s["range"]) + target_radius:
         return false
     if dist <= 0.001:
         return true
-    var ang := absf(rad_to_deg(facing.angle_to(to)))
+    var ang := absf(rad_to_deg(f.angle_to(to)))
     return ang <= float(s["arc_deg"]) * 0.5
 
 ## The worn corpse's ranged strike: a bolt of its colour, straight downrange.
@@ -363,8 +500,14 @@ func _mimic_bolt() -> void:
         "speed": 540.0, "pierce": 1, "color": c,
     }, facing)
 
+## Slow the legs for a beat. Spores root you in place, asylum wails drag your feet;
+## the slow is on MOVEMENT only, so you keep your swing and your dash to answer it.
+func snare(dur: float, mult: float = 0.45) -> void:
+    snare_time = maxf(snare_time, dur)
+    snare_mult = clampf(mult, 0.1, 1.0)
+
 func dash() -> bool:
-    if _dash_cd > 0.0 or _dash_time > 0.0:
+    if _dash_cd > 0.0 or _dash_time > 0.0 or _commit > 0.0:
         return false
     _dash_cd = 0.9
     _dash_time = 0.16
