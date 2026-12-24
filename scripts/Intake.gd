@@ -662,6 +662,12 @@ func _open_shop() -> void:
 		GameState.credits = _shop.purse
 		GameState.save_game()
 		_refresh())
+	## The buy-back counter banks itself (it writes the stash/owned directly, the same
+	## way a lobby buy does). Here we only settle the credits the sale raised.
+	_shop.sold.connect(func(_id: String, _pay: int, _kind: String) -> void:
+		GameState.credits = _shop.purse
+		GameState.save_game()
+		_refresh())
 	_shop.bought.connect(func(id: String, _cost: int) -> void:
 		GameState.grant_and_equip(id)            # permanent: this is banked gear
 		GameState.credits = _shop.purse

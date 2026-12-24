@@ -187,6 +187,21 @@ static func consumable_price(id: String, floor_no: int = 1) -> int:
     var mult := minf(1.9, 1.0 + 0.14 * float(f - 2))
     return maxi(5, int(floor(float(base) * mult / 5.0)) * 5)   # round DOWN to 5g: never past 1.9x
 
+## What the stall pays to take a good back off your hands: half its SHELF price,
+## floored, never under 1g. Deliberately NOT depth-scaled - a deep vendor pays the
+## same book price, so walking down a floor to inflate a buy-back is not a money loop.
+static func pawn_value(id: String) -> int:
+    var it := get_item(id)
+    if it.is_empty():
+        return 0
+    return maxi(1, int(float(it["price"]) * 0.5))
+
+static func draught_pawn_value(id: String) -> int:
+    var c := consumable(id)
+    if c.is_empty():
+        return 0
+    return maxi(1, int(float(c.get("price", 25)) * 0.5))
+
 static func consumable_name(id: String) -> String:
     var c := consumable(id)
     return String(c.get("name", id))

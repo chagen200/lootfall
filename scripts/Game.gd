@@ -105,6 +105,7 @@ var _want_exitplay := false      # QA: --exitplay walks the whole exit ladder
 var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op prestige rules
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
 var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
+var _want_pawnplay := false      # QA: --pawnplay asserts the stall's buy-back page
 var _want_stashgate := false     # QA: --stashgate proves a lobby draught reaches the pack
 var _want_tutorial := false      # QA: --tutorial draws the FIRST DIVE board in a shot
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
@@ -211,6 +212,11 @@ func _ready() -> void:
             _want_shopgate = true
             if _pick == "":
                 _pick = "human,wretch"   # a gate that lands on the title screen is a gate that hangs
+        elif s == "--pawnplay":
+            # QA: assert the stall's buy-back page headless (sell draughts, pawn spares)
+            _want_pawnplay = true
+            if _pick == "":
+                _pick = "human,wretch"
         elif s == "--stashgate":
             _want_stashgate = true
             if _pick == "":
@@ -981,6 +987,8 @@ func _build_scene() -> void:
         _shopgate.call_deferred()
     if _want_stashgate:
         _stashgate.call_deferred()
+    if _want_pawnplay:
+        _pawnplay.call_deferred()
     if _want_pactplay:
         _pactplay.call_deferred()
     if _want_crawl > 0:
@@ -1456,6 +1464,139 @@ func _stashgate() -> void:
         _quit_soon(0)
     else:
         print("STASHGATE %d FAILED" % tally[1])
+        _quit_soon(1)
+
+## QA: the stall's buy-back counter (lobby only). Opens a real stall on the sell page,
+## cashes in a draught and a bare spare for real, and reads the rows and the purse it
+## actually moves - a pawn that only exists in code is no pawn. Every expected number
+## is derived from Items, not hard-coded, so the book can never drift from the test.
+func _pawnplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    for i in 3:
+        await get_tree().process_frame
+
+    ## The book first: pricing has to be safe on paper before we trust the till.
+    var book_half := int(float(Items.get_item("scrap_blade")["price"]) * 0.5)   # 60 -> 30
+    var book_dr := int(float(Items.consumable("heal_potion")["price"]) * 0.5)   # 25 -> 12
+    say.call("a spare pawns for half its shelf (scrap_blade -> %dg)" % Items.pawn_value("scrap_blade"),
+        Items.pawn_value("scrap_blade") == book_half)
+    say.call("a draught pawns for half its shelf (heal -> %dg)" % Items.draught_pawn_value("heal_potion"),
+        Items.draught_pawn_value("heal_potion") == book_dr)
+    say.call("an unknown good pawns for nothing",
+        Items.pawn_value("no_such_thing") == 0 and Items.draught_pawn_value("no_such_thing") == 0)
+    ## The counter is NOT depth-scaled: even a deep vendor pays less than the shallow
+    ## shelf, so descending to inflate a buy-back can never become a money loop.
+    say.call("a deep vendor still pays under the shallow shelf (%dg vs %dg at floor 9)" % [
+            Items.pawn_value("scrap_blade"), Items.price_at("scrap_blade", 9)],
+        Items.pawn_value("scrap_blade") < Items.price_at("scrap_blade", 9))
+
+    ## A live lobby stall, with a bare spare and two draughts to cash in.
+    var keep_stash := GameState.stash.duplicate(true)
+    var keep_owned := GameState.owned.duplicate()
+    var keep_equipped := GameState.equipped.duplicate(true)
+    var keep_credits := GameState.credits
+
+    GameState.owned = ["scrap_blade", "warcleaver", "padded_vest"]
+    GameState.equipped = {"weapon": "warcleaver", "armor": "padded_vest"}
+    GameState.stash = {"heal_potion": 2, "greater_potion": 1}
+
+    var lobby = SHOP_SCRIPT.new()
+    lobby.mode = "lobby"
+    lobby.floor_no = 3
+    lobby.purse = 100
+    lobby.owned = GameState.owned.duplicate()
+    lobby.scope = GameState.equipped.duplicate()
+    add_child(lobby)
+    lobby.page = 2
+    lobby._sel = 0
+    lobby._refresh()
+
+    var ids: Array = lobby._ids()
+    say.call("the sell page lists stash draughts and the bare spare (%s)" % str(ids),
+        ids.has("greater_potion") and ids.has("heal_potion") and ids.has("scrap_blade"))
+    say.call("the sell page never offers worn gear (%s)" % str(ids),
+        not ids.has("warcleaver") and not ids.has("padded_vest"))
+    say.call("the purse line names the counter", String(lobby._purse_lbl.text).contains("SELL"))
+    var harow: int = ids.find("heal_potion")
+    var sarow: int = ids.find("scrap_blade")
+    say.call("a draught row shows its stack and what it pays",
+        String(lobby._line(harow)).contains("x2") and String(lobby._line(harow)).contains("+%dg" % book_dr))
+    say.call("a spare row tags itself SPARE and its price",
+        String(lobby._line(sarow)).contains("SPARE") and String(lobby._line(sarow)).contains("+%dg" % book_half))
+
+    var fired := [0, ""]
+    var on_sold := func(_id: String, _pay: int, kind: String) -> void:
+        fired[0] += 1
+        fired[1] = kind
+    lobby.sold.connect(on_sold)
+
+    ## Sell one of two draughts: the stack shrinks, the purse grows by the book price.
+    lobby._sel = harow
+    lobby._buy(harow)
+    say.call("selling one of two keeps the stack (%s)" % str(GameState.stash),
+        int(GameState.stash.get("heal_potion", 0)) == 1 and lobby.purse == 100 + book_dr)
+    say.call("the sale raised a draught signal (%d, %s)" % [fired[0], fired[1]],
+        fired[0] == 1 and fired[1] == "draught")
+
+    ## Sell the last one: the stack clears entirely and drops off the counter.
+    ids = lobby._ids()
+    say.call("a still-stacked draught stays listed (%s)" % str(ids), ids.has("heal_potion"))
+    lobby._sel = ids.find("heal_potion")
+    lobby._buy(lobby._sel)
+    say.call("selling the last draught clears the stack (%s)" % str(GameState.stash),
+        not GameState.stash.has("heal_potion") and lobby.purse == 100 + book_dr + book_dr)
+    say.call("the cleared draught drops off the counter (%s)" % str(lobby._ids()),
+        not lobby._ids().has("heal_potion"))
+
+    ## Pawn the bare spare: it leaves the rack, the worn gear stays on your back.
+    ids = lobby._ids()
+    lobby._sel = ids.find("scrap_blade")
+    lobby._buy(lobby._sel)
+    say.call("a spare leaves the rack when pawned (%d owned)" % GameState.owned.size(),
+        not GameState.owned.has("scrap_blade") and GameState.owned.size() == 2)
+    say.call("the purse took the spare's half-price (%dg)" % lobby.purse,
+        lobby.purse == 100 + book_dr + book_dr + book_half)
+    say.call("worn gear stays worn through every sale (%s)" % str(GameState.equipped),
+        String(GameState.equipped.get("weapon", "")) == "warcleaver"
+            and String(GameState.equipped.get("armor", "")) == "padded_vest")
+    say.call("the sale raised a gear signal (%d, %s)" % [fired[0], fired[1]],
+        fired[0] == 3 and fired[1] == "gear")
+
+    ## The counter is a LOBBY thing: down in a run TAB can never reach the sell page.
+    var runner = SHOP_SCRIPT.new()
+    runner.mode = "run"
+    runner.floor_no = 3
+    runner.purse = 100
+    add_child(runner)
+    runner.page = 0
+    runner._refresh()
+    runner._unhandled_input(_gate_key(KEY_TAB))
+    var p1: int = runner.page
+    runner._unhandled_input(_gate_key(KEY_TAB))
+    say.call("down in the run TAB only walks wares and draughts (%d then %d)" % [p1, runner.page],
+        p1 == 1 and runner.page == 0)
+    runner.queue_free()
+
+    ## Leave the player's town exactly as we found it.
+    GameState.stash = keep_stash
+    GameState.owned = keep_owned
+    GameState.equipped = keep_equipped
+    GameState.credits = keep_credits
+    GameState.save_game()
+    lobby.queue_free()
+    if tally[1] == 0:
+        print("PAWNPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("PAWNPLAY %d FAILED" % tally[1])
         _quit_soon(1)
 
 ## QA: the stall's draught shelf. Opens the real shop, presses TAB for real, and
