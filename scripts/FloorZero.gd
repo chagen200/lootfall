@@ -10,6 +10,7 @@ extends Node2D
 
 signal dummy_down          # a training dummy took its last hit (the board listens)
 signal training_started    # the yard went live
+signal dashed              # the crawler dashed (a verb the surface board teaches)
 
 const Chrome := preload("res://scripts/Chrome.gd")
 
@@ -18,29 +19,36 @@ const SPAWN := Vector2(0.0, 230.0)                    # where a crawler lands
 const BOUNDS := Rect2(-1200.0, -600.0, 2400.0, 1500.0) # the drawn world; always covers the frame
 
 ## Station anchors (local space). Ids are the same words the Game's surface handler
-## switches on, so a new station is one entry here + one arm there. Kept low enough
-## (y ~40) that the tutorial board in the top-right corner never sits on a building.
+## switches on, so a new station is one entry here + one arm there. Held down at
+## y ~90 (building tops ~y-38) so the tutorial board in the top-right corner never
+## sits on a building or hides its focus glyph.
 const STATIONS := {
-	"tutorial": Vector2(-540.0, 40.0),
-	"market": Vector2(-180.0, 40.0),
-	"house": Vector2(180.0, 40.0),
-	"perks": Vector2(540.0, 40.0),
+	"tutorial": Vector2(-750.0, 90.0),
+	"market": Vector2(-450.0, 90.0),
+	"bounty": Vector2(-150.0, 90.0),
+	"house": Vector2(150.0, 90.0),
+	"tailor": Vector2(450.0, 90.0),
+	"perks": Vector2(750.0, 90.0),
 	"stairs": Vector2(0.0, 340.0),
 }
 
 const STATION_NAMES := {
 	"tutorial": "TRAINING YARD",
 	"market": "LOOT MARKET",
+	"bounty": "BOUNTY BOARD",
 	"house": "YOUR HOUSE",
+	"tailor": "THE TAILOR",
 	"perks": "PERK SHRINE",
 	"stairs": "THE STAIRS DOWN",
 }
 
 ## One-line blurb printed under the focused station's name.
 const STATION_BLURB := {
-	"tutorial": "learn the four verbs before the dark teaches you",
-	"market": "buy gear and draughts - banked credits only",
-	"house": "claim it once, keep it on every floor, every dive",
+	"tutorial": "learn the verbs before the dark teaches you",
+	"market": "buy gear and draughts with banked credits",
+	"bounty": "repeatable contracts that pay into your level",
+	"house": "claim it once, keep it every floor, every dive",
+	"tailor": "paint your body, cloak, accent and blade - free",
 	"perks": "permanent upgrades that follow you down",
 	"stairs": "step down and the crawl begins",
 }
@@ -49,7 +57,9 @@ const STATION_BLURB := {
 const STATION_GLYPH := {
 	"tutorial": "blade",
 	"market": "coin",
+	"bounty": "chevron",
 	"house": "house",
+	"tailor": "diamond",
 	"perks": "spark",
 	"stairs": "chevron",
 }
@@ -66,6 +76,7 @@ var _respawn := 0.0
 var training := false
 var trained := 0                        # dummies flattened this session
 var _atk_latch := false                 # swing edge-detect (is_action_pressed + latch, not just_pressed)
+var _dash_latch := false                # dash edge-detect, same reason
 var notice := ""                        # one-line banner under the plaza (surface messages)
 var _notice_t := 0.0
 
@@ -106,9 +117,9 @@ func say(text: String) -> void:
 
 func _seed_dummies() -> void:
 	_dummies.clear()
-	var xs := [-620.0, -540.0, -460.0]
+	var xs := [-830.0, -750.0, -670.0]
 	for x in xs:
-		_dummies.append({"pos": Vector2(x, 150.0), "hp": DUMMY_HP, "down": false, "respawn": 0.0})
+		_dummies.append({"pos": Vector2(x, 190.0), "hp": DUMMY_HP, "down": false, "respawn": 0.0})
 
 func start_training() -> void:
 	if training:
@@ -125,7 +136,17 @@ func start_training() -> void:
 ## swings: Player.attack_hits() is the SAME facing-arc query the live combat uses, so
 ## a swing that would miss a monster misses a dummy too - the yard cannot teach a lie.
 func tick_train(player, delta: float) -> void:
-	if not training or not is_instance_valid(player):
+	if not is_instance_valid(player):
+		return
+	# Dash is a plaza-wide verb - it counts wherever the crawler stands, training or not,
+	# so the board can teach it before the crawler ever wanders into the yard.
+	var dash: bool = Input.is_action_pressed("dash")
+	if dash and not _dash_latch:
+		_dash_latch = true
+		dashed.emit()
+	elif not dash:
+		_dash_latch = false
+	if not training:
 		return
 	if _respawn > 0.0:
 		_respawn = maxf(0.0, _respawn - delta)
@@ -255,7 +276,7 @@ func _draw_station(id: String, p: Vector2) -> void:
 	var f := ThemeDB.fallback_font
 	var name_col := Color(0.98, 0.84, 0.44) if lit else Color(0.62, 0.66, 0.74)
 	draw_string(f, p + Vector2(-120.0, 40.0), String(STATION_NAMES[id]), HORIZONTAL_ALIGNMENT_CENTER, 240.0, 14, name_col)
-	draw_string(f, p + Vector2(-140.0, 60.0), String(STATION_BLURB[id]), HORIZONTAL_ALIGNMENT_CENTER, 280.0, 11, Color(0.44, 0.50, 0.58))
+	draw_string(f, p + Vector2(-129.0, 60.0), String(STATION_BLURB[id]), HORIZONTAL_ALIGNMENT_CENTER, 258.0, 11, Color(0.44, 0.50, 0.58))
 	if lit:
 		var g: PackedVector2Array = Chrome.glyph_points(String(STATION_GLYPH.get(id, "spark")), 1.1)
 		var pts := PackedVector2Array()
@@ -306,6 +327,30 @@ func _building(id: String, p: Vector2, lit: bool) -> void:
 			draw_circle(p + Vector2(0.0, -104.0 + bob), 13.0, Color(0.55, 0.80, 1.0, 0.30))
 			draw_circle(p + Vector2(0.0, -104.0 + bob), 8.0, Color(0.62, 0.86, 1.0, 0.9))
 			draw_circle(p + Vector2(0.0, -104.0 + bob), 3.5, Color(0.92, 0.98, 1.0))
+		"bounty":
+			# a pinned notice board on two posts
+			draw_rect(Rect2(p + Vector2(-10.0, -66.0), Vector2(8.0, 66.0)), Color(0.24, 0.18, 0.12))
+			draw_rect(Rect2(p + Vector2(2.0, -66.0), Vector2(8.0, 66.0)), Color(0.24, 0.18, 0.12))
+			draw_rect(Rect2(p + Vector2(-64.0, -62.0), Vector2(128.0, 56.0)), Color(0.30, 0.23, 0.14))
+			draw_rect(Rect2(p + Vector2(-58.0, -56.0), Vector2(116.0, 44.0)), Color(0.38, 0.30, 0.19))
+			for i in 4:
+				var cx := -44.0 + float(i) * 26.0
+				var cy := -50.0 + float(i % 2) * 18.0
+				draw_rect(Rect2(p + Vector2(cx, cy), Vector2(18.0, 14.0)), Color(0.86, 0.82, 0.68))
+				draw_circle(p + Vector2(cx + 9.0, cy + 1.0), 1.6, Color(0.62, 0.20, 0.18))
+		"tailor":
+			# a drapers' shop: striped awning, hanging bolts in bright dyes, a dress form
+			draw_rect(Rect2(p + Vector2(-72.0, -66.0), Vector2(144.0, 58.0)), wall)
+			for i in 5:
+				var ax := -72.0 + float(i) * 28.8
+				var ac := Color(0.42, 0.30, 0.60) if i % 2 == 0 else Color(0.72, 0.62, 0.78)
+				draw_rect(Rect2(p + Vector2(ax, -84.0), Vector2(28.8, 18.0)), ac)
+			var dyes := [Color(0.70, 0.24, 0.30), Color(0.24, 0.54, 0.62), Color(0.78, 0.62, 0.24)]
+			for i in 3:
+				draw_rect(Rect2(p + Vector2(-56.0 + float(i) * 20.0, -6.0), Vector2(14.0, 30.0)), dyes[i])
+			draw_circle(p + Vector2(42.0, -34.0), 7.0, Color(0.82, 0.78, 0.70))
+			var form := PackedVector2Array([p + Vector2(36.0, -28.0), p + Vector2(48.0, -28.0), p + Vector2(52.0, -2.0), p + Vector2(32.0, -2.0)])
+			draw_colored_polygon(form, Color(0.50, 0.40, 0.62))
 		"stairs":
 			# a stone stairwell dropping out of the plaza, with a warm glow from below
 			draw_rect(Rect2(p + Vector2(-120.0, -36.0), Vector2(240.0, 96.0)), Color(0.06, 0.06, 0.08))

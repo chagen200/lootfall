@@ -185,6 +185,7 @@ func _build() -> void:
 	_bank["death"] = _wav(_gain(_echo(_mix([_tone(220.0, 40.0, 0.85, 0.01, 1.2, "saw", 0.05), _noise(0.5, 0.01, 1.6, 0.9)]), 0.11, 0.3), 0.42))
 	_bank["tick"] = _wav(_gain(_tone(1400.0, 1400.0, 0.018, 0.001, 2.5, "tri"), 0.22))
 	_bank["confirm"] = _wav(_gain(_mix([_tone(660.0, 660.0, 0.04, 0.002, 2.0, "tri"), _tone(990.0, 990.0, 0.06, 0.002, 2.2, "tri")]), 0.3))
+	_bank["dash"] = _wav(_gain(_echo(_mix([_noise(0.16, 0.01, 1.8, 0.45), _tone(240.0, 780.0, 0.16, 0.01, 1.5, "saw")]), 0.04, 0.14), 0.32))
 	_apply_drops()   # real samples beat synthesis wherever someone dropped files
 
 # ------------------------------------------------------- real audio drops

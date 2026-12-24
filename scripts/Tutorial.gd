@@ -13,8 +13,10 @@ var kills := 0
 ## never promise a different number than the counter beside it.
 var kills_goal := 10
 ## FLOOR ZERO mode: the same board teaches the SURFACE instead of the dive. The five
-## steps become walk / train at the dummies / look around town / find the stair /
-## descend, and the copy follows. Game sets this before the board enters the tree.
+## flags are reused with new copy: move / train at the dummies / dash / look around
+## town (open any stall) / descend the stairs. Game sets this before the board enters
+## the tree. In dive mode the same five flags are move / clear / drink / find the stair
+## / decide.
 var surface := false
 var move_done := false
 var hunt_done := false
@@ -124,21 +126,21 @@ func _refresh() -> void:
 		_title.text = "FLOOR ZERO"
 		_set_row(0, move_done, "MOVE", "WASD to walk")
 		_set_row(1, _kill_done, "TRAIN %d" % kills_goal, "%d / %d dummies down" % [mini(kills, kills_goal), kills_goal])
-		_set_row(2, drink_done, "LOOK AROUND", "B market / H house / V perks")
-		_set_row(3, hunt_done, "FIND THE STAIRS", "walk down to the stairwell")
-		_set_row(4, decide_done, "DESCEND", "press E at the stairs")
+		_set_row(2, drink_done, "DASH", "shift or B")
+		_set_row(3, hunt_done, "LOOK AROUND", "press E at any stall")
+		_set_row(4, decide_done, "DESCEND", "press E on the stairwell")
 		if all_done():
-			_hint.text = ""
+			_hint.text = "that's the loop - the stairs are the only way down"
 		elif not move_done:
-			_hint.text = "the surface is safe - walk the plaza"
+			_hint.text = "walk the plaza - WASD (or the pad on a phone)"
 		elif not _kill_done:
-			_hint.text = "stand in the training yard and swing at the straw"
+			_hint.text = "walk up to the training yard and swing at the straw"
 		elif not drink_done:
-			_hint.text = "spend before the dark: the market, your house, the perk shrine"
+			_hint.text = "dash with shift, or the B button"
 		elif not hunt_done:
-			_hint.text = "nothing funnels you down - the stairwell sits in the plaza"
+			_hint.text = "approach any stall until it lights up, then press E"
 		else:
-			_hint.text = "stand on the stairs and press E to start the crawl"
+			_hint.text = "walk to the stairwell in the plaza and press E to descend"
 	else:
 		_title.text = "FIRST DIVE"
 		_set_row(0, move_done, "MOVE", "WASD to walk")

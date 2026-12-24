@@ -124,6 +124,8 @@ var _surface_play := false       # QA: --surfaceplay asserts the hub rules headl
 var _housing = null              # the housing desk sheet (surface)
 var _perks = null                # the perk shrine sheet (surface)
 var _market = null               # the loot-market stall sheet (surface)
+var _bounty = null              # the bounty-board sheet (surface)
+var _tailor = null              # the Look (tailor's) sheet (surface)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _house_shot := false         # QA: --house-shot walks into the fitted interior and captures it
@@ -138,6 +140,8 @@ const HOUSE_INTERIOR := preload("res://scripts/HouseInterior.gd")
 const FLOOR_ZERO := preload("res://scripts/FloorZero.gd")
 const HOUSING_SCRIPT := preload("res://scripts/HousingScreen.gd")
 const VAULT_SCREEN := preload("res://scripts/VaultScreen.gd")
+const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
+const LOOK_SCRIPT := preload("res://scripts/LookScreen.gd")
 var _floor_art: Node2D = null
 var _light: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
@@ -2100,6 +2104,7 @@ func _enter_surface() -> void:
     _surface_node.name = "FloorZero"
     add_child(_surface_node)
     _surface_node.dummy_down.connect(_on_dummy_down)
+    _surface_node.dashed.connect(_on_dash)
 
     player = PLAYER_SCRIPT.new()
     player.name = "Player"
@@ -2126,8 +2131,8 @@ func _enter_surface() -> void:
         sfx.muted = GameState.sound_off
         sfx.music("lobby")
 
-    ## The board that teaches the dive, in surface mode: walk / train / look around /
-    ## find the stairs / descend.
+    ## The board that teaches the crawl, in surface mode: walk / train at the straw /
+    ## dash / look around town / descend the stairs.
     _tutorial = TUT_SCRIPT.new()
     _tutorial.name = "Tutorial"
     _tutorial.surface = true
@@ -2165,13 +2170,17 @@ func _surface_tick(delta: float) -> void:
     if is_instance_valid(_tutorial):
         if not _tutorial.move_done and player.global_position.distance_to(FLOOR_ZERO.SPAWN) > 40.0:
             _tutorial.step("move")
-        if not _tutorial.hunt_done and spot == "stairs":
-            _tutorial.step("hunt")
 
 func _on_dummy_down() -> void:
     if is_instance_valid(_tutorial):
         _tutorial.add_kill()
     _play("kill", -6.0)
+
+## The crawler dashed somewhere on the plaza - the surface board's DASH step.
+func _on_dash() -> void:
+    if is_instance_valid(_tutorial):
+        _tutorial.step("drink")
+    _play("dash", -6.0)
 
 func _surface_msg(text: String) -> void:
     if is_instance_valid(_surface_node):
@@ -2192,9 +2201,12 @@ func _surface_use() -> void:
             _open_housing()
         "perks":
             _open_perks()
+        "bounty":
+            _open_bounty()
+        "tailor":
+            _open_tailor()
         "stairs":
             if is_instance_valid(_tutorial):
-                _tutorial.step("hunt")
                 _tutorial.step("decide")
             _play("descend", -3.0)
             _leave_surface()
@@ -2228,7 +2240,7 @@ func _open_market() -> void:
         GameState.save_game()
         _market = null)
     if is_instance_valid(_tutorial):
-        _tutorial.step("drink")
+        _tutorial.step("hunt")
 
 ## The housing desk: claim and fit the house in town, paid from banked credits.
 func _open_housing() -> void:
@@ -2239,7 +2251,7 @@ func _open_housing() -> void:
     add_child(_housing)
     _housing.closed.connect(func() -> void: _housing = null)
     if is_instance_valid(_tutorial):
-        _tutorial.step("drink")
+        _tutorial.step("hunt")
 
 ## The perk shrine: the Vault, reached from the surface instead of the lobby.
 func _open_perks() -> void:
@@ -2250,7 +2262,32 @@ func _open_perks() -> void:
     add_child(_perks)
     _perks.closed.connect(func() -> void: _perks = null)
     if is_instance_valid(_tutorial):
-        _tutorial.step("drink")
+        _tutorial.step("hunt")
+
+## The bounty board: the Rolling Board of contracts, on the surface.
+func _open_bounty() -> void:
+    if is_instance_valid(_bounty):
+        return
+    _bounty = BOUNTY_SCRIPT.new()
+    _bounty.name = "BountyBoard"
+    _bounty.depth = maxi(1, GameState.best_floor)
+    add_child(_bounty)
+    Achievements.note("shops")
+    _bounty.closed.connect(func() -> void: _bounty = null)
+    if is_instance_valid(_tutorial):
+        _tutorial.step("hunt")
+
+## The tailor: the Look, reached from the surface. Cosmetics only, never power.
+func _open_tailor() -> void:
+    if is_instance_valid(_tailor):
+        return
+    _tailor = LOOK_SCRIPT.new()
+    _tailor.name = "Tailor"
+    add_child(_tailor)
+    Achievements.note("shops")
+    _tailor.closed.connect(func() -> void: _tailor = null)
+    if is_instance_valid(_tutorial):
+        _tutorial.step("hunt")
 
 ## QA: --surfaceplay asserts the Floor Zero hub rules headless.
 func _surfaceplay() -> void:
@@ -2272,17 +2309,17 @@ func _surfaceplay() -> void:
     var rect: Rect2 = _surface_node.room_rect_global()
     say.call("the plaza is walkable (%dx%d)" % [int(rect.size.x), int(rect.size.y)],
         rect.has_point(_surface_node.position + FLOOR_ZERO.SPAWN))
-    say.call("five stations on the surface (%d)" % FLOOR_ZERO.STATIONS.size(), FLOOR_ZERO.STATIONS.size() == 5)
+    say.call("seven stations on the surface (%d)" % FLOOR_ZERO.STATIONS.size(), FLOOR_ZERO.STATIONS.size() == 7)
     var named := 0
     for id in FLOOR_ZERO.STATIONS:
         if FLOOR_ZERO.STATION_NAMES.has(String(id)):
             named += 1
-    say.call("every station is named (%d/5)" % named, named == 5)
+    say.call("every station is named (%d/7)" % named, named == 7)
     var mapped := 0
     for id in FLOOR_ZERO.STATIONS:
         if _surface_node.hotspot_at(_surface_node.position + (FLOOR_ZERO.STATIONS[id] as Vector2)) == String(id):
             mapped += 1
-    say.call("standing on a station reads its id (%d/5)" % mapped, mapped == 5)
+    say.call("standing on a station reads its id (%d/7)" % mapped, mapped == 7)
     say.call("the spawn is clear of every station",
         _surface_node.hotspot_at(_surface_node.position + FLOOR_ZERO.SPAWN) == "")
     say.call("three training dummies wait in the yard (%d)" % _surface_node._dummies.size(),
@@ -2303,6 +2340,25 @@ func _surfaceplay() -> void:
     say.call("a landed swing drops a dummy (%d -> %d)" % [before, int(d0["hp"])], int(d0["hp"]) < before)
     say.call("the surface is not the crawl: no floor manager", not is_instance_valid(fm))
     say.call("the surface is not the crawl: no collapse clock", not is_instance_valid(clock))
+
+    ## the two new stalls open their sheets AND teach the look-around step
+    var tut_ok: bool = is_instance_valid(_tutorial)
+    _open_bounty()
+    say.call("the bounty board opens its sheet", is_instance_valid(_bounty))
+    _open_tailor()
+    say.call("the tailor opens the Look", is_instance_valid(_tailor))
+    say.call("opening a stall ticks LOOK AROUND", (not tut_ok) or _tutorial.hunt_done)
+    if is_instance_valid(_bounty):
+        _bounty.queue_free()
+        _bounty = null
+    if is_instance_valid(_tailor):
+        _tailor.queue_free()
+        _tailor = null
+
+    ## dash: the yard's verb is wired to the board and clears the DASH step
+    say.call("the dash signal is wired to the board", _surface_node.dashed.is_connected(_on_dash))
+    _on_dash()
+    say.call("a dash clears the DASH step", (not tut_ok) or _tutorial.drink_done)
 
     GameState.reset()
     if tally[1] == 0:
@@ -4284,8 +4340,12 @@ func _selftest() -> void:
     p.attack()
     print("enemy dead: %s hp=%d (expect true hp=0)" % [e.health == 0, e.health])
 
+    var mid_swing: bool = p.dash()
+    _check("a swing locks the dash it would cancel", mid_swing == false)
+    p._commit = 0.0
+    p._dash_cd = 0.0
     var d: bool = p.dash()
-    print("dash ok: %s invuln: %s (expect true true)" % [d, p.invuln])
+    _check("clear of the swing, the dash fires with iframes", d == true and p.invuln == true)
     print("gun reaches 200px: %s (expect true)" % _gun_reach_test())
 
     # --- enemy AI: chase + contact damage ---
