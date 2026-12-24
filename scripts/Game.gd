@@ -1071,12 +1071,20 @@ func _capture_after(sec: float) -> void:
     if _want_bestiary:
         var pn: Node2D = get_node_or_null("Player")
         var base: Vector2 = pn.global_position if pn != null else Vector2.ZERO
-        var kinds := ["wretch", "skitter", "brute"]
+        # every shipped species, two rows of four, so no sheet goes unseen
+        var kinds := ["wretch", "skitter", "brute", "ghoul",
+                      "revenant", "bat", "rat", "ogre"]
+        # the floor spawns its own pack and it aggros into the card; clear first
+        for e in get_tree().get_nodes_in_group("enemies"):
+            e.queue_free()
         for i in kinds.size():
             var be := ENEMY_SCRIPT.new()
             add_child(be)
             be.set_kind(String(kinds[i]))
-            be.global_position = base + Vector2(-120.0 + 120.0 * float(i), -90.0)
+            var col := i % 4
+            var row := i / 4
+            be.global_position = base + Vector2(-168.0 + 112.0 * float(col),
+                                                -110.0 + 152.0 * float(row))
             # stage the RHYTHM too, not just the skin, and freeze it: the shot should
             # catch the tell itself. A brute mid-telegraph, a darter mid-circle.
             be.set_physics_process(false)

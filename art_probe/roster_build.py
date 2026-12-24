@@ -23,8 +23,13 @@ import json, os, sys, hashlib, time
 # `python art_probe/roster_build.py` works in any shell.
 os.environ.pop("PYTHONPATH", None)
 os.environ["PYTHONNOUSERSITE"] = "1"
+# ...but the running interpreter's OWN site-packages also sits under a hermes path
+# when Hermes launches us, so keep sys.prefix and drop only foreign entries — a
+# blanket scrub deletes the only Pillow and dies with ModuleNotFoundError.
+_own = os.path.normcase(os.path.join(sys.prefix, "Lib", "site-packages"))
 sys.path[:] = [p for p in sys.path
-               if not ("hermes" in p.replace("\\", "/").lower() and "site-packages" in p)]
+               if os.path.normcase(p).startswith(_own)
+               or not ("hermes" in p.replace("\\", "/").lower() and "site-packages" in p)]
 from PIL import Image
 
 BASE = r"C:\Users\chase\lootfall"
