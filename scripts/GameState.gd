@@ -60,6 +60,10 @@ var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> pale
 # --- THE LONG CRAWL: survivors + the forge ---
 var veterans: Array = []       # {name, race, cls, gender, crawls} - NPC survivors who wait in the deep
 var gear_levels: Dictionary = {}  # item id -> forge level (1..5), bought with banked credits at the house forge
+var pets_owned: Array = []        # companion ids adopted at the kennel (the roster in Pets.gd)
+var pet: String = ""              # the companion walking beside the hero (empty = alone)
+
+const Pets := preload("res://scripts/Pets.gd")
 
 const Items := preload("res://scripts/Items.gd")
 const MAX_BOUNTIES := 3
@@ -206,6 +210,37 @@ func buy_and_equip(id: String, floor_no: int) -> int:
 	equip_item(id)
 	return cost
 
+# --- COMPANIONS: the kennel ---
+
+func owns_pet(id: String) -> bool:
+	return id in pets_owned
+
+## Adopts a companion (if needed), paying from banked credits. Returns the cost,
+## 0 when already owned, or -1 when the purse is too thin. Adopting also walks it
+## out with you - a new body is never left behind on the shelf.
+func adopt_pet(id: String) -> int:
+	if not Pets.exists(id):
+		return -1
+	if owns_pet(id):
+		pet = id
+		save_game()
+		return 0
+	var cost := Pets.cost_of(id)
+	if credits < cost:
+		return -1
+	credits -= cost
+	pets_owned.append(id)
+	pet = id
+	save_game()
+	return cost
+
+## Chooses which companion walks beside the hero ("" = walk alone).
+func set_pet(id: String) -> void:
+	if id != "" and not owns_pet(id):
+		return
+	pet = id
+	save_game()
+
 # --- THE LONG CRAWL: the veteran roster ---
 
 func veteran_count() -> int:
@@ -333,6 +368,8 @@ func save_game() -> void:
 		"hud_layout": hud_layout,
 		"veterans": veterans,
 		"gear_levels": gear_levels,
+		"pets_owned": pets_owned,
+		"pet": pet,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, "\t"))
@@ -385,6 +422,10 @@ func load_game() -> bool:
 	look = Looks.sanitize(d.get("look", {}), achievements)
 	veterans = d.get("veterans", [])
 	gear_levels = d.get("gear_levels", {})
+	pets_owned = Pets.sanitize(d.get("pets_owned", []))
+	pet = String(d.get("pet", ""))
+	if pet != "" and not owns_pet(pet):
+		pet = ""
 	return true
 
 func reset() -> void:
@@ -392,6 +433,8 @@ func reset() -> void:
 	look = Looks.default()
 	veterans = []
 	gear_levels = {}
+	pets_owned = []
+	pet = ""
 	credits = 0
 	achievement_points = 0
 	achievements = []

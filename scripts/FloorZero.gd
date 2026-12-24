@@ -29,6 +29,7 @@ const STATIONS := {
 	"house": Vector2(150.0, 90.0),
 	"tailor": Vector2(450.0, 90.0),
 	"perks": Vector2(750.0, 90.0),
+	"kennel": Vector2(-560.0, 330.0),
 	"stairs": Vector2(0.0, 340.0),
 }
 
@@ -39,6 +40,7 @@ const STATION_NAMES := {
 	"house": "YOUR HOUSE",
 	"tailor": "THE TAILOR",
 	"perks": "PERK SHRINE",
+	"kennel": "THE KENNEL",
 	"stairs": "THE STAIRS DOWN",
 }
 
@@ -50,6 +52,7 @@ const STATION_BLURB := {
 	"house": "claim it once, keep it every floor, every dive",
 	"tailor": "paint your body, cloak, accent and blade - free",
 	"perks": "permanent upgrades that follow you down",
+	"kennel": "adopt a body that walks beside you into the dark",
 	"stairs": "step down and the crawl begins",
 }
 
@@ -61,6 +64,7 @@ const STATION_GLYPH := {
 	"house": "house",
 	"tailor": "diamond",
 	"perks": "spark",
+	"kennel": "chevron",
 	"stairs": "chevron",
 }
 
@@ -351,6 +355,23 @@ func _building(id: String, p: Vector2, lit: bool) -> void:
 			draw_circle(p + Vector2(42.0, -34.0), 7.0, Color(0.82, 0.78, 0.70))
 			var form := PackedVector2Array([p + Vector2(36.0, -28.0), p + Vector2(48.0, -28.0), p + Vector2(52.0, -2.0), p + Vector2(32.0, -2.0)])
 			draw_colored_polygon(form, Color(0.50, 0.40, 0.62))
+		"kennel":
+			# a low hutch with a round burrow-door and a fenced pen out front
+			draw_rect(Rect2(p + Vector2(-58.0, -58.0), Vector2(116.0, 50.0)), wall)
+			var gable := PackedVector2Array([p + Vector2(-68.0, -58.0), p + Vector2(0.0, -96.0), p + Vector2(68.0, -58.0)])
+			draw_colored_polygon(gable, roof)
+			draw_circle(p + Vector2(0.0, -18.0), 15.0, Color(0.07, 0.08, 0.11))       # burrow door
+			draw_circle(p + Vector2(0.0, -18.0), 15.0, Color(0.16, 0.16, 0.20), false, 3.0)
+			# pen fence: short posts and rails to the near side
+			for i in 5:
+				var fx := -70.0 + float(i) * 34.0
+				draw_rect(Rect2(p + Vector2(fx, 6.0), Vector2(6.0, 24.0)), Color(0.30, 0.24, 0.16))
+			draw_rect(Rect2(p + Vector2(-72.0, 12.0), Vector2(148.0, 4.0)), Color(0.36, 0.29, 0.19))
+			draw_rect(Rect2(p + Vector2(-72.0, 22.0), Vector2(148.0, 4.0)), Color(0.32, 0.26, 0.17))
+			var wag := sin(_t * 4.0) * 6.0
+			draw_rect(Rect2(p + Vector2(84.0, -8.0), Vector2(16.0, 16.0)), Color(0.62, 0.48, 0.28))  # a feeding bowl
+			draw_circle(p + Vector2(92.0, 0.0), 5.0, Color(0.90, 0.86, 0.72, 0.5 + 0.3 * absf(sin(_t * 3.0))))
+			draw_rect(Rect2(p + Vector2(-96.0, -22.0 + wag * 0.2), Vector2(3.0, 14.0)), Color(0.55, 0.42, 0.24)) # a tail thumping by the door
 		"stairs":
 			# a stone stairwell dropping out of the plaza, with a warm glow from below
 			draw_rect(Rect2(p + Vector2(-120.0, -36.0), Vector2(240.0, 96.0)), Color(0.06, 0.06, 0.08))

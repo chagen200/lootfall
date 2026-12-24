@@ -77,6 +77,8 @@ const DEFS := {
 	"vault_10": {"name": "Interior Decorator", "desc": "Buy ten vault ranks.", "ap": 25, "cat": "mastery", "cond": {"vault_buys": 10}},
 	"bounties_10": {"name": "Contractor", "desc": "Complete ten bounties.", "ap": 20, "cat": "mastery", "cond": {"bounties": 10}},
 	"runs_10": {"name": "Back For More", "desc": "Start ten runs.", "ap": 15, "cat": "mastery", "cond": {"runs": 10}},
+	"kennel_first": {"name": "Not Alone Down Here", "desc": "Adopt your first companion.", "ap": 10, "cat": "mastery", "cond": {"pets": 1}},
+	"kennel_three": {"name": "A Strange Family", "desc": "Adopt three companions.", "ap": 20, "cat": "mastery", "cond": {"pets": 3}},
 }
 
 func _ready() -> void:

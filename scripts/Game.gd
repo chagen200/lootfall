@@ -121,11 +121,14 @@ var _surface_node = null         # the hub scene while the crawler is topside
 var _at_surface := false         # QA: --surface starts on Floor Zero (needs a --pick)
 var _surface_shot := false       # QA: --surface-shot drops there and captures it
 var _surface_play := false       # QA: --surfaceplay asserts the hub rules headless
+var _kennel_play := false        # QA: --kennelplay asserts the kennel rules headless
 var _housing = null              # the housing desk sheet (surface)
 var _perks = null                # the perk shrine sheet (surface)
 var _market = null               # the loot-market stall sheet (surface)
 var _bounty = null              # the bounty-board sheet (surface)
 var _tailor = null              # the Look (tailor's) sheet (surface)
+var _kennel = null              # the kennel sheet: adopt / swap a companion (surface)
+var _pet_node: Node2D = null    # the companion body walking beside the hero (world)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _house_shot := false         # QA: --house-shot walks into the fitted interior and captures it
@@ -142,6 +145,9 @@ const HOUSING_SCRIPT := preload("res://scripts/HousingScreen.gd")
 const VAULT_SCREEN := preload("res://scripts/VaultScreen.gd")
 const BOUNTY_SCRIPT := preload("res://scripts/Bounty.gd")
 const LOOK_SCRIPT := preload("res://scripts/LookScreen.gd")
+const KENNEL_SCRIPT := preload("res://scripts/KennelScreen.gd")
+const PET_SCRIPT := preload("res://scripts/Pet.gd")
+const PETS_DATA := preload("res://scripts/Pets.gd")
 var _floor_art: Node2D = null
 var _light: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
@@ -289,6 +295,12 @@ func _ready() -> void:
             _surface_play = true
             if _pick == "":
                 _pick = "human,wretch"
+        elif s == "--kennelplay":
+            # QA: assert the kennel rules headless (adopt / swap / counter)
+            _at_surface = true
+            _kennel_play = true
+            if _pick == "":
+                _pick = "human,wretch"
         elif s.begins_with("--safe="):
             _safe = int(s.substr(7))
         elif s == "--party-demo":
@@ -338,7 +350,7 @@ func _ready() -> void:
             gender = parts[2]
         if _dev_gold > 0:
             GameState.credits = _dev_gold
-        if _at_surface or _surface_play:
+        if _at_surface or _surface_play or _kennel_play:
             _enter_surface()          # QA: land on FLOOR ZERO instead of floor 1
         else:
             _build_scene()
@@ -2142,8 +2154,11 @@ func _enter_surface() -> void:
     _tutorial.stepped.connect(func(): _play("confirm", -5.0))
 
     _surface_msg("FLOOR ZERO - the surface. Spend, train, then take the stairs down.")
+    _sync_pet()
     if _surface_play:
         _surfaceplay.call_deferred()
+    if _kennel_play:
+        _kennelplay.call_deferred()
 
 ## Tear the hub down and build the real crawl. Called by the stairs.
 func _leave_surface() -> void:
@@ -2156,6 +2171,7 @@ func _leave_surface() -> void:
     if is_instance_valid(_surface_node):
         _surface_node.queue_free()
         _surface_node = null
+    _pet_node = null               # a child of the plaza; it goes down with the town
     if is_instance_valid(player):
         player.queue_free()
         player = null
@@ -2167,6 +2183,11 @@ func _surface_tick(delta: float) -> void:
     var spot: String = _surface_node.hotspot_at(player.global_position)
     _surface_node.set_focus(spot)
     _surface_node.tick_train(player, delta)
+    if is_instance_valid(_pet_node):
+        if spot != "":
+            _pet_node.point_at(_surface_node.position + Vector2(FLOOR_ZERO.STATIONS[spot]), true)
+        else:
+            _pet_node.point_at(Vector2.ZERO, false)
     if is_instance_valid(_tutorial):
         if not _tutorial.move_done and player.global_position.distance_to(FLOOR_ZERO.SPAWN) > 40.0:
             _tutorial.step("move")
@@ -2205,6 +2226,8 @@ func _surface_use() -> void:
             _open_bounty()
         "tailor":
             _open_tailor()
+        "kennel":
+            _open_kennel()
         "stairs":
             if is_instance_valid(_tutorial):
                 _tutorial.step("decide")
@@ -2289,6 +2312,153 @@ func _open_tailor() -> void:
     if is_instance_valid(_tutorial):
         _tutorial.step("hunt")
 
+## The kennel: adopt or swap the companion that walks beside you, from the surface.
+func _open_kennel() -> void:
+    if is_instance_valid(_kennel):
+        return
+    _kennel = KENNEL_SCRIPT.new()
+    _kennel.name = "Kennel"
+    add_child(_kennel)
+    Achievements.note("shops")
+    _kennel.closed.connect(func() -> void:
+        _kennel = null
+        _sync_pet())
+    if is_instance_valid(_tutorial):
+        _tutorial.step("hunt")
+
+## Rebuild the world companion so it matches what the save says is adopted.
+## Runs on entering the surface and again whenever the kennel sheet closes.
+func _sync_pet() -> void:
+    if is_instance_valid(_pet_node):
+        _pet_node.queue_free()
+        _pet_node = null
+    if not _at_surface or not is_instance_valid(_surface_node) or not is_instance_valid(player):
+        return
+    var id := String(GameState.pet)
+    if id == "" or not GameState.owns_pet(id):
+        return
+    _pet_node = PET_SCRIPT.new()
+    _pet_node.name = "Companion"
+    _surface_node.add_child(_pet_node)
+    _pet_node.setup(id, player)
+    _pet_node.z_as_relative = false
+    _pet_node.z_index = -2        # on the plaza floor, under the hero (the plaza sits at -5)
+
+## QA: --kennelplay asserts the kennel rules headless (adopt, swap, counter, save scrub).
+func _kennelplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    var ros: Array = PETS_DATA.ROSTER
+    say.call("the kennel ships bodies (%d)" % ros.size(), ros.size() >= 3)
+    var well := 0
+    for p in ros:
+        if p.has("id") and p.has("name") and p.has("role") and p.has("blurb") \
+                and p.has("job") and int(p.get("cost", 0)) > 0:
+            well += 1
+    say.call("every body is named, costed and given a job (%d/%d)" % [well, ros.size()], well == ros.size())
+    var roles_ok := 0
+    for p in ros:
+        if PETS_DATA.ROLES.has(String(p["role"])):
+            roles_ok += 1
+    say.call("every body's role is one the build can run (%d/%d)" % [roles_ok, ros.size()], roles_ok == ros.size())
+    var bare := 0
+    for p in ros:
+        var clean := true
+        for f in ["damage", "atk", "power", "dps", "armor", "stat", "hp"]:
+            if p.has(f):
+                clean = false
+        if clean:
+            bare += 1
+    say.call("no body hides a stat card (%d/%d)" % [bare, ros.size()], bare == ros.size())
+    var resolvable := 0
+    for p in ros:
+        var pid := String(p["id"])
+        if PETS_DATA.name_of(pid) != "STRAY" and PETS_DATA.role_of(pid) != "" and PETS_DATA.cost_of(pid) > 0:
+            resolvable += 1
+    say.call("name/role/cost resolve for every body (%d/%d)" % [resolvable, ros.size()], resolvable == ros.size())
+    say.call("only the fetchers reach for loot (hound %d, moth %d, wisp %d)" % [
+            int(PETS_DATA.gather_radius("hound")), int(PETS_DATA.gather_radius("moth")), int(PETS_DATA.gather_radius("wisp"))],
+        PETS_DATA.gather_radius("hound") > 0.0 and PETS_DATA.gather_radius("moth") > 0.0 and PETS_DATA.gather_radius("wisp") == 0.0)
+    say.call("the wisp lights the hero, the hound does not",
+        PETS_DATA.light_of("wisp") > 0.0 and PETS_DATA.light_of("hound") == 0.0)
+    var scrub: Array = PETS_DATA.sanitize(["wisp", "ghost", "wisp", 42, "hound"])
+    say.call("a save naming a retired body comes back clean (%s)" % str(scrub), scrub == ["wisp", "hound"])
+
+    # The sheet itself - rows = every body plus the GO ALONE entry.
+    var scr = KENNEL_SCRIPT.new()
+    add_child(scr)
+    await get_tree().process_frame
+    say.call("the sheet lists every body plus GO ALONE (%d)" % scr._row_count(), scr._row_count() == ros.size() + 1)
+    var hound_row := 0
+    for i in scr._row_count():
+        if scr._row_pet(i) == "hound":
+            hound_row = i
+
+    # Adopt: charged from the purse, owned, and walked out.
+    GameState.reset()
+    GameState.credits = 500
+    var before: int = GameState.credits
+    scr._sel = hound_row
+    scr._act()
+    var spent: int = before - GameState.credits
+    say.call("ENTER adopts the body and charges its cost (%d)" % spent, spent == PETS_DATA.cost_of("hound"))
+    say.call("the adopted body walks out beside you", GameState.pet == "hound" and GameState.owns_pet("hound"))
+    say.call("adopting ticks the kennel counter (%d)" % int(GameState.stats.get("pets", 0)), int(GameState.stats.get("pets", 0)) == 1)
+
+    # Send it home, then walk with it again - both free, neither re-ticks.
+    scr._act()
+    say.call("ENTER again sends it home for free", GameState.pet == "" and GameState.credits == before - spent)
+    scr._act()
+    say.call("and ENTER once more walks with it again, free",
+        GameState.pet == "hound" and GameState.credits == before - spent)
+    say.call("re-walking an owned body never re-charges or re-ticks (%d credits, %d pets)" % [
+            GameState.credits, int(GameState.stats.get("pets", 0))],
+        GameState.credits == before - spent and int(GameState.stats.get("pets", 0)) == 1)
+
+    # Own the rest of the roster so the watchdog achievement can fire.
+    for pid in ["wisp", "moth"]:
+        for i in scr._row_count():
+            if scr._row_pet(i) == pid:
+                scr._sel = i
+        scr._act()
+    say.call("the kennel holds every body it ships (%d)" % GameState.pets_owned.size(), GameState.pets_owned.size() == ros.size())
+    say.call("owning three bells kennel_three", Achievements.is_unlocked("kennel_three"))
+    say.call("only one body walks at a time", GameState.pet == "moth")
+
+    # GO ALONE: the last row sends every body home.
+    scr._sel = scr._row_count() - 1
+    scr._act()
+    say.call("the GO ALONE row sends every body home", GameState.pet == "")
+
+    # Swap is always free and instant between owned bodies.
+    GameState.set_pet("wisp")
+    GameState.set_pet("hound")
+    say.call("swapping between owned bodies is free", GameState.pet == "hound")
+
+    # A thin purse is refused - no partial adopt, no state change.
+    GameState.reset()
+    GameState.credits = 10
+    scr._sel = hound_row
+    scr._act()
+    say.call("a thin purse is refused outright (pet '%s')" % GameState.pet,
+        GameState.pet == "" and not GameState.owns_pet("hound"))
+
+    scr.queue_free()
+    GameState.reset()
+    if tally[1] == 0:
+        print("KENNELPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("KENNELPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
 ## QA: --surfaceplay asserts the Floor Zero hub rules headless.
 func _surfaceplay() -> void:
     var tally := [0, 0]
@@ -2309,17 +2479,18 @@ func _surfaceplay() -> void:
     var rect: Rect2 = _surface_node.room_rect_global()
     say.call("the plaza is walkable (%dx%d)" % [int(rect.size.x), int(rect.size.y)],
         rect.has_point(_surface_node.position + FLOOR_ZERO.SPAWN))
-    say.call("seven stations on the surface (%d)" % FLOOR_ZERO.STATIONS.size(), FLOOR_ZERO.STATIONS.size() == 7)
+    var n_stations: int = FLOOR_ZERO.STATIONS.size()
+    say.call("the hub lays out its stations (%d)" % n_stations, n_stations >= 8)
     var named := 0
     for id in FLOOR_ZERO.STATIONS:
         if FLOOR_ZERO.STATION_NAMES.has(String(id)):
             named += 1
-    say.call("every station is named (%d/7)" % named, named == 7)
+    say.call("every station is named (%d/%d)" % [named, n_stations], named == n_stations)
     var mapped := 0
     for id in FLOOR_ZERO.STATIONS:
         if _surface_node.hotspot_at(_surface_node.position + (FLOOR_ZERO.STATIONS[id] as Vector2)) == String(id):
             mapped += 1
-    say.call("standing on a station reads its id (%d/7)" % mapped, mapped == 7)
+    say.call("standing on a station reads its id (%d/%d)" % [mapped, n_stations], mapped == n_stations)
     say.call("the spawn is clear of every station",
         _surface_node.hotspot_at(_surface_node.position + FLOOR_ZERO.SPAWN) == "")
     say.call("three training dummies wait in the yard (%d)" % _surface_node._dummies.size(),
@@ -3215,6 +3386,8 @@ func _unhandled_input(event: InputEvent) -> void:
                     _open_housing()
                 KEY_V:
                     _open_perks()
+                KEY_K:
+                    _open_kennel()
                 KEY_M:
                     Sfx.muted = not Sfx.muted
                     GameState.sound_off = Sfx.muted
@@ -5127,7 +5300,7 @@ func _selftest() -> void:
     var known := ["kills", "elites", "bosses", "spells", "race_acts", "gold_banked", "loot",
         "credits_spent", "shops", "extracts", "gold_lost", "depth", "floors", "deaths",
         "look_changes", "vault_buys", "bounties", "runs", "best_purse",
-        "parcels", "caches", "clean_runs"]
+        "parcels", "caches", "clean_runs", "pets"]
     var orphan_conds: Array = []
     for aid in Achievements.all_ids():
         var ad: Dictionary = Achievements.def_of(aid)
@@ -5223,7 +5396,7 @@ func _selftest() -> void:
         if c["cell"].visible:
             tail_visible += 1
     _check("page 2 fills the remaining %d rows" % tail_visible,
-        tail_visible == Achievements.total() - 24)
+        tail_visible == mini(int(scr.PER_PAGE), Achievements.total() - int(scr.PER_PAGE)))
     scr.queue_free()
 
     # ---- the party: wire shape, snapshot routing, prune on leave

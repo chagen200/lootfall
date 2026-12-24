@@ -738,7 +738,11 @@ first-timer learns the verbs somewhere that cannot kill them.
   hub down and builds the real crawl (`_build_scene()`): floor 1 is the first floor the crawler has
   ever stood on.
 
-QA: `-- --surfaceplay` asserts the hub headless (14 checks - stations, hotspot mapping, a clear
-spawn, the dummies, a landed swing, and that the surface carries no floor manager and no collapse
-clock). Shot: `-- --pick=human,wretch --surface-shot --shot=shots/35_floor_zero.png` (screenshot-verified).
+QA: `-- --surfaceplay` asserts the hub headless (19 checks - stations, hotspot mapping, spawning on
+clear ground, the dummies, a landed swing, and that the surface carries no floor manager and no
+collapse clock). The kennel is its own gate: `-- --kennelplay` asserts the companion rules headless
+(21 checks - every body named/costed/stat-free, the sheet's rows, adopting charging the purse, free
+send-home and swap, the adoption counter and its bell, the GO ALONE row, a refused thin purse, and a
+save naming a retired body scrubbing clean). Shot: `-- --pick=human,wretch --surface-shot
+--shot=shots/35_floor_zero.png` (screenshot-verified).
 
