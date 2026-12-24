@@ -227,6 +227,7 @@ func _ready() -> void:
 
     _keys = _mk_label(12, Color(0.40, 0.47, 0.56))
     _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract\n[F] forge   [V] pact   [P] party   [O] options   [F1] layout   [M] sound"
+
     _rail_box.add_child(_keys)
 
     _team = _mk_label(14, Color(0.62, 0.78, 0.9))
@@ -324,6 +325,13 @@ func _refresh_anchors() -> void:
     ## the vitals card straight through it.
     var rail_h: float = _rail.get_combined_minimum_size().y if _rail.visible else 0.0
     var rail_y: float = h - rail_h - 12.0
+    ## On a thumbpad layout the bottom-left corner belongs to the stick and the bottom-right
+    ## to the verbs, so the pack rail climbs under the objective card and the radar tucks
+    ## under the menu pill instead of sitting where the thumb lands.
+    var touch: bool = is_instance_valid(Pad) and Pad.touch_active
+    if touch:
+        var quest_h: float = _quest.get_combined_minimum_size().y if _quest.visible else 0.0
+        rail_y = _quest.position.y + quest_h + 10.0
     match layout:
         "focus":
             _vitals.position = Vector2(16, rail_y - v_h - 8)
@@ -335,8 +343,9 @@ func _refresh_anchors() -> void:
             _vitals.position = Vector2(16, 16)
             _quest.position = Vector2(16, 16 + v_h + 10)
     _strip.position = Vector2(w * 0.5 - _strip.size.x * 0.5, 8)
+    _keys.visible = not touch      # the verbs live on the buttons now
     if radar != null:
-        radar.position = Vector2(w - 184 - 16, h - 184 - 16)
+        radar.position = Vector2(w - 184 - (24.0 if touch else 16.0), 84.0 if touch else h - 184 - 16)
     _team.position = Vector2(w - 208, h - 184 - 42)
     _team.size = Vector2(192, 22)
     _party.position = Vector2(w - 208, h - 184 - 64)

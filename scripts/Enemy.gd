@@ -12,6 +12,7 @@ var knockback := 260.0
 var speed := 86.0
 var touch_damage := 8
 var touch_range := 24.0
+const BITE_WIND := 0.34      # visible wind-up before a chaser's contact bite lands
 var touch_cd := 0.75
 var is_boss := false
 var stun_time := 0.0
@@ -78,6 +79,7 @@ const ELITE_TINTS := {
 
 var _kb := Vector2.ZERO
 var _touch := 0.0
+var _bite := 0.0            # chasers wind a visible bite instead of nibbling on contact
 var _flash := 0.0
 var _target = null
 var net_id := 0        ## stable id the host hands out; clients address damage to it
@@ -353,7 +355,18 @@ func _try_touch() -> bool:
     if windup_time > 0.0 and mode != "lunge":
         return false              # this one does not claw idly: it commits, then it lands
     if global_position.distance_to(_target.global_position) > touch_range:
+        _bite = 0.0
         return false
+    ## Pure chasers used to claw the instant their hitbox overlapped you: unreadable
+    ## chip damage out of a crowd. They now plant and wind a short bite first, so every
+    ## point of damage on screen is something the player could have seen coming.
+    if windup_time <= 0.0:
+        if _bite <= 0.0 and Juice != null:
+            Juice.ring(get_parent(), global_position, _tell_color(), 18.0, BITE_WIND, 2.0)
+        _bite += get_physics_process_delta_time()
+        if _bite < BITE_WIND:
+            return false
+        _bite = 0.0
     _touch = touch_cd
     if _target.has_method("take_damage"):
         _target.take_damage(touch_damage, global_position)
@@ -365,6 +378,7 @@ func _try_touch() -> bool:
 ## Stagger (Pocket Sand and friends): stand still, can't touch, keeps knockback.
 func stun(t: float) -> void:
     stun_time = maxf(stun_time, t)
+    _bite = 0.0          # a stun breaks the bite wind: hitting first buys you the window
 
 func _find_player() -> Node:
     var ps := get_tree().get_nodes_in_group("player")
@@ -410,6 +424,7 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         Sfx.play("hit", -3.0)
 
 func _draw() -> void:
+    Ground.contact(self, 15.0 if not is_boss else 24.0, 0.40, 0.32)
     if is_boss:
         # telegraphs stay vector so the readable slam cue never depends on art
         if slam_state == 1:
@@ -543,11 +558,13 @@ func set_kind(k: String) -> void:
             touch_range = 24.0
             hit_radius = 14.0
             knockback = 260.0
-            # THE GRAZER: no trick, just pressure. Walk you down and bleed you.
+            # THE GRAZER: no trick, just pressure - but even pressure has to be seen
+            # coming. A short, dirty swipe: less warning than a darter, and it keeps
+            # walking you down, so backing off buys you a step, not a breather.
             preferred_range = 0.0
-            windup_time = 0.0
-            lunge_speed = 0.0
-            lunge_time = 0.0
-            recover_time = 0.0
-            punish_mult = 1.0
+            windup_time = 0.20
+            lunge_speed = 300.0
+            lunge_time = 0.12
+            recover_time = 0.35
+            punish_mult = 1.25
     queue_redraw()

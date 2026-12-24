@@ -17,6 +17,16 @@ func _ready() -> void:
 ## screens that close on ESC and the two that close on Q (see BACK).
 ## True while the on-screen thumbpad is live: aim follows the stick, not the mouse
 static var touch_active := false
+## The thumb's vector, authoritative for movement while touch_active. It cannot ride the
+## action map: move_* are bound to joypad axes, so a pad poll writes 0.0 into those
+## actions every frame and scrubs any Input.action_press a finger just made.
+static var touch_move := Vector2.ZERO
+
+## One door for movement so keyboard, pad and thumb answer the same question.
+static func move_vec() -> Vector2:
+	if touch_move != Vector2.ZERO:
+		return touch_move
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 static func as_key(event: InputEvent) -> int:
 	if not (event is InputEventJoypadButton):

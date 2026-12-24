@@ -10,6 +10,10 @@ const CLOCK_SCRIPT := preload("res://scripts/CollapseClock.gd")
 const PLAYER_SCRIPT := preload("res://scripts/Player.gd")
 const ENEMY_SCRIPT := preload("res://scripts/Enemy.gd")
 const HUD_SCRIPT := preload("res://scripts/Hud.gd")
+const VEIL_SCRIPT := preload("res://scripts/DescentVeil.gd")
+const BRAZIERS_SCRIPT := preload("res://scripts/Braziers.gd")
+const VIGNETTE_SCRIPT := preload("res://scripts/HurtVignette.gd")
+const SCREEN_VIGNETTE_SCRIPT := preload("res://scripts/ScreenVignette.gd")
 const LOOT_SCRIPT := preload("res://scripts/Loot.gd")
 const PICKUP_SCRIPT := preload("res://scripts/Pickup.gd")
 const Defs := preload("res://scripts/Defs.gd")
@@ -43,6 +47,9 @@ var fm
 var clock
 var player
 var hud
+var _vignette: Control = null
+var _veil: CanvasLayer = null
+var _braziers: Node2D = null
 var kills := 0
 var kills_for_boss := 10
 var carried := 0
@@ -60,6 +67,8 @@ var _wave_t := 0.0
 var _dead := false
 var _boss_spawned := false
 var _shot_path := ""
+var _want_card := 0        # QA: freeze the descent card on screen (floor number)
+var _want_hurt := 0.0          # QA: hold the hurt vignette so a screenshot can see it
 var _shot_shop := false
 var _shot_title := false
 var _pick := ""
@@ -99,6 +108,8 @@ var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
 var _want_stashgate := false     # QA: --stashgate proves a lobby draught reaches the pack
 var _want_tutorial := false      # QA: --tutorial draws the FIRST DIVE board in a shot
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
+var _want_crawl := 0             # QA: --crawl=N auto-plays N real floors for feel data
+var _crawl_secs := 240.0         # QA: --crawl-secs=S simulated seconds per floor
 var _house: Node2D = null        # safehouse door on this floor
 var _qa_party := 0                # QA seam: fake party size for headless party tests
 var _house_inside := false       # standing inside its radius right now
@@ -117,6 +128,7 @@ const DRESSING := preload("res://scripts/Dressing.gd")
 const ATMOS := preload("res://scripts/Atmos.gd")
 const HOUSE_INTERIOR := preload("res://scripts/HouseInterior.gd")
 var _floor_art: Node2D = null
+var _light: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
 var _atmos: Node2D = null       # the air of the theme: sand, ash, embers, fireflies
 var exits: Array = []             # pads generated for the current floor
@@ -128,7 +140,22 @@ var _floor_elites := 0            # elites broken ON THIS FLOOR (shard gates)
 var _pact_owed := false           # I swore a Pact on this floor -> my toll/elite locks are waived
 var _pact_offer_from := 0          # a rival's pact offer waiting on this client (V accepts it)
 
+## Frame pacing. Leaning on the display's vsync turns every missed vblank into a
+## 40-130ms stall: measured 162 hitches in 45s with vsync on, 1-8 with it off, same
+## scene and same resolution. So the game paces itself instead - vsync off, capped
+## well above the panel so a late frame still lands inside the next refresh window.
+func _setup_frame_pacing() -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    var hz := float(DisplayServer.screen_get_refresh_rate())
+    if hz <= 1.0:
+        hz = 60.0
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+    Engine.max_fps = clampi(int(round(hz * 2.0)), 120, 240)
+
+
 func _ready() -> void:
+    _setup_frame_pacing()
     if not GameState.settings_changed.is_connected(_on_setting_changed):
         GameState.settings_changed.connect(_on_setting_changed)
     var args := OS.get_cmdline_user_args()
@@ -185,6 +212,10 @@ func _ready() -> void:
             _want_bestiary = true
         elif s.begins_with("--shot="):
             _shot_path = s.substr(7)
+        elif s.begins_with("--card="):
+            _want_card = int(s.substr(7))
+        elif s.begins_with("--hurt="):
+            _want_hurt = float(s.substr(7))
         elif s.begins_with("--shop-page="):
             _demo_shop_page = int(s.substr(12))
             _shot_shop = true
@@ -253,6 +284,13 @@ func _ready() -> void:
         elif s == "--fill":
             ## host-side NPC fill: pad the roster to the cap with AI crawlers
             Net.set_npc_fill(true)
+        elif s.begins_with("--crawl="):
+            ## QA: hand the floor to a real body and time how long it survives
+            _want_crawl = int(s.substr(8))
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s.begins_with("--crawl-secs="):
+            _crawl_secs = float(s.substr(13))
     # QA: user://safe.txt overrides --safe= for on-device bisecting (no re-export).
     # It exists because Android launches can't pass --safe=N reliably.
     if FileAccess.file_exists("user://safe.txt"):
@@ -792,6 +830,8 @@ func _build_scene() -> void:
         _stashgate.call_deferred()
     if _want_pactplay:
         _pactplay.call_deferred()
+    if _want_crawl > 0:
+        _crawlplay.call_deferred()
     if _start_floor > 1:
         fm.generate_floor(_start_floor)
         _rebuild_exits()
@@ -840,12 +880,36 @@ func _build_scene() -> void:
     hud.clock = clock
     hud.floor_mgr = fm
     hud.player = player
+
+    ## first-draw cost lands in the first ~2s of a floor; a short black-out on
+    ## arrival turns that stutter into a deliberate descent
+    if ((_shot_path == "" and _demo == "") or _want_card > 0) and _veil == null:
+        _veil = VEIL_SCRIPT.new()
+        _veil.name = "DescentVeil"
+        add_child(_veil)
+
+    ## every hit on the hero breathes red at the screen edge, scaled by the size of it
+    _vignette = VIGNETTE_SCRIPT.new()
+    _vignette.name = "HurtVignette"
+    hud.add_child(_vignette)
+    hud.move_child(_vignette, 0)   # under every HUD panel: the readouts stay readable mid-hit
+
+    ## depth pass: screen-space falloff so the frame has an edge the eye can rest against.
+    ## Below the hurt vignette so a hit still reads on top of it.
+    var sv := SCREEN_VIGNETTE_SCRIPT.new()
+    sv.name = "ScreenVignette"
+    hud.add_child(sv)
+    hud.move_child(sv, 0)
+    player.hurt.connect(func() -> void: _vignette.pulse(1.0))
+
     hud.build = "%s %s" % [String(Defs.race(race_id)["name"]), String(Defs.hero_class(class_id)["name"])]
     hud.kills_goal = kills_for_boss
     hud.carried = carried
     _sync_pack()                 # the intake vial has to be on screen, or keys 1-4 stay a secret
     hud.ranks = _rank_line()
     _banner_floor.call_deferred()   # exits finish building this frame
+    if _want_card > 0 and _veil != null:
+        _veil.freeze_card(_want_card, THEMES.label(THEMES.for_floor(_start_floor)), "3 ways down")
 
     ## FIRST DIVE: four objectives, once per save, gone the moment they're done
     if _want_tutorial or (not GameState.first_run_done and _shot_path == "" and _demo == ""):
@@ -926,6 +990,8 @@ func _capture_after(sec: float) -> void:
             carried = 120
             if hud != null:
                 hud.carried = carried
+    if _want_hurt > 0.0 and is_instance_valid(_vignette):
+        _vignette.hold(_want_hurt)
     await get_tree().create_timer(sec).timeout
     if _want_kick:
         var pp: Node2D = get_tree().get_first_node_in_group("player")
@@ -959,6 +1025,38 @@ class FloorGrid extends Node2D:
 func _quit_soon(code: int) -> void:
     await get_tree().process_frame     # let the death/pad SFX finish before the tree tears down
     get_tree().quit(code)
+
+## QA: --crawl=N hands N floors to a real body and measures what actually kills it.
+## The save is put back afterwards: a QA run must never cost Chase a crawl.
+func _crawlplay() -> void:
+    var bak := "user://save.crawl.bak"
+    if FileAccess.file_exists(GameState.SAVE_PATH):
+        var sb := FileAccess.get_file_as_bytes(GameState.SAVE_PATH)
+        var bf := FileAccess.open(bak, FileAccess.WRITE)
+        if bf != null:
+            bf.store_buffer(sb)
+            bf.close()
+    while not is_instance_valid(player):
+        await get_tree().process_frame
+    await get_tree().physics_frame
+    var script = load("res://scripts/dev/CrawlBot.gd")
+    if script == null:
+        print("!!! crawl bot script missing")
+        get_tree().quit(1)
+        return
+    var bot = script.new()
+    bot.name = "CrawlBot"
+    add_child(bot)
+    await bot.run(_want_crawl, _crawl_secs)
+    if FileAccess.file_exists(bak):
+        var rb := FileAccess.get_file_as_bytes(bak)
+        var wf := FileAccess.open(GameState.SAVE_PATH, FileAccess.WRITE)
+        if wf != null:
+            wf.store_buffer(rb)
+            wf.close()
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(bak))
+        print("[crawl] save restored")
+    get_tree().quit(0)
 
 ## QA: drive the real scene through the whole exit ladder, headless or not.
 func _exitplay() -> void:
@@ -2002,6 +2100,23 @@ func _build_background() -> void:
     art.roll(int(fm.floor_num) * 7717 + 1337 if is_instance_valid(fm) else 1337)
     add_child(art)
     _floor_art = art
+    ## light sits between the floor and the bodies: it warms the brick and the
+    ## block tops, never the sprites, so silhouettes keep the contrast they had
+    var light := LightPool.new()
+    add_child(light)
+    _light = light
+    ## fixed braziers on the wall blocks: the player is not the only light in the room
+    var th := THEMES.get_theme(String(fm.theme) if is_instance_valid(fm) else THEMES.DEFAULT)
+    var nb := int(th.get("braziers", 0))
+    if nb > 0 and _braziers == null:
+        var bz := BRAZIERS_SCRIPT.new()
+        bz.blocks = art.blocks
+        bz.seed_value = int(fm.floor_num) * 7919 + 13 if is_instance_valid(fm) else 13
+        bz.tint = th.get("brazier_tint", bz.tint)
+        bz.radius = float(th.get("brazier_radius", bz.radius))
+        bz.PER_FLOOR = nb
+        add_child(bz)
+        _braziers = bz
 
 func _banner_floor() -> void:
     if not is_instance_valid(hud) or not is_instance_valid(fm) or exits.is_empty():
@@ -2013,8 +2128,17 @@ func _banner_floor() -> void:
         hint = "The main stair is open."
     elif bool(exits[0].get("special", false)):
         hint = "This floor's stair answers to nothing but the event."
-    if _demo == "":
-        hud.show_message(_floor_banner(int(fm.floor_num), String(fm.theme), exits.size(), exits_ready(), hint), 4.5)
+    if _demo != "":
+        return
+    ## With the descent card up, the banner's head line is already on screen in 54px.
+    ## Only the hint has to arrive, and it lands just as the black lifts.
+    if _veil != null and _veil.get("_armed") == true:
+        var t := get_tree().create_timer(1.75)
+        t.timeout.connect(func() -> void:
+            if is_instance_valid(hud) and not hud.is_queued_for_deletion():
+                hud.show_message(hint.capitalize() if hint.begins_with("the ") else hint, 4.0))
+        return
+    hud.show_message(_floor_banner(int(fm.floor_num), String(fm.theme), exits.size(), exits_ready(), hint), 4.5)
 
 ## The floor's opening line names the PLACE, not just the number: the six themes are
 ## only variety if the player is told which one they walked into.
@@ -2837,8 +2961,15 @@ func _advance_floor() -> void:
         hud.floor_mgr = fm
         hud.boss = null
         hud.carried = carried
-        hud.show_message("FLOOR %d - %s. %d %s down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, THEMES.label(THEMES.for_floor(next)), exits.size(), "way" if exits.size() == 1 else "ways", exits_ready(), carried], 3.5)
     _spawn_wave(4)
+    ## The descent is the one moment the game is allowed to take the screen: name the
+    ## floor on black, lift it once the new world has already drawn. The HUD line is the
+    ## fallback for runs with no veil (QA shots, demo replays).
+    if _veil != null and is_instance_valid(fm):
+        var ways := "%d %s down" % [exits.size(), "way" if exits.size() == 1 else "ways"]
+        _veil.descend_card(next, THEMES.label(String(fm.theme)), ways)
+    elif is_instance_valid(hud):
+        hud.show_message("FLOOR %d - %s. %d %s down, %d open. Kill the Gatekeeper to open the main stair (carried %dg)" % [next, THEMES.label(THEMES.for_floor(next)), exits.size(), "way" if exits.size() == 1 else "ways", exits_ready(), carried], 3.5)
 
 func _try_descend() -> void:
     if not is_instance_valid(fm):
@@ -4266,10 +4397,10 @@ func _selftest() -> void:
     graze.set_kind("wretch")
     _check("the darter holds a ring (%.0fpx) while the others just close" % dart.preferred_range,
         dart.preferred_range > 60.0 and commit.preferred_range == 0.0 and graze.preferred_range == 0.0)
-    _check("only the committer sells a long tell (%.2fs vs %.2fs)" % [commit.windup_time, graze.windup_time],
-        commit.windup_time > 0.5 and graze.windup_time == 0.0)
+    _check("every trash rhythm telegraphs; the committer sells the longest (%.2fs > %.2fs > %.2fs)" % [commit.windup_time, graze.windup_time, dart.windup_time],
+        commit.windup_time > 0.5 and graze.windup_time > 0.0 and graze.windup_time < dart.windup_time)
     _check("the punish window is worth chasing (x%.2f vs x%.2f)" % [commit.punish_mult, graze.punish_mult],
-        commit.punish_mult > 1.5 and graze.punish_mult == 1.0)
+        commit.punish_mult > 1.5 and graze.punish_mult > 1.0)
     var pt2 := PLAYER_SCRIPT.new()
     add_child(pt2)
     pt2.global_position = Vector2.ZERO

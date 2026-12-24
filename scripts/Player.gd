@@ -115,6 +115,7 @@ var _dash_latch := false
 var _flash := 0.0
 var _shake := 0.0
 var _cam: Camera2D
+var _cam_lead := Vector2.ZERO
 
 # ---- active kit: Q casts the class spell, E fires the race active ----
 var spell_cd := 0.0
@@ -126,6 +127,8 @@ var _buff_dmg := 0.0
 var _buff_speed := 0.0
 var ward_time := 0.0            # a Ward Scroll: damage taken is halved while it burns
 var reveal_time := 0.0          # a Reveal Scroll: the dark gives way further out
+const CAM_ZOOM := 1.12
+
 var _cast_latch := false
 var _race_latch := false
 
@@ -135,6 +138,15 @@ func _ready() -> void:
         return                      # the crew borrows the human's camera
     _cam = Camera2D.new()
     add_child(_cam)
+    ## A rigid cam on the hero reads cheap: every 8-way step snaps the whole
+    ## world. A touch of smoothing plus a lead in the aim direction makes the
+    ## frame feel authored instead of welded to the body.
+    _cam.position_smoothing_enabled = true
+    _cam.position_smoothing_speed = 9.0
+    ## 1.0 is the "I can see the whole floor" framing, and it makes a 26px hero
+    ## read as a piece of scenery. 1.12 puts the body back in charge of the frame
+    ## without losing the room - the AAA read is a close camera, not a wide one.
+    _cam.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
     _cam.make_current()
 
 func _physics_process(delta: float) -> void:
@@ -177,7 +189,7 @@ func _physics_process(delta: float) -> void:
 
     # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
     # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
-    var dir: Vector2 = ai.dir if is_bot else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    var dir: Vector2 = ai.dir if is_bot else Pad.move_vec()
     if dir != Vector2.ZERO and (not use_mouse_aim or Pad.touch_active):
         facing = ai.face if is_bot else dir.normalized()
     anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
@@ -246,11 +258,15 @@ func _physics_process(delta: float) -> void:
     else:
         modulate = Color.WHITE
     if _cam:
+        ## the camera leans toward what you are looking at (and a little further
+        ## when you are moving), so threats ahead get more frame than your heels
+        var want_lead: Vector2 = facing * (30.0 if velocity.length() > 20.0 else 15.0)
+        _cam_lead = _cam_lead.lerp(want_lead, clampf(delta * 4.5, 0.0, 1.0))
         var total_shake: float = maxf(_shake, Juice.shake if Juice != null else 0.0)
+        var jolt := Vector2.ZERO
         if total_shake > 0.0:
-            _cam.offset = Juice.shake_pixels() + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)) * _shake
-        else:
-            _cam.offset = Vector2.ZERO
+            jolt = Juice.shake_pixels() + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)) * _shake
+        _cam.offset = _cam_lead + jolt
     queue_redraw()
 
 ## ---- Animation state machine helpers ----------------------------------------
@@ -791,25 +807,29 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
         died.emit()
 
 func _draw() -> void:
+    # every body gets a shadow on the brick; without it the doll reads as pasted on
+    Ground.contact(self, 19.0, 0.42, 0.38, Vector2(0.0, 2.0))
     # Pose reactions driven by the animation state machine. The doll is drawn by
     # Looks.draw_hero from the walk phase + facing; these offsets/scales layer the
     # current action (attack lunge, dash lean, cast pulse, hit flinch, death
     # collapse) on top so every action is visible, not just walking.
     var pose_at := Vector2.ZERO
-    var pose_s := 1.18
+    ## 1.34 rather than 1.18: the doll is the thing the player looks at for hours;
+    ## at the old size it sat below the wall slabs and read as scenery
+    var pose_s := 1.34
     var prog := _anim_progress()
     match anim_state:
         "attack":
             pose_at = facing * (7.0 * sin(prog * PI))
-            pose_s = 1.18 + 0.10 * sin(prog * PI)
+            pose_s = 1.34 + 0.10 * sin(prog * PI)
         "dash":
             pose_at = facing * (6.0 * sin(prog * PI))
         "cast":
-            pose_s = 1.18 + 0.09 * sin(prog * PI)
+            pose_s = 1.34 + 0.09 * sin(prog * PI)
         "hit":
             pose_at = Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
         "death":
-            pose_s = 1.18 * (1.0 - 0.30 * prog)
+            pose_s = 1.34 * (1.0 - 0.30 * prog)
     if mimic_time > 0.0 and mimic_kind != "" and SpriteSheets.draw_mob(self, pose_at, 1.22, mimic_kind, facing, anim_phase):
         # still a hero underneath: a gold devour-ring so the form reads as worn,
         # not as a hostile mob standing in your shoes

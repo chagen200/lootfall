@@ -7,8 +7,8 @@ extends Control
 ## there is exactly one input path to reason about.
 
 const STICK_FRAC := 0.145      # stick travel as a fraction of viewport height
-const BTN_FRAC := 0.058
-const RING_FRAC := 0.112
+const BTN_FRAC := 0.056
+const RING_FRAC := 0.132      # ring > 2x button radius, or A and B kiss on a phone
 const DEADZONE := 0.18
 
 ## verb buttons: id, relative offset from the button cluster centre, action, key, label
@@ -23,15 +23,21 @@ var _touches := {}          # touch index -> {"kind": String, "id": String}
 var _stick := Vector2.ZERO  # current stick vector, -1..1 per axis
 var _menu_mode := false
 var _dirty := true
+var _dbg_drags := 0
 var _nav_dir := 0
 var _nav_timer := 0.0
 var _a_hold := 0.0              # seconds A has been held on the floor
 var _a_sent := false            # the descent already fired for this hold
+var _origin := Vector2.ZERO     # where the thumb actually landed
+var _floating := false          # true while a thumb owns the stick
 const A_HOLD := 3.0             # hold A this long to take the way down
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_origin = _stick_center()
+	if OS.get_cmdline_user_args().has("--touch-selftest"):
+		_selftest()
 
 func _scale() -> float:
 	return clampf(size.y / 720.0, 0.7, 1.7)
@@ -45,7 +51,7 @@ func _stick_radius() -> float:
 
 func _cluster_center() -> Vector2:
 	var s := _scale()
-	return Vector2(size.x - 150.0 * s, size.y - 150.0 * s)
+	return Vector2(size.x - 160.0 * s, size.y - 158.0 * s)
 
 func _verb_radius() -> float:
 	return BTN_FRAC * 720.0 * _scale()
@@ -65,9 +71,9 @@ func _pill_pos(which: String) -> Vector2:
 	var cluster := _cluster_center()
 	match which:
 		"use":
-			return cluster + Vector2(-_ring() * 1.65, -_ring() * 0.85)
+			return cluster + Vector2(-_ring() * 2.05, -_ring() * 0.35)
 		"stairs":
-			return cluster + Vector2(-_ring() * 1.65, -_ring() * 1.85)
+			return cluster + Vector2(-_ring() * 2.05, _ring() * 0.75)
 		"menu":
 			return Vector2(size.x - 44.0 * s, 44.0 * s)
 	return Vector2.ZERO
@@ -77,7 +83,13 @@ func _pill_radius() -> float:
 
 # ---------------------------------------------------------------- input
 
+## Touch arrives in viewport space; the pad lays itself out in canvas space, and with
+## `stretch/aspect=keep` those two only line up on a 16:9 window. A 540x960 test window
+## stretched every x coordinate by 2.37 (grab x 162 -> 385) and the stick grabbed in the
+## wrong place. make_input_local() runs the position through the canvas transform, so a
+## phone in any aspect lands the thumb where the player actually put it.
 func _input(event: InputEvent) -> void:
+	event = make_input_local(event)
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
@@ -91,6 +103,11 @@ func _input(event: InputEvent) -> void:
 	# touches. Same handlers, touch index 0 - the stick and the verbs work either way.
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		## Godot mirrors every finger as an emulated mouse event. Acting on both means the
+		## second copy re-grabs the stick at the same spot and zeroes the vector the first
+		## copy just set - the bug that made movement dead on a real phone. Thumb owns touch.
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_press(0, mb.position)
@@ -98,6 +115,8 @@ func _input(event: InputEvent) -> void:
 				_release(0)
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if _touches.has(0) and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 			_drag(0, mm.position)
 
@@ -128,10 +147,18 @@ func _press(index: int, pos: Vector2) -> void:
 		_touches[index] = {"kind": "stick", "id": "stick"}
 		_nav_dir = 0
 		_nav_timer = 0.0
+		## Lift the disc to the thumb instead of snapping the thumb to the disc: the
+		## vector then starts at zero and grows as the finger travels, which is the
+		## only version that feels like a phone game rather than a broken d-pad.
+		var r := _stick_radius()
+		_origin = Vector2(clampf(pos.x, r + 8.0, size.x * 0.55),
+			clampf(pos.y, size.y * 0.30, size.y - r - 8.0))
+		_floating = true
 		_stick_from(pos)
 		_dirty = true
 
 func _drag(index: int, pos: Vector2) -> void:
+	_dbg_drags += 1
 	if not _touches.has(index):
 		return
 	var info: Dictionary = _touches[index]
@@ -146,6 +173,9 @@ func _release(index: int) -> void:
 	match info["kind"]:
 		"stick":
 			_stick = Vector2.ZERO
+			Pad.touch_move = Vector2.ZERO
+			_floating = false
+			_origin = _stick_center()
 			for a in ["move_left", "move_right", "move_up", "move_down"]:
 				Input.action_release(a)
 			_nav_dir = 0
@@ -167,11 +197,12 @@ func _release(index: int) -> void:
 	_dirty = true
 
 func _stick_from(pos: Vector2) -> void:
-	var c := _stick_center()
+	var c := _origin if _floating else _stick_center()
 	var v := (pos - c) / maxf(_stick_radius(), 1.0)
 	if v.length() > 1.0:
 		v = v.normalized()
 	_stick = v
+	Pad.touch_move = v
 	if _menu_mode:
 		return
 	var dead := DEADZONE
@@ -208,6 +239,91 @@ func _stick_nav(delta: float) -> void:
 		_nav_timer = 0.09
 		Pad.send_key(dir)
 
+# ---------------------------------------------------------------- selftest
+
+## Feeds real InputEventScreenTouch/Drag events through the viewport and asserts that the
+## actions a thumb would fire actually fire. Run: godot -- --touch --touch-selftest
+func _selftest() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fails := 0
+	var notes: Array[String] = []
+	var r := _stick_radius()
+	var home := _stick_center()
+	var grab := home + Vector2(18.0, -12.0)
+
+	notes.append("joypads=%d" % Input.get_connected_joypads().size())
+	notes.append("size=%s r=%.1f home=%s grab=%s" % [str(size), r, str(home), str(grab)])
+	_touch(5, true, grab)
+	await get_tree().process_frame
+	notes.append("grab_at_thumb=%s origin=%s floating=%s" % [str(_floating and _origin.distance_to(grab) < 2.0), str(_origin), str(_floating)])
+	if not (_floating and _origin.distance_to(grab) < 2.0):
+		fails += 1
+	var idle_vec := _stick.length()
+	notes.append("no_jump_on_grab=%.2f" % idle_vec)
+	if idle_vec > 0.25:
+		fails += 1
+
+	_drag_to(5, _origin + Vector2(r * 0.9, 0.0))
+	await get_tree().process_frame
+	var right_vec := Pad.move_vec()
+	notes.append("drag_right=(%.2f,%.2f)" % [right_vec.x, right_vec.y])
+	if right_vec.x < 0.5 or absf(right_vec.y) > 0.2:
+		fails += 1
+
+	_drag_to(5, _origin + Vector2(0.0, -r * 0.9))
+	notes.append("drag_up_target=%s stick_raw=%s" % [str(_origin + Vector2(0.0, -r * 0.9)), str(_stick)])
+	await get_tree().process_frame
+	var up_vec := Pad.move_vec()
+	notes.append("drag_up=(%.2f,%.2f)" % [up_vec.x, up_vec.y])
+	if up_vec.y > -0.5 or absf(up_vec.x) > 0.2:
+		fails += 1
+
+	_touch(5, false, Vector2.ZERO)
+	await get_tree().process_frame
+	var cleared := Pad.move_vec() == Vector2.ZERO and not _floating
+	notes.append("release_clears=%s" % str(cleared))
+	if not cleared:
+		fails += 1
+
+	var a_pos := _verb_pos(VERBS[0])
+	_touch(6, true, a_pos)
+	await get_tree().process_frame
+	var atk := Input.is_action_pressed("attack")
+	notes.append("tap_A_attacks=%s" % str(atk))
+	if not atk:
+		fails += 1
+	_touch(6, false, a_pos)
+	await get_tree().process_frame
+	if Input.is_action_pressed("attack"):
+		fails += 1
+		notes.append("A_release_clears=false")
+
+	## the verbs must not be reachable by a thumb resting in the stick zone
+	var clash := 0
+	for entry in VERBS:
+		if _verb_pos(entry).distance_to(home) < r + _verb_radius():
+			clash += 1
+	notes.append("verb_overlap=%d" % clash)
+	if clash > 0:
+		fails += 1
+
+	print("TOUCH_SELFTEST fails=%d %s" % [fails, ", ".join(notes)])
+	get_tree().quit(1 if fails > 0 else 0)
+
+func _touch(index: int, pressed: bool, pos: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.pressed = pressed
+	e.position = pos
+	Input.parse_input_event(e)
+
+func _drag_to(index: int, pos: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = pos
+	Input.parse_input_event(e)
+
 # ---------------------------------------------------------------- frame
 
 func _process(delta: float) -> void:
@@ -241,6 +357,7 @@ func _process(delta: float) -> void:
 ## Mode flips mid-hold would otherwise leave an action latched down forever.
 func _drop_held() -> void:
 	_stick = Vector2.ZERO
+	Pad.touch_move = Vector2.ZERO
 	_nav_dir = 0
 	_nav_timer = 0.0
 	for a in ["move_left", "move_right", "move_up", "move_down",
@@ -254,12 +371,19 @@ func _draw() -> void:
 	var s := _scale()
 	var font := ThemeDB.fallback_font
 	var r := _stick_radius()
-	var c := _stick_center()
+	var home := _stick_center()
 	var idle := Color(1, 1, 1, 0.10)
 	var edge := Color(1, 1, 1, 0.30)
-	draw_circle(c, r, idle)
-	draw_arc(c, r, 0.0, TAU, 40, edge, 2.0 * s, true)
-	draw_circle(c + _stick * r, r * 0.44, Color(0.85, 0.9, 1.0, 0.30))
+	if _floating:
+		## the resting disc fades out, the live one sits under the thumb
+		draw_arc(home, r, 0.0, TAU, 40, Color(1, 1, 1, 0.10), 1.5 * s, true)
+		draw_circle(_origin, r * 0.92, Color(1, 1, 1, 0.14))
+		draw_arc(_origin, r * 0.92, 0.0, TAU, 40, Color(1, 1, 1, 0.38), 2.0 * s, true)
+		draw_circle(_origin + _stick * r * 0.92, r * 0.40, Color(0.85, 0.9, 1.0, 0.45))
+	else:
+		draw_circle(home, r, idle)
+		draw_arc(home, r, 0.0, TAU, 40, edge, 2.0 * s, true)
+		draw_circle(home, r * 0.44, Color(0.85, 0.9, 1.0, 0.18))
 
 	for entry in VERBS:
 		var pos := _verb_pos(entry)

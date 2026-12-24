@@ -23,6 +23,10 @@ extends RefCounted
 ##   cluster           0 even scatter .. 1 massifs (cliffs, city blocks)
 ##   rubble_n/rubble_size   scattered ground dots
 ##   props/prop_n      asset names under assets/sprites/props/<theme>/ + count
+##   braziers/brazier_tint/brazier_radius
+##                     fixed warm lights stood on the wall blocks. The hero lantern
+##                     alone lights the whole floor evenly, which is exactly what
+##                     makes a top-down room read flat; 0 = a theme that is already lit
 
 const DEFAULT := "crypt"
 const ORDER := ["crypt", "urban", "jungle", "desert", "asylum", "foundry"]
@@ -45,18 +49,22 @@ const THEMES := {
 	# ---------------------------------------------------------------- the house look
 	"crypt": {
 		"id": "crypt", "label": "CRYPT", "blurb": "laid stone, cold air, nothing living",
-		"floor_a": Color(0.128, 0.134, 0.158), "floor_b": Color(0.148, 0.155, 0.182),
-		"seam": Color(0.074, 0.078, 0.094), "crack": Color(0.062, 0.065, 0.080),
-		"rubble": Color(0.215, 0.224, 0.258),
-		"floor_tint": Color(0.36, 0.38, 0.46), "block_tint": Color(0.50, 0.52, 0.60),
-		"wall_face": Color(0.150, 0.158, 0.186), "wall_top": Color(0.238, 0.248, 0.288),
-		"wall_hi": Color(0.345, 0.360, 0.412), "wall_lip": Color(0.092, 0.097, 0.118),
+		## values lifted ~35%: behind the dusk pass (0.42 of black over everything) the
+		## old palette landed under 0.08 on screen and the whole room read as a void.
+		## The seams stay dark, so the lift buys texture contrast, not flatness.
+		"floor_a": Color(0.170, 0.176, 0.203), "floor_b": Color(0.196, 0.204, 0.235),
+		"seam": Color(0.092, 0.096, 0.113), "crack": Color(0.078, 0.081, 0.098),
+		"rubble": Color(0.255, 0.264, 0.300),
+		"floor_tint": Color(0.44, 0.46, 0.55), "block_tint": Color(0.56, 0.58, 0.66),
+		"wall_face": Color(0.192, 0.200, 0.232), "wall_top": Color(0.305, 0.318, 0.362),
+		"wall_hi": Color(0.420, 0.435, 0.492), "wall_lip": Color(0.112, 0.118, 0.140),
 		"shadow": Color(0.0, 0.0, 0.0, 0.42), "edge": Color(0.20, 0.18, 0.14),
 		"vignette": Color(0.0, 0.0, 0.0),
 		"blocks": 52, "block_w": Vector2(44, 104), "block_h": Vector2(44, 96),
 		"spread_x": 0.89, "spread_y": 0.63, "align": 0.0, "cluster": 0.0,
 		"rubble_n": 190, "rubble_size": Vector2(2, 4.5),
 				"props": [], "prop_n": 0,
+				"braziers": 5, "brazier_tint": Color(1.0, 0.70, 0.40), "brazier_radius": 232.0,
 				"atmos": {"kind": "motes", "n": 64, "color": Color(0.66, 0.72, 0.94), "size": 1.5},
 	},
 	# ---------------------------------------------------------------- dense ruined city
@@ -74,6 +82,7 @@ const THEMES := {
 		"spread_x": 0.90, "spread_y": 0.76, "align": 0.8, "cluster": 0.5,
 		"rubble_n": 260, "rubble_size": Vector2(2, 5),
 				"props": ["concrete_pile", "barricade"], "prop_n": 30,
+				"braziers": 3, "brazier_tint": Color(1.0, 0.60, 0.32), "brazier_radius": 210.0,
 				"atmos": {"kind": "ash", "n": 88, "color": Color(0.80, 0.76, 0.70), "size": 1.2, "wind": Vector2(30, 10)},
 	},
 	# ---------------------------------------------------------------- overgrown, choking
@@ -91,6 +100,7 @@ const THEMES := {
 		"spread_x": 0.92, "spread_y": 0.88, "align": 0.0, "cluster": 0.7,
 		"rubble_n": 320, "rubble_size": Vector2(1.5, 3.5),
 				"props": ["fern_clump", "fallen_log"], "prop_n": 48,
+				"braziers": 0, "brazier_tint": Color(1.0, 0.70, 0.40), "brazier_radius": 200.0,
 				"atmos": {"kind": "firefly", "n": 52, "color": Color(0.72, 1.0, 0.46), "size": 1.2},
 	},
 	# ---------------------------------------------------------------- open sand, cliff walls
@@ -108,6 +118,7 @@ const THEMES := {
 		"spread_x": 0.90, "spread_y": 0.80, "align": 0.0, "cluster": 1.0,
 		"rubble_n": 90, "rubble_size": Vector2(1, 2.4),
 				"props": ["rock_spire", "skull_ribs"], "prop_n": 24,
+				"braziers": 0, "brazier_tint": Color(1.0, 0.70, 0.40), "brazier_radius": 200.0,
 				"atmos": {"kind": "sand", "n": 100, "color": Color(0.88, 0.78, 0.56), "size": 1.1, "wind": Vector2(240, -26)},
 	},
 	# ---------------------------------------------------------------- clinical, wrong
@@ -125,6 +136,7 @@ const THEMES := {
 		"spread_x": 0.90, "spread_y": 0.74, "align": 0.6, "cluster": 0.3,
 		"rubble_n": 150, "rubble_size": Vector2(1, 3),
 				"props": [], "prop_n": 0,
+				"braziers": 3, "brazier_tint": Color(0.78, 0.95, 0.82), "brazier_radius": 205.0,
 				"atmos": {"kind": "motes", "n": 44, "color": Color(0.78, 0.88, 0.80), "size": 1.1},
 	},
 	# ---------------------------------------------------------------- hot iron
@@ -142,6 +154,7 @@ const THEMES := {
 		"spread_x": 0.90, "spread_y": 0.80, "align": 0.4, "cluster": 0.65,
 		"rubble_n": 210, "rubble_size": Vector2(2, 4.5),
 				"props": [], "prop_n": 0,
+				"braziers": 4, "brazier_tint": Color(1.0, 0.52, 0.20), "brazier_radius": 240.0,
 				"atmos": {"kind": "ember", "n": 96, "color": Color(1.0, 0.66, 0.30), "size": 1.3},
 	},
 }

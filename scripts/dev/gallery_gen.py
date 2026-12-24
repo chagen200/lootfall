@@ -24,7 +24,7 @@ CARDS = [
      "Every run starts above ground: the sword-and-coin mark breathing over a torchlit gate, code-drawn embers rising, one instruction. Press any key and the curtain drops to the muster."),
     ("05_lobby_locked", "The pick shuts behind you", "systems",
      "Race and trade are the character, not the menu. Once a body has gone down the other eight races and eight trades dim under a LOCKED wash - the vault rank, the level and the contracts stay banked, and NEW BODY [N] is the one door to a different crawler."),
-    ("25_quickstart", "Intake", "systems",
+    ("38_polish", "Intake, the HUD overhauled", "systems",
      "Nine races down one column, nine trades down the other, and a stat line that tells you exactly what you're walking into. Pick the body, pick the trade, press GO IN - the lift does the rest."),
     ("35_jungle", "The growth", "floors",
      "Floors are not one dungeon recoloured. Six places rotate: an overgrown ruin where the stone lost to roots, a drowned city laid out in blocks, and open sand walled by cliffs. Same rules, different ground to fight on."),
@@ -34,7 +34,7 @@ CARDS = [
      "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
     ("37_pack", "Boxes and draughts", "systems",
      "The Gatekeeper leaves a box, and the box is not a slot: it counts itself on its own gold line and waits for a strongbox, because gear never opens mid-fight. The green row above it is the pack - four keys, one draught each, each line its own colour so the readout never lies about what you are carrying."),
-    ("24_firstrun", "The first dive", "systems",
+    ("42_firstrun", "The first dive", "systems",
      "MOVE, CLEAR 5, DECIDE. The whole loop in three lines of onboarding over your first swarm: swing at whatever crawls, then decide whether to bank it or go one floor deeper. That choice is the game."),
     ("21_elites", "Elites inbound", "combat",
      "Four elite tints ring the player while a summon winds up. Trash is easy on purpose - this is where it gets real."),
@@ -50,6 +50,8 @@ CARDS = [
      "Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier's numbers, so depth gets weirder without a single balance change."),
     ("13_crossroads", "The crossroads", "economy",
      "Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble."),
+    ("41_descent", "The way down opens", "economy",
+     "Every floor is a 20-minute clock and the last 5:00 is the gamble: the stairs unlock, a bell rings the descent, and the collapse at zero takes anything still down there. Bank it or go deeper - the dying is permanent."),
     ("14_shop", "The black market, first floor", "economy",
      "Six rolled items, explicit numbers, CARRIED: 0g. Everything on the shelf is a reason to go one floor deeper."),
     ("23_shop_rich", "The black market, flush", "economy",
@@ -105,7 +107,7 @@ def game_stats() -> dict:
     """Pull the live numbers straight out of the GDScript source so the page
     can never quote a stat older than the code. Falls back to the last
     verified counts if a regex stops matching."""
-    fallback = {"races": 9, "classes": 9, "floors": 10, "species": 17,
+    fallback = {"races": 9, "classes": 9, "floors": 18, "species": 17,
                 "presets": 8, "achievements": 48}
 
     def keys(path: str, const: str) -> int:
@@ -148,8 +150,8 @@ def game_stats() -> dict:
         "presets": keys("scripts/Rules.gd", "EVENT_ORDER"),
         "achievements": keys("scripts/Achievements.gd", "DEFS"),
     }
-    game = (ROOT / "scripts" / "Game.gd").read_text(encoding="utf-8")
-    m = re.search(r"clearing floor (\d+) wins the run", game)
+    fm = (ROOT / "scripts" / "FloorManager.gd").read_text(encoding="utf-8")
+    m = re.search(r"PRESTIGE_MAX\s*:=\s*(\d+)", fm)
     if m:
         st["floors"] = int(m.group(1))
     return {k: (st.get(k) or fallback[k]) for k in fallback}
@@ -261,7 +263,7 @@ def main() -> int:
     <div class="kicker">capture wall &middot; in development</div>
     <h1>LOOT<span>FALL</span></h1>
     <p style="margin:20px 0 4px"><a href="https://chagen200.github.io/lootfall-play/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 28px;border:2px solid #e8c05a;border-radius:8px;color:#ffe08a;font-weight:800;letter-spacing:.14em;text-decoration:none;font-size:18px;background:rgba(232,192,90,.08)">PLAY IN BROWSER &rarr;</a></p>
-    <p class="tagline">A cooperative arcade dungeon crawl — sworn fours are the classic shape, and the drop also seats squads of eight and lone crawlers on floors of up to sixty-four. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent. The host can flip the whole night with one click: eight event presets, from classic to horde night to truce.</p>
+    <p class="tagline">A cooperative arcade dungeon crawl — sworn fours are the classic shape, and the drop also seats squads of eight and lone crawlers on floors of up to sixty-four. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent. Every floor is a 20-minute clock — the way down opens in the last five minutes, and the collapse at zero takes anything still down there. Clearing floor 10 wins the run and opens the prestige dive: 18 floors total. The host can flip the whole night with one click: eight event presets, from classic to horde night to truce.</p>
     <div class="stats">
       <span class="stat"><b>{st['races']}</b> races</span>
       <span class="stat"><b>{st['classes']}</b> classes</span>
