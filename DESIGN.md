@@ -720,8 +720,9 @@ first-timer learns the verbs somewhere that cannot kill them.
 
 - **`scripts/FloorZero.gd`** - the walkable plaza, code-drawn (night sky, moon, ruin skyline,
   flagstone plaza). It answers the SAME two questions the house interior does: `room_rect_global()`
-  (the player clamps to the plaza) and `hotspot_at()` (what you are standing at). Five stations:
-  TRAINING YARD, LOOT MARKET, YOUR HOUSE, PERK SHRINE and THE STAIRS DOWN. A fixed `SurfaceCam`
+  (the player clamps to the plaza) and `hotspot_at()` (what you are standing at). Nine stations:
+  TRAINING YARD, LOOT MARKET, BOUNTY BOARD, YOUR HOUSE, THE TAILOR, PERK SHRINE, THE KENNEL,
+  THE SCRAPYARD and THE STAIRS DOWN. A fixed `SurfaceCam`
   (zoom 0.62, centred on the plaza) frames the whole town in one screen.
 - **The stations are the systems that already existed** - Floor Zero is a *hub*, not a second
   implementation: the market opens `Shop.gd` in lobby mode (banked credits), the shrine opens the
@@ -737,6 +738,16 @@ first-timer learns the verbs somewhere that cannot kill them.
 - **The descent.** `E` on the stairs steps the board and calls `_leave_surface()`, which tears the
   hub down and builds the real crawl (`_build_scene()`): floor 1 is the first floor the crawler has
   ever stood on.
+- **Bounty board and tailor (2026-12-24).** `Bounty.gd` posts contracts that pay banked credits for the
+  kinds you have already proven you can kill; the tailor re-dyes your rig (cosmetic only, no stats).
+  Both hang off the plaza as standing verbs, so a first-timer reads them on the surface, not mid-fight.
+- **The scrapyard is the craft (2026-12-24).** `Scrapyard.gd` smelts a slot down to bare stock or
+  reforges it - the take and the forge cost both scale with the depth you have earned. Every reforge is
+  recorded once in the monotonic `GameState.reforges` counter (like `descents`, a reload cannot replay a
+  pull), and a reforge never destroys what you are wearing. QA: `-- --craftplay` drives the furnace headless.
+- **Race and trade lock after the first descent.** `GameState.identity_locked()` gates the Intake lobby
+  on `descents > 0 and char_race != ""`: a crawler *is* what they became on floor 1, so once a run has
+  committed the lobby stops renting a second identity (the queue row reads `your crawler, straight back in`).
 
 QA: `-- --surfaceplay` asserts the hub headless (19 checks - stations, hotspot mapping, spawning on
 clear ground, the dummies, a landed swing, and that the surface carries no floor manager and no
