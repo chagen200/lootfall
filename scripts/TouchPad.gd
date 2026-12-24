@@ -364,6 +364,40 @@ func _selftest() -> void:
 		if _verb_pos(entry).distance_to(home) < r + _verb_radius():
 			clash += 1
 	notes.append("verb_overlap=%d" % clash)
+	## A sideways flick while a sheet is up must walk the sheet, not the player: the overlay
+	## sends the same LEFT/RIGHT a keyboard does, which is how a phone reaches the stall's
+	## second and third pages (the draught shelf and the peddler's boxes).
+	var menu_stub := Node.new()
+	menu_stub.add_to_group("menu_open")
+	add_child(menu_stub)
+	_process(0.0)
+	notes.append("menu_mode_stub=%s" % str(_menu_mode))
+	if not _menu_mode:
+		fails += 1
+	var nav_home := _stick_center()
+	_touch(10, true, nav_home)
+	await get_tree().process_frame
+	_drag_to(10, nav_home + Vector2(-_stick_radius() * 0.9, 0.0))
+	await get_tree().process_frame
+	_process(0.0)
+	notes.append("flick_left_sends=%s" % str(_nav_dir == KEY_LEFT))
+	if _nav_dir != KEY_LEFT:
+		fails += 1
+	_drag_to(10, nav_home + Vector2(_stick_radius() * 0.9, 0.0))
+	await get_tree().process_frame
+	_process(0.0)
+	notes.append("flick_right_sends=%s" % str(_nav_dir == KEY_RIGHT))
+	if _nav_dir != KEY_RIGHT:
+		fails += 1
+	_touch(10, false, nav_home)
+	await get_tree().process_frame
+	menu_stub.remove_from_group("menu_open")
+	menu_stub.queue_free()
+	_process(0.0)
+	notes.append("menu_mode_cleared=%s" % str(not _menu_mode))
+	if _menu_mode:
+		fails += 1
+
 	if clash > 0:
 		fails += 1
 

@@ -134,7 +134,7 @@ func _build() -> void:
 	_hint = _mk(Vector2(26, 588), Vector2(1060, 30), 16, Color(0.5, 0.5, 0.58))
 	var tabs := "wares/draughts/sell" if mode == "lobby" else "wares/draughts"
 	_hint.text = "W/S select   ENTER buy/equip   %sB or ESC close" % (
-		("TAB " + tabs + "   ") if shelf.size() > 0 else "")
+		("TAB or side-flick: " + tabs + "   ") if shelf.size() > 0 else "")
 	panel.add_child(_detail)
 	panel.add_child(_hint)
 
@@ -187,12 +187,22 @@ func _ids() -> Array:
 		return _sell_ids()
 	return shelf if page == 1 else _offers
 
-## TAB walks the pages the stall actually has: gear, then the draught shelf, then -
-## back in the lobby - the buy-back counter where you cash in what you no longer want.
+## The pages the stall actually has: gear, then the draught shelf, then - back in the
+## lobby - the buy-back counter, or - down in the dark - the peddler's mystery boxes.
+func _pages() -> Array:
+	return [0, 1, 2] if mode == "lobby" else [0, 1, 3]   # untyped: a ternary of literals is not Array[int]
+
+## TAB - or a sideways flick on a phone - walks the pages the stall actually has.
 func _next_page() -> int:
-	var pages: Array = [0, 1, 2] if mode == "lobby" else [0, 1, 3]   # untyped: a ternary of literals is not Array[int]
+	var pages := _pages()
 	var at := pages.find(page)
 	return pages[(at + 1) % pages.size()] if at != -1 else 0
+
+## The other way round the same ring: the left flick and the left arrow.
+func _prev_page() -> int:
+	var pages := _pages()
+	var at := pages.find(page)
+	return pages[(at - 1 + pages.size()) % pages.size()] if at != -1 else 0
 
 func _total() -> int:
 	return _ids().size()
@@ -204,9 +214,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	var k := Pad.k_of(event)
 	if k != 0:
 		match k:
-			KEY_TAB:
+			KEY_TAB, KEY_RIGHT:
 				if shelf.size() > 0:
 					page = _next_page()
+					_sel = 0
+					_refresh()
+			KEY_LEFT:
+				if shelf.size() > 0:
+					page = _prev_page()
 					_sel = 0
 					_refresh()
 			KEY_W, KEY_UP:

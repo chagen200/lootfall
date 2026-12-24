@@ -1762,6 +1762,10 @@ func _shopgate() -> void:
         say.call("a ware row reads as gear", String(s._line(0)).contains("T") and not String(s._line(0)).contains("DRAUGHT"))
         s._unhandled_input(_gate_key(KEY_TAB))
         say.call("TAB turns to the draught shelf", s.page == 1)
+        s._unhandled_input(_gate_key(KEY_LEFT))
+        say.call("LEFT turns back to the wares (a phone sends this as a sideways flick)", s.page == 0)
+        s._unhandled_input(_gate_key(KEY_RIGHT))
+        say.call("RIGHT turns forward again", s.page == 1)
         say.call("a draught row names itself and its price",
             String(s._line(0)).contains("DRAUGHT") and String(s._line(0)).contains("g"))
         say.call("the purse line shows the page", String(s._purse_lbl.text).contains("DRAUGHTS"))
