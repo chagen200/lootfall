@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+HITCH t=0.00 ms=162 enemies=0 proc=0.0 phys=0.0 nav=0.0 obj=1923.0 draw=0 prims=0 mem=65.4MB tex=11.3MB
+HITCH t=0.10 ms=144 enemies=0 proc=141.9 phys=720.2 nav=0.0 obj=1945.0 draw=2567 prims=54446 mem=67.3MB tex=11.9MB
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.14,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",15.0,"lunge"],[22.15,0.01,"ghoul",17.0,"lunge"],[23.55,0.01,"ghoul",16.0,"lunge"],[24.2,0.01,"ghoul",18.0,"lunge"],[25.75,0.01,"ghoul",15.0,"lunge"],[26.4,0.01,"ghoul",16.0,"lunge"],[27.55,0.01,"ghoul",10.0,"lunge"],[28.3,0.01,"ghoul",14.0,"lunge"],[29.75,0.01,"ghoul",17.0,"lunge"],[31.2,0.01,"ghoul",16.0,"lunge"],[31.95,0.01,"ghoul",10.0,"lunge"],[36.25,0.01,"sporeling",11.0,"lunge"]],"events":14,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.7,"ft_max_ms":162.19,"ft_p99_ms":31.11,"ft_warm":{"avg":16.67,"max":39.53,"p99":30.97},"hitch_at":[0.0,0.1],"hitch_buckets":{"0":2},"hitches":13,"hits":14,"kills":8,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":50.0,"taken_bars":0.14,"worst_1s_at":24.2,"worst_1s_bars":0.02}
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.11,"died_at":-1.0,"dmg":[[17.25,0.01,"ghoul",15.0,"lunge"],[18.65,0.01,"ghoul",16.0,"lunge"],[21.3,0.01,"wretch",16.0,"lunge"],[22.8,0.01,"wretch",11.0,"lunge"],[31.95,0.01,"ghoul",16.0,"lunge"],[33.35,0.01,"ghoul",19.0,"lunge"],[34.85,0.01,"ghoul",17.0,"lunge"],[37.75,0.01,"ghoul",13.0,"lunge"],[39.9,0.01,"ghoul",19.0,"lunge"],[41.35,0.01,"ghoul",17.0,"lunge"],[49.65,0.01,"ghoul",11.0,"lunge"]],"events":11,"first_pad_at":-1.0,"first_touch_at":17.235666666667,"floor":2,"ft_avg_ms":16.62,"ft_max_ms":39.15,"ft_p99_ms":26.11,"ft_warm":{"avg":16.67,"max":39.15,"p99":26.13},"hitch_at":[],"hitch_buckets":{},"hitches":4,"hits":11,"kills":7,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":50.0,"taken_bars":0.11,"worst_1s_at":17.2,"worst_1s_bars":0.01}
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.05,"died_at":-1.0,"dmg":[[38.9,0.01,"revenant",12.0,"lunge"],[41.05,0.01,"revenant",16.0,"lunge"],[47.35,0.01,"husk",14.0,"lunge"],[48.1,0.01,"husk",10.0,"lunge"],[49.45,0.01,"husk",18.0,"lunge"]],"events":5,"first_pad_at":-1.0,"first_touch_at":38.8831666666658,"floor":3,"ft_avg_ms":16.62,"ft_max_ms":36.1,"ft_p99_ms":27.54,"ft_warm":{"avg":16.66,"max":36.1,"p99":27.54},"hitch_at":[],"hitch_buckets":{},"hitches":3,"hits":5,"kills":6,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":4,"secs":50.0,"taken_bars":0.05,"worst_1s_at":48.1,"worst_1s_bars":0.02}
+[crawl] floors_banked=3 of 3
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.14,"died_at":-1.0,"dmg":[[38.9,0.01,"revenant",12.0,"lunge"],[41.05,0.01,"revenant",16.0,"lunge"],[47.35,0.01,"husk",14.0,"lunge"],[48.1,0.01,"husk",10.0,"lunge"],[49.45,0.01,"husk",18.0,"lunge"]],"events":14,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.7,"ft_max_ms":162.19,"ft_p99_ms":31.11,"ft_warm":{"avg":16.67,"max":39.53,"p99":30.97},"hitch_at":[0.0,0.1],"hitch_buckets":{"0":2},"hitches":13,"hits":14,"kills":8,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":50.0,"taken_bars":0.14,"worst_1s_at":24.2,"worst_1s_bars":0.02},{"deaths":0,"deaths_if_unhealed":0.11,"died_at":-1.0,"dmg":[[38.9,0.01,"revenant",12.0,"lunge"],[41.05,0.01,"revenant",16.0,"lunge"],[47.35,0.01,"husk",14.0,"lunge"],[48.1,0.01,"husk",10.0,"lunge"],[49.45,0.01,"husk",18.0,"lunge"]],"events":11,"first_pad_at":-1.0,"first_touch_at":17.235666666667,"floor":2,"ft_avg_ms":16.62,"ft_max_ms":39.15,"ft_p99_ms":26.11,"ft_warm":{"avg":16.67,"max":39.15,"p99":26.13},"hitch_at":[],"hitch_buckets":{},"hitches":4,"hits":11,"kills":7,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":50.0,"taken_bars":0.11,"worst_1s_at":17.2,"worst_1s_bars":0.01},{"deaths":0,"deaths_if_unhealed":0.05,"died_at":-1.0,"dmg":[[38.9,0.01,"revenant",12.0,"lunge"],[41.05,0.01,"revenant",16.0,"lunge"],[47.35,0.01,"husk",14.0,"lunge"],[48.1,0.01,"husk",10.0,"lunge"],[49.45,0.01,"husk",18.0,"lunge"]],"events":5,"first_pad_at":-1.0,"first_touch_at":38.8831666666658,"floor":3,"ft_avg_ms":16.62,"ft_max_ms":36.1,"ft_p99_ms":27.54,"ft_warm":{"avg":16.66,"max":36.1,"p99":27.54},"hitch_at":[],"hitch_buckets":{},"hitches":3,"hits":5,"kills":6,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":4,"secs":50.0,"taken_bars":0.05,"worst_1s_at":48.1,"worst_1s_bars":0.02}],"notes":[]}
+[crawl] done
+[crawl] save restored
+EXIT=0

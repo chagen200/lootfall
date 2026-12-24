@@ -1,5 +1,6 @@
 extends Node2D
 const ITEMS = preload("res://scripts/Items.gd")
+const FX = preload("res://scripts/SparkleFX.gd")
 ## A non-combat objective lying in the dungeon.
 ##   kind "parcel" - courier work. Pick it up, carry it to a stair pad, get paid.
 ##   kind "cache"  - forage work. Scoop it and the gather contract books itself.
@@ -60,6 +61,7 @@ func collect() -> void:
 	if _done:
 		return
 	_done = true
+	FX.play(get_parent(), global_position, 0.5)
 	taken.emit(kind, label)
 	queue_free()
 

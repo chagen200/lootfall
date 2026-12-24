@@ -1,0 +1,50 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Requested V-Sync mode: Enabled - FPS will likely be capped to the monitor refresh rate.
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+DEV_HIDE ["Dressing", "Atmos"] -> 2 nodes
+HITCH t=0.10 ms=138 enemies=0 proc=136.1 phys=31.3 nav=0.0 obj=1945.0 draw=2130 prims=31322 mem=67.1MB tex=11.9MB
+Project FPS: 121 (8.26 mspf)
+HITCH t=3.78 ms=234 enemies=0 proc=11.4 phys=3.3 nav=0.0 obj=1958.0 draw=2133 prims=30700 mem=67.3MB tex=11.9MB
+Project FPS: 105 (9.52 mspf)
+HITCH t=3.95 ms=62 enemies=0 proc=226.4 phys=6.4 nav=0.0 obj=1958.0 draw=2133 prims=30700 mem=67.3MB tex=11.9MB
+Project FPS: 109 (9.17 mspf)
+Project FPS: 127 (7.87 mspf)
+Project FPS: 127 (7.87 mspf)
+Project FPS: 132 (7.57 mspf)
+Project FPS: 129 (7.75 mspf)
+Project FPS: 131 (7.63 mspf)
+Project FPS: 118 (8.47 mspf)
+Project FPS: 125 (8.00 mspf)
+Project FPS: 131 (7.63 mspf)
+Project FPS: 126 (7.93 mspf)
+Project FPS: 131 (7.63 mspf)
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.0,"died_at":-1.0,"dmg":[],"events":0,"first_pad_at":-1.0,"first_touch_at":-1.0,"floor":1,"ft_avg_ms":16.68,"ft_max_ms":234.08,"ft_p99_ms":26.53,"ft_warm":{"avg":16.8,"max":234.08,"p99":26.0},"hitch_at":[0.1,3.8,3.9],"hitch_buckets":{"0":3},"hitches":3,"hits":0,"kills":0,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":15.0,"taken_bars":0.0,"worst_1s_at":-1.0,"worst_1s_bars":0.0}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.0,"died_at":-1.0,"dmg":[],"events":0,"first_pad_at":-1.0,"first_touch_at":-1.0,"floor":1,"ft_avg_ms":16.68,"ft_max_ms":234.08,"ft_p99_ms":26.53,"ft_warm":{"avg":16.8,"max":234.08,"p99":26.0},"hitch_at":[0.1,3.8,3.9],"hitch_buckets":{"0":3},"hitches":3,"hits":0,"kills":0,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":15.0,"taken_bars":0.0,"worst_1s_at":-1.0,"worst_1s_bars":0.0}],"notes":[]}
+[crawl] done
+[crawl] save restored

@@ -77,9 +77,72 @@ const LOCKS := {
 	"glow": {3: "bosses_10", 4: "race_acts_50"},
 }
 
+## Alternate silhouettes. Each id (after the first) is a folder under
+## assets/sprites/hero/<id>/ with its own body sheet; "" means "wear the body
+## your race gave you". A style changes the shape on screen, never a stat, and
+## the colours you painted stay on top of it - the palette travels with you.
+## [id, label, achievement that hands it over ("" = yours from the start)]
+const STYLES := [
+	["", "RACE BODY", ""],
+	["ashen", "ASHEN", ""],
+	["duelist", "DUELIST", "kills_250"],
+	["ranger", "RANGER", "floor_10"],
+	["warden", "WARDEN", "bosses_3"],
+	["revenant", "REVENANT", "death50"],
+	["cultist", "CULTIST", "spells_100"],
+]
+
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.
 static func default() -> Dictionary:
-	return {"body": 0, "cloak": 0, "accent": 0, "glow": 0}
+	return {"body": 0, "cloak": 0, "accent": 0, "glow": 0, "style": ""}
+
+## Every silhouette id, in catalogue order.
+static func style_ids() -> Array:
+	var out: Array = []
+	for row in STYLES:
+		out.append(String(row[0]))
+	return out
+
+## The silhouette this look wears ("" = the race body).
+static func style_of(look: Dictionary) -> String:
+	return String(look.get("style", ""))
+
+## Achievement that gates `id`, or "" when it is free.
+static func style_lock(id: String) -> String:
+	for row in STYLES:
+		if String(row[0]) == id:
+			return String(row[2])
+	return ""
+
+## May this silhouette be worn right now?
+static func style_open(id: String, unlocked = null) -> bool:
+	var lid: String = style_lock(id)
+	if lid == "" or unlocked == null:
+		return true
+	return (unlocked as Array).has(lid)
+
+## Human-readable label for a silhouette id.
+static func style_name(id: String) -> String:
+	for row in STYLES:
+		if String(row[0]) == id:
+			return String(row[1])
+	return "RACE BODY"
+
+## One step around the silhouette list, skipping anything still locked.
+static func cycle_style(look: Dictionary, dir: int, unlocked = null) -> Dictionary:
+	var out: Dictionary = look.duplicate()
+	var ids: Array = style_ids()
+	var n: int = ids.size()
+	var step: int = -1 if dir < 0 else 1
+	var i: int = maxi(0, ids.find(style_of(look)))
+	for _k in n:
+		i = posmod(i + step, n)
+		if style_open(String(ids[i]), unlocked):
+			out["style"] = String(ids[i])
+			return out
+	out["style"] = ""
+	return out
+
 
 ## Palette length for a slot, 0 for anything unknown.
 static func count(slot: String) -> int:
@@ -176,6 +239,8 @@ static func sanitize(raw, unlocked = null) -> Dictionary:
 		else:
 			var i: int = clampi(int(v), 0, n - 1)
 			out[slot] = i if is_open(slot, i, unlocked) else first_open(slot, unlocked)
+	var st: String = String(raw.get("style", ""))
+	out["style"] = st if (st != "" and style_open(st, unlocked)) else ""
 	return out
 
 ## Everything a renderer needs, resolved to colours in one call.
@@ -192,9 +257,12 @@ static func resolve(look: Dictionary) -> Dictionary:
 ## sheet call this, so the sheet can never lie about what you get.
 static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male", decor := true) -> void:
 	var c: Dictionary = resolve(look)
-	# real art wins over the vector doll: layered greyscale masks tinted per slot
-	if race != "":
-		var layers: Dictionary = SpriteSheets.hero_layers(race, gender)
+	# real art wins over the vector doll: layered greyscale masks tinted per slot.
+	# a worn silhouette replaces the race body outright; the palette still tints it
+	var st: String = style_of(look)
+	var art: String = st if st != "" else race
+	if art != "":
+		var layers: Dictionary = SpriteSheets.hero_layers(art, gender)
 		if not layers.is_empty():
 			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor)
 			return

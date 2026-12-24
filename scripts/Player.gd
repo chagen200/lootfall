@@ -44,6 +44,8 @@ var health := 100
 var weapon_family := "sword"
 var facing := Vector2.RIGHT
 var anim_phase := 0.0   # sprite-sheet walk clock (unused by the vector doll)
+## idle clock: breathe + sway so a standing hero never looks like a paused screenshot
+var idle_clock := 0.0
 # Animation state machine: which action the doll is currently playing. "" = neutral
 # (idle/walk). Set by _set_anim() on every action and decayed by _physics_process.
 var anim_state := ""
@@ -192,7 +194,12 @@ func _physics_process(delta: float) -> void:
     var dir: Vector2 = ai.dir if is_bot else Pad.move_vec()
     if dir != Vector2.ZERO and (not use_mouse_aim or Pad.touch_active):
         facing = ai.face if is_bot else dir.normalized()
-    anim_phase = fmod(anim_phase + delta * 9.0, 4.0) if dir != Vector2.ZERO else 0.0
+    if dir != Vector2.ZERO:
+        anim_phase = fmod(anim_phase + delta * 9.0, 4.0)
+        idle_clock = 0.0
+    else:
+        anim_phase = 0.0
+        idle_clock += delta
     # Animation state machine: advance one-shot action states, then fall back to
     # idle/walk. One-shots (attack/dash/cast/hit/death) are never overridden by
     # movement, so an action visibly plays out before the walk cycle resumes.
@@ -830,6 +837,11 @@ func _draw() -> void:
             pose_at = Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
         "death":
             pose_s = 1.34 * (1.0 - 0.30 * prog)
+    # Idle life: a breathing rise/fall + a hair of sway, killed the instant the
+    # hero moves or plays a one-shot so it never fights the walk cycle.
+    if idle_clock > 0.0 and anim_state == "":
+        pose_at += Vector2(sin(idle_clock * 1.7) * 0.5, -sin(idle_clock * 2.4) * 0.9)
+        pose_s *= 1.0 + 0.012 * sin(idle_clock * 2.4)
     if mimic_time > 0.0 and mimic_kind != "" and SpriteSheets.draw_mob(self, pose_at, 1.22, mimic_kind, facing, anim_phase):
         # still a hero underneath: a gold devour-ring so the form reads as worn,
         # not as a hostile mob standing in your shoes

@@ -560,6 +560,46 @@ func _demo_scene() -> void:
             m.set_kind(String(skin_kinds[i]))
             m.global_position = sp.global_position + srow[i]
         return
+    if _demo == "styles":
+        ## every silhouette in the catalogue, one palette, so the row can be judged
+        ## as a family: same rendering treatment, different shape, colour untouched
+        var lp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            lp = n
+            break
+        if lp == null:
+            return
+        var lineup = preload("res://scripts/StyleLineup.gd").new()
+        lineup.styles = ["ashen", "duelist", "ranger", "warden", "revenant", "cultist"]
+        lineup.spacing = 52.0
+        lineup.hero_scale = 2.0
+        add_child(lineup)
+        lineup.global_position = lp.global_position + Vector2(0, -34)
+        return
+    if _demo == "coats":
+        ## the mimic's three coats side by side: same creature, same threat,
+        ## different treasure it decided to look like
+        var cp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            cp = n
+            break
+        if cp == null:
+            return
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != cp:
+                e.queue_free()
+        var coats := ["mimic", "mimic_gold", "mimic_iron"]
+        var cspots := [Vector2(-186, -62), Vector2(-6, 62), Vector2(178, -56)]
+        for i in coats.size():
+            var cm = ENEMY_SCRIPT.new()
+            # ghosts hold still: a chomping mimic drifts into its neighbour and
+            # the line-up reads as clipping instead of three coats
+            cm.ghost = true
+            add_child(cm)
+            cm.set_kind("mimic")
+            cm.skin = String(coats[i])
+            cm.global_position = cp.global_position + cspots[i]
+        return
     if _demo == "pack":
         ## the pack the HUD advertises: boxes from the Gatekeeper plus a few draughts
         run_boxes = 2
@@ -2257,7 +2297,10 @@ func _spawn_wave(n: int) -> Array:
     for i in range(want):
         var e := ENEMY_SCRIPT.new()
         add_child(e)
-        e.set_kind(_roll_kind())
+        var mk := _roll_kind()
+        e.set_kind(mk)
+        if mk == "mimic":
+            e.skin = _roll_mimic_coat()
         if hp_scale > 1.0:
             e.max_health = maxi(1, int(round(float(e.max_health) * hp_scale)))
             e.health = e.max_health
@@ -2284,6 +2327,18 @@ const SKIN_POOL := {
 func _skin(tier: String) -> String:
     var pool: Array = SKIN_POOL.get(tier, [tier])
     return String(pool[randi() % pool.size()])
+
+## Mimic coats. Purely a costume - the bite, the HP and the loot roll are identical
+## across all three, so a gilt chest is a treat for the eye, not a pay-up.
+## "" = the plain banded chest everyone knows.
+func _roll_mimic_coat() -> String:
+    var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
+    var r := randf()
+    if f >= 8 and r < 0.40:
+        return "mimic_gold"
+    if f >= 5 and r < 0.60:
+        return "mimic_iron"
+    return ""
 
 func _roll_kind() -> String:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
@@ -4570,14 +4625,20 @@ func _selftest() -> void:
     _check("body colours are distinct", LooksData.color_of({"body": 0}, "body") != LooksData.color_of({"body": 6}, "body"))
     var junk: Dictionary = LooksData.sanitize({"body": 99, "cloak": "red", "hat": 3})
     _check("junk looks are clamped onto the palette (%d/%d, %d slots)" % [int(junk["body"]), int(junk["cloak"]), junk.size()],
-        int(junk["body"]) == 7 and int(junk["cloak"]) == 0 and junk.size() == 4 and not junk.has("hat"))
+        int(junk["body"]) == 7 and int(junk["cloak"]) == 0 and junk.size() == 5 and not junk.has("hat"))
+    _check("a look carries a silhouette slot, empty = the default body (%s)" % String(junk.get("style", "?")),
+        junk.has("style") and String(junk["style"]) == "" and String(LooksData.style_name("")) != "")
     _check("colour names read back for the sheet", String(LooksData.name_of({"glow": 2}, "glow")) == "Cyan")
     var ls_res: Dictionary = LooksData.resolve({"body": 2, "cloak": 1, "accent": 3, "glow": 4})
     _check("resolve hands the painter four colours", ls_res.size() == 4 and ls_res["body"] is Color)
 
     var ls_scr = preload("res://scripts/LookScreen.gd").new()
     add_child(ls_scr)
-    _check("cosmetic sheet opens with a slot per row (%d)" % ls_scr._rows.size(), ls_scr._rows.size() == 4)
+    _check("cosmetic sheet opens with a slot per row plus the silhouette row (%d)" % ls_scr._rows.size(), ls_scr._rows.size() == 5)
+    ls_scr._sel = 0
+    var ls_colour_row: bool = not ls_scr._is_style_row()
+    ls_scr._sel = ls_scr._rows.size() - 1
+    _check("the silhouette row sits past the colours", ls_colour_row and ls_scr._is_style_row())
     ls_scr._sel = 2
     var acc0: int = int(ls_scr._look["accent"])
     ls_scr._cycle(1)

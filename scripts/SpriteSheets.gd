@@ -34,19 +34,24 @@ static var _cache: Dictionary = {}
 
 static func _read_spec(dir: String) -> Dictionary:
 	var spec := {"cell": DEFAULT_CELL, "cols": DEFAULT_COLS, "rows": DEFAULT_ROWS, "tint": "mask"}
-	var path: String = dir + "sheet.json"
-	if not FileAccess.file_exists(path):
-		return spec
-	var raw := FileAccess.get_file_as_string(path)
-	var data = JSON.parse_string(raw)
-	if data is Dictionary:
-		for k in ["cell", "cols", "rows"]:
-			if data.has(k) and int(data[k]) > 0:
-				spec[k] = int(data[k])
-		# "mask" (default) tint-ramps greyscale art with the slot colours;
-		# "color" draws full-colour art as painted and ignores the slot colour
-		if data.has("tint") and String(data["tint"]) == "color":
-			spec["tint"] = "color"
+	# per-layer specs: sheet.json is the canonical one, but a folder that only
+	# carries <slot>.json (body.json etc.) must still be believed - otherwise the
+	# sheet is cut at 32px and every limb lands in the wrong cell
+	for name in ["sheet.json", "body.json", "cloak.json", "accent.json", "glow.json"]:
+		var path: String = dir + name
+		if not FileAccess.file_exists(path):
+			continue
+		var raw := FileAccess.get_file_as_string(path)
+		var data = JSON.parse_string(raw)
+		if data is Dictionary:
+			for k in ["cell", "cols", "rows"]:
+				if data.has(k) and int(data[k]) > 0:
+					spec[k] = int(data[k])
+			# "mask" (default) tint-ramps greyscale art with the slot colours;
+			# "color" draws full-colour art as painted and ignores the slot colour
+			if data.has("tint") and String(data["tint"]) == "color":
+				spec["tint"] = "color"
+		break
 	return spec
 
 ## One layered hero: { "slot": {tex, cell, cols, rows} }, empty when no art.
@@ -127,6 +132,27 @@ static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing
 	var src := Rect2(col * float(sh.cell), row * float(sh.cell), float(sh.cell), float(sh.cell))
 	# mob art ships darker than the hero: lift it so silhouettes read on a
 	# near-black floor, and keep elites/bosses additive rather than muddy
+	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
+	return true
+
+## Play a one-shot strip (frames left→right, top→bottom) at `t` in 0..1.
+## Mobs use this for actions the 4x4 walk grid has no room for — the mimic's
+## lid-launch bite ships as a separate 3x2 sheet.
+static func draw_frames(ci: CanvasItem, at: Vector2, s: float, key: String, t: float, frames: int) -> bool:
+	var sh: Dictionary = sheet(key)
+	if sh.is_empty():
+		return false
+	var total: int = int(sh.cols) * int(sh.rows)
+	var n: int = mini(frames, total) if frames > 0 else total
+	var idx: int = clampi(int(floor(clampf(t, 0.0, 0.9999) * float(n))), 0, n - 1)
+	var cell: float = float(sh.cell) * s
+	ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
+	ci.draw_circle(Vector2.ZERO, cell * 0.30, Color(0.0, 0.0, 0.0, 0.32))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
+	var col: int = idx % int(sh.cols)
+	var row: int = int((idx - col) / int(sh.cols))
+	var src := Rect2(col * float(sh.cell), row * float(sh.cell), float(sh.cell), float(sh.cell))
 	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
 	return true
 

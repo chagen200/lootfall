@@ -1337,6 +1337,140 @@
    },
    "seconds": 15.9,
    "created": "2026-12-23T09:39:37"
+  },
+  {
+   "name": "herosty/warden",
+   "tag": "warden",
+   "prompt": "a hulking dungeon warden in battered plate armour, a tower shield strapped to one arm and a broken halberd in the other, closed full helm with a narrow eye slit, layered faulds and heavy greaves, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects, rendered as a neutral greyscale value study so the sheet can be recoloured by the wearer's palette, no hue anywhere except nothing at all",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herosty\\warden.png"
+   ],
+   "request_id": "c1b1f457-ded6-4aca-87d6-a1d08c6a6141",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 30
+   },
+   "seconds": 13.3,
+   "created": "2026-12-23T22:34:24"
+  },
+  {
+   "name": "herosty/revenant",
+   "tag": "revenant",
+   "prompt": "a revenant knight, empty corroded armour held together by rusted chain and grave-shroud rags, hollow helm with a faint pale eye glow, notched greatsword dragging from one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects, rendered as a neutral greyscale value study so the sheet can be recoloured by the wearer's palette, no hue anywhere except nothing at all",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herosty\\revenant.png"
+   ],
+   "request_id": "90e5a117-47f0-42e4-ac62-9aa1082ed357",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 29
+   },
+   "seconds": 13.1,
+   "created": "2026-12-23T22:34:38"
+  },
+  {
+   "name": "herosty/cultist",
+   "tag": "cultist",
+   "prompt": "a hooded cultist in heavy layered robes, smooth porcelain mask over the face, ritual dagger in one hand and a guttering candle-lantern in the other, long hem pooling on the floor, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects, rendered as a neutral greyscale value study so the sheet can be recoloured by the wearer's palette, no hue anywhere except nothing at all",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herosty\\cultist.png"
+   ],
+   "request_id": "02172d9e-c4bf-4459-bada-0718d7107756",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 29
+   },
+   "seconds": 9.2,
+   "created": "2026-12-23T22:35:39"
+  },
+  {
+   "name": "herosty/revenant",
+   "tag": "revenant",
+   "prompt": "a tall reanimated knight in rusted plate, big readable silhouette filling the frame, torn burial shroud hanging from the waist, skull-faced helm with two pale glowing eye points, heavy notched greatsword held low in one hand, wide shoulders, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects, rendered as a neutral greyscale value study so the sheet can be recoloured by the wearer's palette, no hue anywhere except nothing at all",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herosty\\revenant.png"
+   ],
+   "request_id": "f186918c-c79e-4107-aed4-c74a7aa4180a",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 28
+   },
+   "seconds": 9.1,
+   "created": "2026-12-23T22:36:42"
+  },
+  {
+   "ingested": "warden.png",
+   "as": "warden",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-23T22:36:48"
+  },
+  {
+   "ingested": "cultist.png",
+   "as": "cultist",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-23T22:36:49"
+  },
+  {
+   "name": "herosty/revenant",
+   "tag": "revenant",
+   "prompt": "a tall reanimated knight in pale grey corroded steel plate, big readable silhouette filling the frame, torn grey burial shroud hanging from the waist, skull-faced steel helm with two pale blue-white glowing eye points, heavy notched iron greatsword held low in one hand, wide shoulders, strictly greyscale grey steel with no gold, no brown, no colourful cloth, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects, rendered as a neutral greyscale value study so the sheet can be recoloured by the wearer's palette, no hue anywhere except nothing at all",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herosty\\revenant.png"
+   ],
+   "request_id": "01e2822a-7693-4406-bb2f-175906aa9b2b",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 28
+   },
+   "seconds": 11.2,
+   "created": "2026-12-23T22:37:23"
+  },
+  {
+   "ingested": "revenant.png",
+   "as": "revenant",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-23T22:37:28"
   }
  ]
 }

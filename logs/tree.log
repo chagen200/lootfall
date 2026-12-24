@@ -1,0 +1,127 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Requested V-Sync mode: Enabled - FPS will likely be capped to the monitor refresh rate.
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:889)
+       [3] _ready (res://scripts/Game.gd:314)
+TREE Main (Node2D) kids=26
+TREE   @ColorRect@18 (ColorRect) kids=0
+TREE   @Node2D@19 (Node2D) kids=0
+TREE   @Node2D@20 (Node2D) kids=1
+TREE     @Node2D@21 (Node2D) kids=0
+TREE   @Node2D@22 (Node2D) kids=1
+TREE     @Node2D@23 (Node2D) kids=0
+TREE   FloorManager (Node) kids=0
+TREE   ExitField (Node2D) kids=0
+TREE   Safehouse (Node2D) kids=0
+TREE   Dressing (Node2D) kids=0
+TREE   Atmos (Node2D) kids=0
+TREE   Clock (Node) kids=0
+TREE   Player (CharacterBody2D) kids=1
+TREE     @Camera2D@24 (Camera2D) kids=0
+TREE   @CharacterBody2D@25 (CharacterBody2D) kids=0
+TREE   @Node@26 (Node) kids=0
+TREE   @CharacterBody2D@27 (CharacterBody2D) kids=0
+TREE   @Node@28 (Node) kids=0
+TREE   @CharacterBody2D@29 (CharacterBody2D) kids=0
+TREE   @Node@30 (Node) kids=0
+TREE   HUD (CanvasLayer) kids=17
+TREE     ScreenVignette (Control) kids=0
+TREE     HurtVignette (Control) kids=0
+TREE     @Panel@31 (Panel) kids=1
+TREE       @Label@32 (Label) kids=0
+TREE     @PanelContainer@33 (PanelContainer) kids=1
+TREE       @VBoxContainer@34 (VBoxContainer) kids=4
+TREE         @Label@35 (Label) kids=0
+TREE         @Control@36 (Control) kids=0
+TREE         @HBoxContainer@37 (HBoxContainer) kids=2
+TREE         @Label@40 (Label) kids=0
+TREE     @PanelContainer@41 (PanelContainer) kids=1
+TREE       @VBoxContainer@42 (VBoxContainer) kids=8
+TREE         @Label@43 (Label) kids=0
+TREE         @Label@44 (Label) kids=0
+TREE         @Label@45 (Label) kids=0
+TREE         @Label@46 (Label) kids=0
+TREE         @Label@47 (Label) kids=0
+TREE         @Label@48 (Label) kids=0
+TREE         @Label@49 (Label) kids=0
+TREE         @Label@50 (Label) kids=0
+TREE     @Control@51 (Control) kids=0
+TREE     @Panel@52 (Panel) kids=1
+TREE       @Label@53 (Label) kids=0
+TREE     @PanelContainer@54 (PanelContainer) kids=1
+TREE       @VBoxContainer@55 (VBoxContainer) kids=3
+TREE         @Label@56 (Label) kids=0
+TREE         @Label@57 (Label) kids=0
+TREE         @Label@58 (Label) kids=0
+TREE     @Label@59 (Label) kids=0
+TREE     @Label@60 (Label) kids=0
+TREE     @Label@61 (Label) kids=0
+TREE     @Panel@62 (Panel) kids=0
+TREE     @Label@63 (Label) kids=0
+TREE     @Panel@64 (Panel) kids=1
+TREE       @Label@65 (Label) kids=0
+TREE     @Label@66 (Label) kids=0
+TREE     @Control@67 (Control) kids=0
+TREE     Radar (Control) kids=0
+TREE   DescentVeil (CanvasLayer) kids=4
+TREE     @ColorRect@68 (ColorRect) kids=0
+TREE     @Label@69 (Label) kids=0
+TREE     @Label@70 (Label) kids=0
+TREE     @ColorRect@71 (ColorRect) kids=0
+TREE   Tutorial (CanvasLayer) kids=8
+TREE     @ColorRect@72 (ColorRect) kids=0
+TREE     @Label@73 (Label) kids=0
+TREE     @Label@74 (Label) kids=0
+TREE     @Label@75 (Label) kids=0
+TREE     @Label@76 (Label) kids=0
+TREE     @Label@77 (Label) kids=0
+TREE     @Label@78 (Label) kids=0
+TREE     @Label@79 (Label) kids=0
+TREE   Autopsy (CanvasLayer) kids=2
+TREE     @ColorRect@80 (ColorRect) kids=0
+TREE     @Panel@81 (Panel) kids=7
+TREE       @Label@82 (Label) kids=0
+TREE       @Label@83 (Label) kids=0
+TREE       @ColorRect@84 (ColorRect) kids=0
+TREE       @VBoxContainer@85 (VBoxContainer) kids=0
+TREE       @Label@86 (Label) kids=0
+TREE       @Label@87 (Label) kids=0
+TREE       @Label@88 (Label) kids=0
+TREE   @CharacterBody2D@89 (CharacterBody2D) kids=0
+TREE   @CharacterBody2D@90 (CharacterBody2D) kids=0
+TREE   @CharacterBody2D@91 (CharacterBody2D) kids=0
+TREE   @CharacterBody2D@92 (CharacterBody2D) kids=0
+TREE   CrawlBot (Node) kids=0
+HITCH t=0.10 ms=140 enemies=0 proc=138.6 phys=509.3 nav=0.0 obj=1945.0 draw=2568 prims=54516 mem=67.3MB tex=11.9MB
+Project FPS: 78 (12.82 mspf)
+Project FPS: 75 (13.33 mspf)
+Project FPS: 77 (12.98 mspf)
+Project FPS: 71 (14.08 mspf)
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.0,"died_at":-1.0,"dmg":[],"events":0,"first_pad_at":-1.0,"first_touch_at":-1.0,"floor":1,"ft_avg_ms":16.46,"ft_max_ms":140.17,"ft_p99_ms":29.45,"ft_warm":{"avg":16.69,"max":29.81,"p99":29.45},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":0,"kills":0,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":6.0,"taken_bars":0.0,"worst_1s_at":-1.0,"worst_1s_bars":0.0}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.0,"died_at":-1.0,"dmg":[],"events":0,"first_pad_at":-1.0,"first_touch_at":-1.0,"floor":1,"ft_avg_ms":16.46,"ft_max_ms":140.17,"ft_p99_ms":29.45,"ft_warm":{"avg":16.69,"max":29.81,"p99":29.45},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":0,"kills":0,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":6.0,"taken_bars":0.0,"worst_1s_at":-1.0,"worst_1s_bars":0.0}],"notes":[]}
+[crawl] done
+[crawl] save restored

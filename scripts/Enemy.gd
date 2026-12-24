@@ -20,9 +20,14 @@ var stun_time := 0.0
 # ---- elites: tougher, tinted variants that pay out ----
 var elite := false
 var kind := "wretch"
+## Optional art override: "" draws `kind`'s sheet, anything else is a sheet name
+## under assets/sprites/enemy/. Colour is a costume, never a stat.
+var skin := ""
 var elite_mod := ""
 var bite_mark := false  # teeth finished it? The Mimic race pays double
 var _anim := 0.0
+## idle clock: a mob standing still still breathes (and a mimic chomps its lid)
+var _idle := 0.0
 ## per-archetype draw scale so a 48px sheet matches the old vector silhouettes
 const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
     "crawler": 1.24, "cultist": 1.34, "sentinel": 1.58,
@@ -31,7 +36,9 @@ const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
     "wisp": 1.40, "golem": 1.56,
     # wave 2 (silhouettes until sheets land): ghoul/revenant wear their tier's
     # stats; bat/rat are fast; ogre is the heavy one
-    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62}
+    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62,
+    # mimic coats: same bite, gilt or rusted bands
+    "mimic_gold": 1.34, "mimic_iron": 1.34}
 var heal_on_touch := 0
 
 # ---- boss: telegraphed slam ----
@@ -161,7 +168,16 @@ func _physics_process(delta: float) -> void:
     _flash = max(0.0, _flash - delta)
     stun_time = max(0.0, stun_time - delta)
     modulate = Color(2.4, 0.6, 0.6) if _flash > 0.0 else Color.WHITE
-    _anim += delta * 7.5 * clampf(velocity.length() / maxf(speed, 1.0), 0.0, 1.0)
+    var move_t: float = clampf(velocity.length() / maxf(speed, 1.0), 0.0, 1.0)
+    if move_t > 0.08:
+        _anim += delta * 7.5 * move_t
+        _idle = 0.0
+    else:
+        # standing still: keep the sheet alive on a slow cadence so a chest mimic
+        # chomps its lid at you instead of freezing on frame 0
+        _idle += delta
+        var idle_kind: String = skin if skin != "" else kind
+        _anim += delta * (1.9 if idle_kind.begins_with("mimic") else 0.95)
 
     if not is_instance_valid(_target):
         _target = _find_player()
@@ -434,12 +450,22 @@ func _draw() -> void:
         if slam_state == 3:
             draw_line(-_charge_dir * 46.0, Vector2.ZERO, Color(boss_color.r, boss_color.g, boss_color.b, 0.5), 14.0)
     # real art first: a 4x4 mob sheet replaces the procedural silhouette
-    var s: float = float(MOB_SCALE.get(kind, 1.0))
+    var look: String = skin if skin != "" else kind
+    var s: float = float(MOB_SCALE.get(look, MOB_SCALE.get(kind, 1.0)))
     if is_boss:
         s *= 1.45
     elif elite:
         s *= 1.12
-    if SpriteSheets.draw_mob(self, Vector2.ZERO, s, kind, chase_dir(), _anim):
+    var breathe: float = 0.0
+    if _idle > 0.0:
+        breathe = -sin(_idle * 2.6) * 1.1 * s
+    # a mimic mid-wind leans into a generated lid-launch bite strip, so the
+    # telegraph is the creature actually attacking instead of a flashing box
+    var drew_bite := false
+    if _bite > 0.0 and look.begins_with("mimic"):
+        drew_bite = SpriteSheets.draw_frames(self, Vector2(0.0, breathe), s,
+            "enemy/mimic_attack", clampf(_bite / BITE_WIND, 0.0, 1.0), 6)
+    if not drew_bite and SpriteSheets.draw_mob(self, Vector2(0.0, breathe), s, look, chase_dir(), _anim):
         var ring: float = 48.0 * s * 0.42
         if is_boss:
             draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40,
