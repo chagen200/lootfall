@@ -595,17 +595,11 @@ func _demo_scene() -> void:
         for e in get_tree().get_nodes_in_group("enemies"):
             if e != cp:
                 e.queue_free()
-        var coats := ["mimic", "mimic_gold", "mimic_iron", "mimic_cursed"]
-        var cspots := [Vector2(-255, 96), Vector2(-85, 96), Vector2(85, 96), Vector2(255, 96)]
-        for i in coats.size():
-            var cm = ENEMY_SCRIPT.new()
-            # ghosts hold still: a chomping mimic drifts into its neighbour and
-            # the line-up reads as clipping instead of three coats
-            cm.ghost = true
-            add_child(cm)
-            cm.set_kind("mimic")
-            cm.skin = String(coats[i])
-            cm.global_position = cp.global_position + cspots[i]
+        # one painter, not eight spawned bodies: a live mimic chomps, drifts and
+        # gets clipped by the camera, which made the family shot read as noise
+        var CL: Node2D = load("res://scripts/CoatLineup.gd").new()
+        add_child(CL)
+        CL.global_position = cp.global_position + Vector2(0, 40)
         return
     if _demo == "disguise":
         ## left is a real chest, right is a mimic asleep in the same art: the whole
