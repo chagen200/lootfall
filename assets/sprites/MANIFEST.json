@@ -1471,6 +1471,196 @@
    "cell": 48,
    "tint": "color",
    "created": "2026-12-23T22:37:28"
+  },
+  {
+   "name": "enemy/ghoul",
+   "tag": "ghoul",
+   "files": [
+    "assets/sprites/enemy/ghoul.png",
+    "assets/sprites/enemy/ghoul.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, gaunt reanimated ghoul, hunched, long clawed hands, torn burial wraps, ribs showing, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, gaunt reanimated ghoul, hunched, long clawed hands, torn burial wraps, ribs showing, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-ghoul-1798087468",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "d559560f31d073e20c93e8d815b74bf006d730b0dd255c46579d0d62bc8397cc",
+   "note": "wave3 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/revenant",
+   "tag": "revenant",
+   "files": [
+    "assets/sprites/enemy/revenant.png",
+    "assets/sprites/enemy/revenant.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, towering revenant knight, broken black armour plates, hollow eye sockets, dragging a notched cleaver, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, towering revenant knight, broken black armour plates, hollow eye sockets, dragging a notched cleaver, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-revenant-1798087468",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 2
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "33c640228e6d432fd5184a6b6b401419ebc703adfecfafb8333c6e474aea654d",
+   "note": "wave3 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/bat",
+   "tag": "bat",
+   "files": [
+    "assets/sprites/enemy/bat.png",
+    "assets/sprites/enemy/bat.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, cave bat with wide spread membrane wings, small fanged head, tattered wing edges, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, cave bat with wide spread membrane wings, small fanged head, tattered wing edges, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-bat-1798087468",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 2
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "2fd0e3e2c10e337568de1a7c9ee2dd06af1bcb0a64d87ebe84f6f44285e0f125",
+   "note": "wave3 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/rat",
+   "tag": "rat",
+   "files": [
+    "assets/sprites/enemy/rat.png",
+    "assets/sprites/enemy/rat.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, giant dungeon rat, matted grey fur, long bare tail, bared yellow incisors, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, giant dungeon rat, matted grey fur, long bare tail, bared yellow incisors, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-rat-1798087468",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "7230c1002d4bc3a02a6cbe658494dd28af04db03960e3c338b893d7fab7237bc",
+   "note": "wave3 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/ogre",
+   "tag": "ogre",
+   "files": [
+    "assets/sprites/enemy/ogre.png",
+    "assets/sprites/enemy/ogre.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, bloated ogre brute, tiny head, huge knuckled fists, leather loincloth, warts, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, bloated ogre brute, tiny head, huge knuckled fists, leather loincloth, warts, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-ogre-1798087468",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "645d04f29a8895d874079985c5f6d5d4e75ff570d21663b0fe8fcb61b965ddae",
+   "note": "wave3 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "props/chest_mimic",
+   "tag": "chest_mimic",
+   "files": [
+    "assets/sprites/props/chest_mimic.png"
+   ],
+   "prompt": "pixel art top-down rpg prop, closed wooden treasure chest with iron bands and a gold lock, a row of tiny white teeth showing along the lid seam, front view, dark fantasy, hard black outline, flat shading, transparent background, no ground shadow, no text, centered",
+   "model": "rd-flow-64",
+   "request_id": "local-chest_mimic-1798087468",
+   "size": 64,
+   "rows": 1,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "8e7fedd50ca7c4e0f4d13afee9e60d8bf58ac46fc14c080ee26d9da192b024bc",
+   "note": "wave3 prop, single cell"
+  },
+  {
+   "name": "props/chest_loot",
+   "tag": "chest_loot",
+   "files": [
+    "assets/sprites/props/chest_loot.png"
+   ],
+   "prompt": "pixel art top-down rpg prop, closed banded wooden treasure chest, iron corners, simple gold lock, plain and readable, front view, dark fantasy, hard black outline, flat shading, transparent background, no ground shadow, no text, centered",
+   "model": "rd-flow-64",
+   "request_id": "local-chest_loot-1798087468",
+   "size": 64,
+   "rows": 1,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 1
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "6a54cc01fed2632724825fb4d3531b8c1614f2c84295ea1073483d58c0718b6f",
+   "note": "wave3 prop, single cell"
   }
  ]
 }

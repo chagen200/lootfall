@@ -20,6 +20,7 @@ const BLOCK_TOP_PATH := "res://assets/art/floor/block_top.png"
 const KIT_TILE := 32.0
 
 var extent := 1100.0            # arena half-width; the game sets it per floor
+var depth := 1                  # floor number, 1-based: gates the chest tier
 var theme_id := Themes.DEFAULT
 var blocks: Array = []          # [Rect2, seed]
 var props: Array = []           # [asset key, ground pos, scale]
@@ -99,6 +100,21 @@ func roll(seed_v: int) -> void:
             props.append([theme_id + "/" + nm,
                 Vector2(rng.randf_range(-extent * sx, extent * sx), rng.randf_range(-extent * sy, extent * sy)),
                 rng.randf_range(0.85, 1.15)])
+    # one guaranteed wooden chest per floor: a promise of loot the hero can see
+    # from the doorway, and the perfect place for a mimic to sit unnoticed
+    # the chest tier rises with the floor: wood, then iron, then gold, with the
+    # cursed violet crate as the rare deep-floor prize. Same silhouette every
+    # time, so the tier is read off the material, not off a different shape.
+    var tier := "chest_loot"
+    var roll := rng.randf()
+    if depth >= 6 and roll < 0.12:
+        tier = "chest_cursed"
+    elif depth >= 4 and roll < 0.45:
+        tier = "chest_gold"
+    elif depth >= 2 and roll < 0.55:
+        tier = "chest_iron"
+    props.append([tier,
+        Vector2(rng.randf_range(-150.0, 150.0), rng.randf_range(-70.0, 90.0)), 1.0])
     queue_redraw()
 
 
@@ -246,6 +262,20 @@ func _draw_prop(entry: Array, t: Dictionary) -> void:
     if tex == null:
         return                       # art not cut yet: the theme still renders
     var at: Vector2 = entry[1]
+    var key := String(entry[0])
+    if key.begins_with("chest_"):
+        # a chest is a promise: it gets a soft pool of light so the eye finds it
+        # from across the room (and so a disguised mimic invites the same greed).
+        # The pool is tinted by tier so gold reads rich and cursed reads wrong.
+        var pool := Color(1.0, 0.82, 0.40, 0.10)
+        if key == "chest_gold":
+            pool = Color(1.0, 0.86, 0.35, 0.14)
+        elif key == "chest_iron":
+            pool = Color(0.72, 0.82, 0.95, 0.09)
+        elif key == "chest_cursed":
+            pool = Color(0.80, 0.35, 1.0, 0.13)
+        draw_circle(at + Vector2(0, -6), 26.0, Color(0.95, 0.74, 0.30, 0.10))
+        draw_circle(at + Vector2(0, -6), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
     var s: float = float(entry[2])
     var side := 64.0 * s
     var shadow_col: Color = t["shadow"]

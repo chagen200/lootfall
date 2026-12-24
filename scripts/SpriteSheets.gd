@@ -115,6 +115,12 @@ static func sheet(key: String) -> Dictionary:
 	return got
 
 
+## True when a sprite key resolves to real art, without forcing the load: lets a
+## caller pick a coat-specific strip and fall back cleanly when it is not forged.
+static func has_frames(key: String) -> bool:
+	return not sheet(key).is_empty()
+
+
 ## Paint a mob sprite (enemy/<kind>.png) at the node origin. Returns false when
 ## the kind has no art so the caller can fall back to its vector silhouette.
 static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing: Vector2, phase: float) -> bool:
@@ -133,6 +139,24 @@ static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing
 	# mob art ships darker than the hero: lift it so silhouettes read on a
 	# near-black floor, and keep elites/bosses additive rather than muddy
 	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
+	return true
+
+## One flat 64px scene prop (chests, barrels...) drawn bottom-anchored at `at`, the
+## same way FloorArt draws its dressing. Returns false when the png is not cut yet.
+static func draw_prop(ci: CanvasItem, at: Vector2, s: float, key: String) -> bool:
+	var path: String = "res://assets/sprites/props/" + key + ".png"
+	if not ResourceLoader.exists(path):
+		return false
+	var tex: Texture2D = load(path)
+	if tex == null:
+		return false
+	var side: float = 64.0 * s
+	# NOTE: draw_texture_rect() on these imported prop textures paints a flat white
+	# block in Godot 4.8 (CompressedTexture2D + scaled rect). Scale the draw transform
+	# instead - draw_texture() honours it and the art comes out intact.
+	ci.draw_set_transform(at, 0.0, Vector2(s, s))
+	ci.draw_texture(tex, Vector2(-32.0, -55.0))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
 ## Play a one-shot strip (frames left→right, top→bottom) at `t` in 0..1.

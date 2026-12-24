@@ -90,6 +90,11 @@ const STYLES := [
 	["warden", "WARDEN", "bosses_3"],
 	["revenant", "REVENANT", "death50"],
 	["cultist", "CULTIST", "spells_100"],
+	# forged silhouettes: same rig, same 4x4 walk, a different material read so an
+	# unlock is visible at a glance without breaking the party's one-art-family rule
+	["gilded", "GILDED", "bosses_10"],
+	["spectral", "SPECTRAL", "race_acts_50"],
+	["ashenblack", "ASHEN BLACK", "no_blood"],
 ]
 
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.

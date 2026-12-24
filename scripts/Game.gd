@@ -570,14 +570,14 @@ func _demo_scene() -> void:
         if lp == null:
             return
         var lineup = preload("res://scripts/StyleLineup.gd").new()
-        lineup.styles = ["ashen", "duelist", "ranger", "warden", "revenant", "cultist"]
-        lineup.spacing = 52.0
+        lineup.styles = LooksData.style_ids()   # the whole catalogue, so no style ships unseen
+        lineup.spacing = 62.0
         lineup.hero_scale = 2.0
         add_child(lineup)
         lineup.global_position = lp.global_position + Vector2(0, -34)
         return
     if _demo == "coats":
-        ## the mimic's three coats side by side: same creature, same threat,
+        ## the mimic's four coats side by side: same creature, same threat,
         ## different treasure it decided to look like
         var cp: Node2D = null
         for n in get_tree().get_nodes_in_group("player"):
@@ -588,8 +588,8 @@ func _demo_scene() -> void:
         for e in get_tree().get_nodes_in_group("enemies"):
             if e != cp:
                 e.queue_free()
-        var coats := ["mimic", "mimic_gold", "mimic_iron"]
-        var cspots := [Vector2(-186, -62), Vector2(-6, 62), Vector2(178, -56)]
+        var coats := ["mimic", "mimic_gold", "mimic_iron", "mimic_cursed"]
+        var cspots := [Vector2(-255, 96), Vector2(-85, 96), Vector2(85, 96), Vector2(255, 96)]
         for i in coats.size():
             var cm = ENEMY_SCRIPT.new()
             # ghosts hold still: a chomping mimic drifts into its neighbour and
@@ -599,6 +599,69 @@ func _demo_scene() -> void:
             cm.set_kind("mimic")
             cm.skin = String(coats[i])
             cm.global_position = cp.global_position + cspots[i]
+        return
+    if _demo == "disguise":
+        ## left is a real chest, right is a mimic asleep in the same art: the whole
+        ## gag is that you cannot tell until you walk up, so they are shown paired
+        var dp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            dp = n
+            break
+        if dp == null:
+            return
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != dp:
+                e.queue_free()
+        var dm = ENEMY_SCRIPT.new()
+        add_child(dm)
+        dm.set_kind("mimic")
+        # far enough that proximity does not spring it inside the shot
+        dm.global_position = dp.global_position + Vector2(232, -40)
+        dm.set_physics_process(false)
+        return
+    if _demo == "spring":
+        ## the lid coming off: splinters, dust, the coat's tint, a camera knock --
+        ## caught 120 ms in, which is all the player ever sees of it
+        var sp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            sp = n
+            break
+        if sp == null:
+            return
+        for e in get_tree().get_nodes_in_group("enemies"):
+            e.queue_free()
+        var sm = ENEMY_SCRIPT.new()
+        add_child(sm)
+        sm.set_kind("mimic")
+        sm.global_position = sp.global_position + Vector2(120, 10)
+        sm.take_damage(1, sm.global_position + Vector2(-20, 0))
+        _capture_after(0.12)
+        return
+    if _demo == "tiers":
+        ## every chest tier plus a mimic asleep among them: the QA shot for the
+        ## forged props, and the visual proof that the disguise is indistinguishable
+        var tp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            tp = n
+            break
+        if tp == null:
+            return
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != tp:
+                e.queue_free()
+        if is_instance_valid(_floor_art):
+            _floor_art.props = [
+                ["chest_loot", tp.global_position + Vector2(-240, 40), 1.0],
+                ["chest_iron", tp.global_position + Vector2(-110, -20), 1.0],
+                ["chest_gold", tp.global_position + Vector2(20, 40), 1.0],
+                ["chest_cursed", tp.global_position + Vector2(250, -20), 1.0],
+            ]
+            _floor_art.queue_redraw()
+        var tm = ENEMY_SCRIPT.new()
+        add_child(tm)
+        tm.set_kind("mimic")
+        tm.global_position = tp.global_position + Vector2(140, 90)
+        tm.set_physics_process(false)
         return
     if _demo == "pack":
         ## the pack the HUD advertises: boxes from the Gatekeeper plus a few draughts
@@ -1635,6 +1698,7 @@ func _rebuild_exits() -> void:
 func _relayout_dressing() -> void:
     if is_instance_valid(_floor_art) and is_instance_valid(fm):
         _floor_art.theme_id = String(fm.theme)
+        _floor_art.depth = int(fm.floor_num)
         _floor_art.roll(int(fm.floor_num) * 9283 + 77)
     if is_instance_valid(_dressing):
         _dressing.queue_free()
@@ -2334,9 +2398,13 @@ func _skin(tier: String) -> String:
 func _roll_mimic_coat() -> String:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
     var r := randf()
-    if f >= 8 and r < 0.40:
+    # the coat is the brag: a chest only bites in a colour the floor can pay for,
+    # and the purple one is deep enough that opening it is an act of faith
+    if f >= 12 and r < 0.18:
+        return "mimic_cursed"
+    if f >= 8 and r < 0.55:
         return "mimic_gold"
-    if f >= 5 and r < 0.60:
+    if f >= 5 and r < 0.75:
         return "mimic_iron"
     return ""
 

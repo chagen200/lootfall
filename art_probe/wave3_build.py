@@ -60,12 +60,12 @@ PROP_STYLE = ("pixel art top-down rpg prop, {subj}, front view, dark fantasy, ha
 # picked by eye from art_probe/wave3_review.png at 2x
 PICKS = {
     "ghoul":    (0, 0),
-    "revenant": (0, 0),
-    "bat":      (0, 0),
+    "revenant": (0, 2),
+    "bat":      (0, 2),
     "rat":      (0, 0),
     "ogre":     (0, 0),
 }
-PROP_PICKS = {"chest_mimic": 0, "chest_loot": 0}
+PROP_PICKS = {"chest_mimic": 0, "chest_loot": 1}
 
 DO_GEN = "--compose" not in sys.argv
 DO_COMPOSE = "--gen" not in sys.argv

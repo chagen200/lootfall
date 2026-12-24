@@ -26,19 +26,28 @@ var skin := ""
 var elite_mod := ""
 var bite_mark := false  # teeth finished it? The Mimic race pays double
 var _anim := 0.0
+var _dbg_once := false
 ## idle clock: a mob standing still still breathes (and a mimic chomps its lid)
 var _idle := 0.0
 ## per-archetype draw scale so a 48px sheet matches the old vector silhouettes
 const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
     "crawler": 1.24, "cultist": 1.34, "sentinel": 1.58,
     # local rd-flow-64 skins (64px cells, 1 frame): same tier, different face
-    "husk": 1.32, "mimic": 1.34, "hound": 1.30, "sporeling": 1.14,
+    "husk": 1.32, "mimic": 1.34, "mimic_gold": 1.34, "mimic_iron": 1.34,
+    "mimic_cursed": 1.34, "hound": 1.30, "sporeling": 1.14,
     "wisp": 1.40, "golem": 1.56,
     # wave 2 (silhouettes until sheets land): ghoul/revenant wear their tier's
     # stats; bat/rat are fast; ogre is the heavy one
-    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62,
-    # mimic coats: same bite, gilt or rusted bands
-    "mimic_gold": 1.34, "mimic_iron": 1.34}
+    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62}
+## A mimic sleeps disguised as an ordinary chest and only drops the act when the
+## hero gets close or hits it — the prop art and the creature art are the same
+## wood-and-iron chest, so the reveal is the eyes and teeth appearing.
+var _sprung := false
+var _reveal := 0.0   # 1 -> 0 after the lid launches, so the break has weight
+## what each mimic coat pretends to be: the disguise is the prop art of its own
+## tier's chest, so a gold coat sits on a gold chest and the reveal still reads
+const MIMIC_DISGUISE := {"mimic": "chest_loot", "mimic_gold": "chest_gold",
+    "mimic_iron": "chest_iron", "mimic_cursed": "chest_cursed"}
 var heal_on_touch := 0
 
 # ---- boss: telegraphed slam ----
@@ -181,6 +190,15 @@ func _physics_process(delta: float) -> void:
 
     if not is_instance_valid(_target):
         _target = _find_player()
+    # spring the chest: proximity or a hit turns the furniture into a monster
+    if not _sprung and (skin if skin != "" else kind).begins_with("mimic"):
+        if health < max_health:
+            _sprung = true
+            _spring_fx()
+        elif is_instance_valid(_target) and global_position.distance_to(_target.global_position) < 190.0:
+            _sprung = true
+            _spring_fx()
+    _reveal = maxf(0.0, _reveal - delta * 3.2)
     if is_boss:
         _boss_think(delta)
     var rooted: bool = stun_time > 0.0 or (is_boss and slam_state == 1)
@@ -400,6 +418,27 @@ func _find_player() -> Node:
     var ps := get_tree().get_nodes_in_group("player")
     return ps[0] if ps.size() > 0 else null
 
+## The furniture breaking open: the loudest moment a mimic owns, so it gets
+## splinters, a lid of dust, the coat's own tint and a camera knock.
+func _spring_fx() -> void:
+    _reveal = 1.0
+    var coat: String = skin if skin != "" else kind
+    var tint := Color(0.95, 0.78, 0.35)
+    if coat == "mimic_gold":
+        tint = Color(1.0, 0.86, 0.35)
+    elif coat == "mimic_iron":
+        tint = Color(0.72, 0.82, 0.95)
+    elif coat == "mimic_cursed":
+        tint = Color(0.80, 0.35, 1.0)
+    if Juice != null and is_inside_tree():
+        var host := get_parent()
+        Juice.burst(host, global_position + Vector2(0, -12), Color(0.55, 0.40, 0.24), 10, 95.0, 0.38)
+        Juice.burst(host, global_position + Vector2(0, -16), Color(0.80, 0.76, 0.62, 0.5), 7, 55.0, 0.30)
+        Juice.ring(host, global_position, tint, 46.0, 0.30, 3.0)
+        Juice.shake_for(2.5)
+    if Sfx != null:
+        Sfx.play("gate", -2.0)
+
 func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
     if health == 0:
         return
@@ -432,6 +471,12 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         if Juice != null and is_inside_tree():
             var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
             Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)
+            if (skin if skin != "" else kind).begins_with("mimic"):
+                # the hoard it was guarding spills out: the loot beat a mimic owes you
+                Juice.burst(get_parent(), global_position + Vector2(0, -10), Color(1.0, 0.84, 0.30), 16, 130.0, 0.55)
+                Juice.ring(get_parent(), global_position, Color(1.0, 0.84, 0.30), 34.0, 0.35, 2.0)
+                if Sfx != null:
+                    Sfx.play("coin", -3.0)
             if is_boss or elite:
                 Juice.ring(get_parent(), global_position, pop, 54.0, 0.5)
         died.emit()
@@ -459,13 +504,39 @@ func _draw() -> void:
     var breathe: float = 0.0
     if _idle > 0.0:
         breathe = -sin(_idle * 2.6) * 1.1 * s
+    # asleep: an ordinary chest prop, no health bar, no tell. The reveal lands the
+    # moment it springs, which is the whole point of a mimic.
+    if not _sprung and not ghost and look.begins_with("mimic"):
+        # identical to a floor chest: same prop, same gold pool, same shadow.
+        # A tell here would break the only joke the monster is telling.
+        var at := Vector2(0.0, breathe)
+        var key: String = String(MIMIC_DISGUISE.get(look, "chest_loot"))
+        var pool := Color(1.0, 0.82, 0.40, 0.10)
+        if key == "chest_gold":
+            pool = Color(1.0, 0.86, 0.35, 0.14)
+        elif key == "chest_iron":
+            pool = Color(0.72, 0.82, 0.95, 0.09)
+        elif key == "chest_cursed":
+            pool = Color(0.80, 0.35, 1.0, 0.13)
+        draw_circle(at + Vector2(0, -6), 26.0, Color(0.95, 0.74, 0.30, 0.10))
+        draw_circle(at + Vector2(0, -6), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
+        if not SpriteSheets.draw_prop(self, at, 1.0, key):
+            SpriteSheets.draw_prop(self, at, 1.0, "chest_loot")
+        return
     # a mimic mid-wind leans into a generated lid-launch bite strip, so the
     # telegraph is the creature actually attacking instead of a flashing box
     var drew_bite := false
     if _bite > 0.0 and look.begins_with("mimic"):
-        drew_bite = SpriteSheets.draw_frames(self, Vector2(0.0, breathe), s,
-            "enemy/mimic_attack", clampf(_bite / BITE_WIND, 0.0, 1.0), 6)
-    if not drew_bite and SpriteSheets.draw_mob(self, Vector2(0.0, breathe), s, look, chase_dir(), _anim):
+        # each coat bites in its own metal, so the reveal matches the chest it
+        # was pretending to be; the plain strip is the fallback when a coat's
+        # strip has not been forged yet
+        var strip := "enemy/mimic_attack_" + look.trim_prefix("mimic_").strip_edges()
+        if look == "mimic" or not SpriteSheets.has_frames(strip):
+            strip = "enemy/mimic_attack"
+        var sq := 1.0 + _reveal * 0.14
+        drew_bite = SpriteSheets.draw_frames(self, Vector2(0.0, breathe + _reveal * 4.0), s * sq,
+            strip, clampf(_bite / BITE_WIND, 0.0, 1.0), 6)
+    if not drew_bite and SpriteSheets.draw_mob(self, Vector2(0.0, breathe + _reveal * 3.0), s * (1.0 + _reveal * 0.10), look, chase_dir(), _anim):
         var ring: float = 48.0 * s * 0.42
         if is_boss:
             draw_arc(Vector2.ZERO, ring, 0.0, TAU, 40,
