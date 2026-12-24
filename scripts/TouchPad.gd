@@ -251,6 +251,7 @@ func _selftest() -> void:
 	var r := _stick_radius()
 	var home := _stick_center()
 	var grab := home + Vector2(18.0, -12.0)
+	notes.append("menu_mode_boot=%s" % str(_menu_mode))
 
 	notes.append("joypads=%d" % Input.get_connected_joypads().size())
 	notes.append("size=%s r=%.1f home=%s grab=%s" % [str(size), r, str(home), str(grab)])
@@ -286,6 +287,19 @@ func _selftest() -> void:
 	if not cleared:
 		fails += 1
 
+	## A/B/X/Y drive real gameplay actions (attack/dash/cast) only while no full-screen
+	## sheet is up; with one open the pad walks the UI instead. Boot can leave a station
+	## open, so lift the menu group for the action checks, then restore it for the game.
+	var was_paused := get_tree().paused
+	get_tree().paused = false
+	var menu_nodes := get_tree().get_nodes_in_group("menu_open")
+	for n in menu_nodes:
+		n.remove_from_group("menu_open")
+	_process(0.0)               # flip _menu_mode off without advancing the A hold clock
+	notes.append("game_mode=%s" % str(not _menu_mode))
+	if _menu_mode:
+		fails += 1
+
 	var a_pos := _verb_pos(VERBS[0])
 	_touch(6, true, a_pos)
 	await get_tree().process_frame
@@ -299,6 +313,51 @@ func _selftest() -> void:
 		fails += 1
 		notes.append("A_release_clears=false")
 
+	## B is the dash button: like A it must drive its action down while held and let it
+	## up on release, or the surface tutorial's DASH step can never be satisfied.
+	var b_pos := _verb_pos(VERBS[1])
+	_touch(7, true, b_pos)
+	await get_tree().process_frame
+	var dashing := Input.is_action_pressed("dash")
+	notes.append("tap_B_dashes=%s has_action=%s menu=%s routed=%s" % [str(dashing), str(InputMap.has_action("dash")), str(_menu_mode), str(_touches.get(7))])
+	if not dashing:
+		fails += 1
+	_touch(7, false, b_pos)
+	await get_tree().process_frame
+
+	## USE is the only way a thumb runs a surface station - it must register as a verb
+	## (not fall through to grabbing the stick) and emit E for the station reader.
+	var use_pos := _pill_pos("use")
+	_touch(8, true, use_pos)
+	await get_tree().process_frame
+	var use_ok: bool = _touches.has(8) and String(_touches[8]["id"]) == "use" and not _floating
+	notes.append("tap_USE_registers=%s" % str(use_ok))
+	if not use_ok:
+		fails += 1
+	_touch(8, false, use_pos)
+	await get_tree().process_frame
+
+	## Descend is a held gesture on A, not a button: the hold clock must run while A is
+	## down and fire descend at A_HOLD, then reset the instant it lifts. Headless frame
+	## deltas can be ~0, so pump _process ourselves to make the clock deterministic.
+	var a_btn := _verb_pos(VERBS[0])
+	_touch(9, true, a_btn)
+	await get_tree().process_frame
+	_process(1.0)
+	_process(1.0)
+	var mid := _a_hold
+	_process(1.2)
+	var descended := _a_sent
+	notes.append("hold_A_fires=%s mid=%.2f end=%.2f" % [str(descended), mid, _a_hold])
+	if not descended or mid <= 0.0:
+		fails += 1
+	_touch(9, false, a_btn)
+	await get_tree().process_frame
+	_process(0.016)
+	notes.append("lift_A_resets=%s" % str(is_zero_approx(_a_hold)))
+	if not is_zero_approx(_a_hold):
+		fails += 1
+
 	## the verbs must not be reachable by a thumb resting in the stick zone
 	var clash := 0
 	for entry in VERBS:
@@ -307,6 +366,10 @@ func _selftest() -> void:
 	notes.append("verb_overlap=%d" % clash)
 	if clash > 0:
 		fails += 1
+
+	for n in menu_nodes:
+		n.add_to_group("menu_open")
+	get_tree().paused = was_paused
 
 	print("TOUCH_SELFTEST fails=%d %s" % [fails, ", ".join(notes)])
 	get_tree().quit(1 if fails > 0 else 0)
