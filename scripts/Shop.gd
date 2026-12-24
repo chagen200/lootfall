@@ -11,6 +11,18 @@ const Items := preload("res://scripts/Items.gd")
 const Chrome := preload("res://scripts/Chrome.gd")
 const ICON_DIR := "res://assets/art/icons/"
 
+## The peddler's behind-the-counter gambles, run-only. You pay for a ROLL, not a
+## promise: the crate is opened by the same seeded roller the Gatekeeper uses, so
+## the reveal is honest and a gate can pin the seed and know the contents.
+const BOXES: Array = [
+	{"key": "crate", "name": "CRACKED CRATE", "cost": 40, "band": 0,
+		"blurb": "Sealed by someone who did not care what went in."},
+	{"key": "strongbox", "name": "SEALED CRATE", "cost": 90, "band": 1,
+		"blurb": "Packed for a deeper floor than the one you are on."},
+	{"key": "warded", "name": "WARDED STRONGBOX", "cost": 180, "band": 2,
+		"blurb": "Warded against being opened. You are opening it anyway."},
+]
+
 signal bought(item_id: String, cost: int)
 signal bought_consumable(id: String, cost: int)
 signal sold(id: String, pay: int, kind: String)   # kind: "draught" | "gear"
@@ -23,7 +35,9 @@ var scope: Dictionary = {}      # slot -> item id, as equipped RIGHT NOW
 var owned: Array = []           # item ids owned RIGHT NOW
 var _offers: Array[String] = []
 var shelf: Array[String] = []   # the draught shelf: consumables, second page
-var page := 0                   # 0 = wares (gear), 1 = draughts, 2 = buy-back (lobby only)
+var page := 0                   # 0 = wares (gear), 1 = draughts, 2 = sell (lobby only), 3 = mystery boxes (run only)
+var _box_n := 0                 # how many boxes this stall has opened (each buy rolls a fresh seed)
+var box_seed_override := -1     # QA: pin the seed so a gate can expect an exact reveal
 var _sel := 0
 var _msg := ""
 var _msg_t := 0.0
@@ -51,7 +65,7 @@ func _ready() -> void:
 		shelf.append(String(cid))
 	for a in OS.get_cmdline_user_args():   # QA: open straight onto a page for screenshots
 		if String(a).begins_with("--shop-page="):
-			page = clampi(int(String(a).substr(12)), 0, 2)
+			page = clampi(int(String(a).substr(12)), 0, 3)
 	_build()
 	_refresh()
 
@@ -164,6 +178,11 @@ func _equipped(id: String, slot: String) -> bool:
 ## One row space, two pages: gear on the first, draughts on the second. TAB swaps
 ## and the selection resets, so a crawler never buys the wrong thing mid-fight.
 func _ids() -> Array:
+	if page == 3:
+		var ks: Array = []
+		for b in BOXES:
+			ks.append(String(b["key"]))
+		return ks
 	if page == 2:
 		return _sell_ids()
 	return shelf if page == 1 else _offers
@@ -171,7 +190,7 @@ func _ids() -> Array:
 ## TAB walks the pages the stall actually has: gear, then the draught shelf, then -
 ## back in the lobby - the buy-back counter where you cash in what you no longer want.
 func _next_page() -> int:
-	var pages: Array = [0, 1, 2] if mode == "lobby" else [0, 1]   # untyped: a ternary of literals is not Array[int]
+	var pages: Array = [0, 1, 2] if mode == "lobby" else [0, 1, 3]   # untyped: a ternary of literals is not Array[int]
 	var at := pages.find(page)
 	return pages[(at + 1) % pages.size()] if at != -1 else 0
 
@@ -213,6 +232,10 @@ func _process(delta: float) -> void:
 func _line(i: int) -> String:
 	var id: String = _ids()[i]
 	var mark := ">" if i == _sel else " "
+	if page == 3:
+		var b: Dictionary = BOXES[i]
+		return "%s %s %s %s" % [mark, _pad(String(b["name"]), 19),
+			_pad("%dg" % int(b["cost"]), 8), String(b["blurb"])]
 	if page == 2:
 		if _sell_kind(id) == "draught":
 			return "%s %s DRAUGHT x%d   %s %s" % [
@@ -238,7 +261,7 @@ func _refresh() -> void:
 	if not is_instance_valid(_purse_lbl):
 		return
 	_purse_lbl.text = "%s: %dg   [%s]" % ["CARRIED" if mode == "run" else "BANKED", purse,
-		["WARES", "DRAUGHTS", "SELL"][clampi(page, 0, 2)]]
+		["WARES", "DRAUGHTS", "SELL", "MYSTERY"][clampi(page, 0, 3)]]
 	## In the lobby the tag also counts what is already bought and waiting, so a
 	## player can see the stash they are building toward the next dive.
 	## The subtitle carries the stash count in the lobby: what is bought, paid for
@@ -288,6 +311,8 @@ func _refresh() -> void:
 			col = Color(0.55, 0.4, 0.4)
 		elif page == 0 and not _owns(id) and _cost(id) > purse:
 			col = Color(0.55, 0.4, 0.4)
+		elif page == 3 and int(BOXES[i]["cost"]) > purse:
+			col = Color(0.55, 0.4, 0.4)
 		l.add_theme_color_override("font_color", col)
 	if _msg != "":
 		_detail.text = _msg
@@ -299,6 +324,10 @@ func _refresh() -> void:
 			"it rides in the pack and dies with the run" if mode == "run"
 			else "it waits in the stash until you dive"]
 		_detail.add_theme_color_override("font_color", Color(0.62, 0.88, 0.72))
+	elif page == 3 and _sel < _total():
+		_detail.text = "ENTER opens the %s for %dg - whatever is inside is inside." % [
+			String(BOXES[_sel]["name"]), int(BOXES[_sel]["cost"])]
+		_detail.add_theme_color_override("font_color", Color(0.9, 0.7, 0.5))
 	elif page == 2 and _sel < _total():
 		var sid: String = _ids()[_sel]
 		if _sell_kind(sid) == "draught":
@@ -322,6 +351,9 @@ func _refresh() -> void:
 func _buy(i: int) -> void:
 	if page == 2:
 		_sell(i)          # the buy-back counter shares the select/ENTER row machinery
+		return
+	if page == 3:
+		_buy_box(i)
 		return
 	if i >= _total():
 		return
@@ -364,6 +396,58 @@ func _buy(i: int) -> void:
 	_refresh()
 	Sfx.play("buy", -4.0)
 	bought.emit(id, cost)
+
+## ---- the peddler's mystery boxes (run only) ---------------------------------
+## A gamble, not a shelf: you pay for a roll. The crate opens onto whatever the
+## seeded roller says; a gear reveal reports through `bought` and a draught through
+## `bought_consumable`, so the owning scene settles it like any other buy. A box
+## rolls at its own depth band (band*3 floors deeper), so a strongbox is worth its
+## price and a shallow crate can never out-punch its own band.
+func _buy_box(i: int) -> void:
+	if i < 0 or i >= BOXES.size():
+		return
+	var b: Dictionary = BOXES[i]
+	var cost := int(b["cost"])
+	if cost > purse:
+		_msg = "Not enough gold - %dg short." % (cost - purse)
+		_msg_t = 2.0
+		_refresh()
+		return
+	purse -= cost
+	_box_n += 1
+	var seed_v: int = (box_seed_override + _box_n) if box_seed_override >= 0 else randi()
+	var rf := maxi(1, floor_no + int(b["band"]) * 3)
+	var roll: Dictionary = Items.roll_box(rf, seed_v)
+	Sfx.play("buy", -4.0)
+	if String(roll.get("kind", "")) == "gear":
+		var gid := String(roll.get("id", ""))
+		var git := Items.get_item(gid)
+		if not owned.has(gid):
+			owned.append(gid)
+		scope[String(git["slot"])] = gid
+		_msg = "%s opens: %s!" % [String(b["name"]), String(git.get("name", gid))]
+		_msg_t = 2.6
+		_refresh()
+		bought.emit(gid, cost)
+		return
+	var cid := String(roll.get("id", "heal_potion"))
+	## A lobby peddler banks the draught straight into the stash, exactly like a
+	## lobby shelf buy, so the counter still works when nothing is listening.
+	if mode == "lobby":
+		GameState.stash[cid] = int(GameState.stash.get(cid, 0)) + 1
+		GameState.save_game()
+	_msg = "%s opens: %s!" % [String(b["name"]), Items.consumable_name(cid)]
+	_msg_t = 2.6
+	_refresh()
+	bought_consumable.emit(cid, cost)
+
+## How many boxes the peddler keeps behind the counter, and one by index - exposed
+## so a headless gate can walk them without reaching into the const.
+func box_count() -> int:
+	return BOXES.size()
+
+func box_at(i: int) -> Dictionary:
+	return BOXES[i] if (i >= 0 and i < BOXES.size()) else {}
 
 ## ---- the buy-back counter (lobby only) --------------------------------------
 ## What can leave your rack for gold: draughts sitting in the stash, and any gear you

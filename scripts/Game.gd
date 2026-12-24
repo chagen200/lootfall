@@ -106,6 +106,7 @@ var _want_partyplay := false     # QA: --partyplay asserts the party pot + co-op
 var _want_houseplay := false     # QA: --houseplay asserts the safehouse rules
 var _want_shopgate := false      # QA: --shopgate asserts the stall's two pages
 var _want_pawnplay := false      # QA: --pawnplay asserts the stall's buy-back page
+var _want_boxplay := false       # QA: --boxplay asserts the peddler's mystery boxes
 var _want_stashgate := false     # QA: --stashgate proves a lobby draught reaches the pack
 var _want_tutorial := false      # QA: --tutorial draws the FIRST DIVE board in a shot
 var _want_pactplay := false      # QA: --pactplay asserts the Pact exit guarantee
@@ -215,6 +216,11 @@ func _ready() -> void:
         elif s == "--pawnplay":
             # QA: assert the stall's buy-back page headless (sell draughts, pawn spares)
             _want_pawnplay = true
+            if _pick == "":
+                _pick = "human,wretch"
+        elif s == "--boxplay":
+            # QA: assert the peddler's mystery boxes headless (price, honest roll, reveal)
+            _want_boxplay = true
             if _pick == "":
                 _pick = "human,wretch"
         elif s == "--stashgate":
@@ -989,6 +995,8 @@ func _build_scene() -> void:
         _stashgate.call_deferred()
     if _want_pawnplay:
         _pawnplay.call_deferred()
+    if _want_boxplay:
+        _boxplay.call_deferred()
     if _want_pactplay:
         _pactplay.call_deferred()
     if _want_crawl > 0:
@@ -1581,8 +1589,10 @@ func _pawnplay() -> void:
     runner._unhandled_input(_gate_key(KEY_TAB))
     var p1: int = runner.page
     runner._unhandled_input(_gate_key(KEY_TAB))
-    say.call("down in the run TAB only walks wares and draughts (%d then %d)" % [p1, runner.page],
-        p1 == 1 and runner.page == 0)
+    var p3: int = runner.page
+    runner._unhandled_input(_gate_key(KEY_TAB))
+    say.call("down in the run TAB walks wares/draughts/peddler and home (%d, %d, %d)" % [p1, p3, runner.page],
+        p1 == 1 and p3 == 3 and runner.page == 0)
     runner.queue_free()
 
     ## Leave the player's town exactly as we found it.
@@ -1597,6 +1607,132 @@ func _pawnplay() -> void:
         _quit_soon(0)
     else:
         print("PAWNPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
+## QA: --boxplay walks the peddler's mystery boxes headless. A reveal is a roll, so
+## the gate proves it three ways: the seed is honest (the same seed opens the same
+## crate), the box pays its own price exactly once, and whatever comes out lands
+## where a bought thing belongs. A shallow crate must never out-punch its own band.
+func _boxplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    for i in 3:
+        await get_tree().process_frame
+
+    ## A live run stall with gold in hand. No Game run state is touched - the peddler
+    ## is read on its own.
+    var ped = SHOP_SCRIPT.new()
+    ped.mode = "run"
+    ped.floor_no = 3
+    ped.purse = 500
+    add_child(ped)
+    ped.page = 3
+    ped._sel = 0
+    ped._refresh()
+
+    say.call("the mystery page lists the peddler's boxes (%d)" % ped._total(),
+        ped._total() == ped.box_count() and ped.box_count() >= 2)
+    say.call("the purse line names the page MYSTERY", String(ped._purse_lbl.text).contains("MYSTERY"))
+    say.call("a box row names itself and its price",
+        String(ped._line(0)).contains("CRATE") and String(ped._line(0)).contains("g"))
+    say.call("the detail warns that what is inside is inside",
+        String(ped._detail.text).contains("inside"))
+
+    ## TAB down in a run now walks wares -> draughts -> the peddler -> wares.
+    ped.page = 0
+    ped._refresh()
+    ped._unhandled_input(_gate_key(KEY_TAB))
+    var a: int = ped.page
+    ped._unhandled_input(_gate_key(KEY_TAB))
+    var b2: int = ped.page
+    ped._unhandled_input(_gate_key(KEY_TAB))
+    say.call("down in the run TAB walks wares/draughts/mystery/home (%d, %d, %d)" % [a, b2, ped.page],
+        a == 1 and b2 == 3 and ped.page == 0)
+
+    ## The band book: a box rolls at its own depth, so paying more digs deeper.
+    var b0: Dictionary = ped.box_at(0)
+    var crf: int = ped.floor_no + int(b0["band"]) * 3
+    var brf: int = ped.floor_no + int(ped.box_at(2)["band"]) * 3
+    say.call("a costlier box rolls a deeper floor (%d vs %d)" % [crf, brf], brf > crf)
+    say.call("a shallow crate rolls a shallow floor (%d)" % (1 + int(b0["band"]) * 3),
+        1 + int(b0["band"]) * 3 == 1)
+
+    ## Back onto the mystery page before spending, or a buy would take a ware.
+    ped.page = 3
+    ped._refresh()
+    ## Pin the seed and expect the exact crate the roller would give.
+    ped.box_seed_override = 777
+    ped._box_n = 0
+    var got := [0, "", ""]                 # count, kind, id
+    var on_gear := func(_id: String, _c: int) -> void:
+        got[0] += 1
+        got[1] = "gear"
+        got[2] = _id
+    var on_dr := func(_id: String, _c: int) -> void:
+        got[0] += 1
+        got[1] = "consumable"
+        got[2] = _id
+    ped.bought.connect(on_gear)
+    ped.bought_consumable.connect(on_dr)
+
+    var before: int = ped.purse
+    var exp: Dictionary = Items.roll_box(crf, 777 + 1)   # _buy_box bumps _box_n before seeding
+    ped._sel = 0
+    ped._buy(0)
+    say.call("the box pays its own price off the purse once (%dg)" % (before - ped.purse),
+        before - ped.purse == int(b0["cost"]))
+    say.call("the reveal matches the roller for that seed (%s)" % str(exp),
+        got[0] == 1 and got[1] == String(exp.get("kind", "")) and got[2] == String(exp.get("id", "")))
+    say.call("a revealed thing is a real thing",
+        not Items.get_item(got[2]).is_empty() or not Items.consumable(got[2]).is_empty())
+    if got[1] == "gear":
+        var git := Items.get_item(got[2])
+        say.call("gear out of a box is owned and fitted (%s)" % got[2],
+            ped._owns(got[2]) and String(ped.scope.get(String(git["slot"]), "")) == got[2])
+    else:
+        say.call("a draught out of a box reports through the draught signal (%s)" % got[2],
+            not Items.consumable(got[2]).is_empty())
+
+    ## The same seed opens the same crate: reroll identically and expect the match.
+    var first: String = got[2]
+    ped.purse = 500
+    ped._box_n = 0
+    got[0] = 0
+    ped._buy(0)
+    say.call("the same seed opens the same crate (%s)" % got[2], got[2] == first)
+
+    ## An empty purse opens nothing and spends nothing.
+    ped.purse = 0
+    got[0] = 0
+    ped._buy(0)
+    say.call("an empty purse opens nothing", got[0] == 0 and ped.purse == 0)
+
+    ## The peddler is a RUN thing: a lobby stall never walks onto the mystery page.
+    var lob = SHOP_SCRIPT.new()
+    lob.mode = "lobby"
+    lob.floor_no = 3
+    lob.purse = 500
+    add_child(lob)
+    lob.page = 2
+    lob._refresh()
+    lob._unhandled_input(_gate_key(KEY_TAB))
+    say.call("back in the lobby TAB never reaches the peddler (%d)" % lob.page, lob.page == 0)
+    lob.queue_free()
+
+    ped.queue_free()
+    GameState.save_game()
+    if tally[1] == 0:
+        print("BOXPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("BOXPLAY %d FAILED" % tally[1])
         _quit_soon(1)
 
 ## QA: the stall's draught shelf. Opens the real shop, presses TAB for real, and
@@ -1641,7 +1777,8 @@ func _shopgate() -> void:
         s._buy(0)
         say.call("an empty purse buys nothing", carried == was and _pack_count() == 1)
         s._unhandled_input(_gate_key(KEY_TAB))
-        say.call("TAB turns back to the wares", s.page == 0 and s._sel == 0)
+        s._unhandled_input(_gate_key(KEY_TAB))   # draughts -> mystery peddler -> home in a run
+        say.call("TAB walks the run back to the wares", s.page == 0 and s._sel == 0)
         s.closed.emit()
         await get_tree().process_frame
         say.call("closing the stall drops it and unpauses the floor",
