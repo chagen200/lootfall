@@ -633,8 +633,13 @@ func _demo_scene() -> void:
         var sm = ENEMY_SCRIPT.new()
         add_child(sm)
         sm.set_kind("mimic")
+        var spring_coat := "mimic_cursed" if _pick.to_lower().contains("cursed") else "mimic"
+        sm.skin = spring_coat
         sm.global_position = sp.global_position + Vector2(120, 10)
         sm.take_damage(1, sm.global_position + Vector2(-20, 0))
+        # stage the bite mid-wind so the shot shows the mouth it is about to use,
+        # not the closed lid the disguise opens with
+        sm._bite = 0.72 * ENEMY_SCRIPT.BITE_WIND
         _capture_after(0.12)
         return
     if _demo == "tiers":
