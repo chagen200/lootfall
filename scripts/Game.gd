@@ -571,10 +571,17 @@ func _demo_scene() -> void:
             return
         var lineup = preload("res://scripts/StyleLineup.gd").new()
         lineup.styles = LooksData.style_ids()   # the whole catalogue, so no style ships unseen
-        lineup.spacing = 62.0
+        # a catalogue past 13 no longer fits one readable row (labels collide and the
+        # minimap eats the tail), so it wraps into two rows of eight
+        var count: int = LooksData.style_ids().size()
+        lineup.spacing = 86.0
+        lineup.row_gap = 106.0   # 84 had row two's heads sitting in row one's captions
+        lineup.per_row = 8 if count > 13 else 0
         lineup.hero_scale = 2.0
         add_child(lineup)
-        lineup.global_position = lp.global_position + Vector2(0, -34)
+        # below the hero, clear of the objective panel on the left and the minimap
+        # on the right; two rows read better than sixteen squeezed shoulder to shoulder
+        lineup.global_position = lp.global_position + Vector2(40, 44)
         return
     if _demo == "coats":
         ## the mimic's four coats side by side: same creature, same threat,

@@ -1661,6 +1661,138 @@
    },
    "sha256": "6a54cc01fed2632724825fb4d3531b8c1614f2c84295ea1073483d58c0718b6f",
    "note": "wave3 prop, single cell"
+  },
+  {
+   "name": "hero/ember",
+   "tag": "ember",
+   "prompt": "a hero body of charred black coal cracked open along the seams with dull orange ember light, cinder crust for armour plates, faint smoke curling off the shoulders, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles\\ember.png"
+   ],
+   "request_id": "47a8935b-be78-4926-a1d0-db58a76b8cea",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 28
+   },
+   "seconds": 9.2,
+   "created": "2026-12-23T23:42:12"
+  },
+  {
+   "name": "hero/rimeglass",
+   "tag": "rimeglass",
+   "prompt": "a hero body carved from pale blue glacial ice, faceted glass plates with inner fracture lines, frost furring the joints, faint cold glow in the chest, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles\\rimeglass.png"
+   ],
+   "request_id": "64d78a2e-6bf4-4dd7-b775-17f0c921e7be",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 27
+   },
+   "seconds": 9.0,
+   "created": "2026-12-23T23:42:21"
+  },
+  {
+   "name": "hero/bonewrought",
+   "tag": "bonewrought",
+   "prompt": "a hero body armoured in lashed-together yellowed bone plates, rib cage pauldrons, a skull mask with hollow sockets, leather cords holding the marrow-worn armour, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles\\bonewrought.png"
+   ],
+   "request_id": "15e060db-3b9b-4ed2-b30f-4eefbbf46f10",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 27
+   },
+   "seconds": 8.9,
+   "created": "2026-12-23T23:42:30"
+  },
+  {
+   "name": "hero/colossus",
+   "tag": "colossus",
+   "prompt": "a hulking stone colossus hero, cracked slab shoulders, moss in the seams, tiny head sunk between the shoulders, massive knuckled fists, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles2\\colossus.png"
+   ],
+   "request_id": "cd933026-1d19-48de-a816-03920a93cbcc",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 27
+   },
+   "seconds": 9.1,
+   "created": "2026-12-23T23:44:28"
+  },
+  {
+   "name": "hero/ooze",
+   "tag": "ooze",
+   "prompt": "a hero made of living dungeon ooze, gelatinous humanoid blob with half-digested swords and coins suspended inside, two bright eyes floating in the murk, drips trailing off the arms, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles2\\ooze.png"
+   ],
+   "request_id": "a6623d4d-aaa0-49a2-a6f7-ffcf25d78466",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 26
+   },
+   "seconds": 6.9,
+   "created": "2026-12-23T23:44:35"
+  },
+  {
+   "name": "hero/tinkerer",
+   "tag": "tinkerer",
+   "prompt": "a ragged dungeon tinkerer hero, brass goggles on the forehead, a coil of copper wire over one shoulder, mismatched plated apron, a smoking sparking tool in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\herostyles2\\tinkerer.png"
+   ],
+   "request_id": "82f11441-03bc-44c0-b911-29a985db6102",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 26
+   },
+   "seconds": 7.0,
+   "created": "2026-12-23T23:44:42"
   }
  ]
 }

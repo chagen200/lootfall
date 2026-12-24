@@ -94,7 +94,13 @@ const STYLES := [
 	# unlock is visible at a glance without breaking the party's one-art-family rule
 	["gilded", "GILDED", "bosses_10"],
 	["spectral", "SPECTRAL", "race_acts_50"],
-	["ashenblack", "ASHEN BLACK", "no_blood"],
+	["ashenblack", "SMOKE", "no_blood"],
+	["ember", "EMBER", "kills_100"],
+	["rimeglass", "RIMEGLASS", "depth_8"],
+	["bonewrought", "OSSUARY", "loot_250"],
+	["colossus", "COLOSSUS", "kills_250"],
+	["ooze", "OOZE", "extracts_10"],
+	["tinkerer", "TINKERER", "shops_10"],
 ]
 
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.
