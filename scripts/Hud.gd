@@ -69,6 +69,8 @@ var _rail_box: VBoxContainer
 var _msg: Label
 var _msg_bg: Panel
 var _msg_t := 0.0
+var _tick_acc := 0.0   # ~15 Hz budget for text/layout work
+var _hp_last := ""
 
 var _gate_plate: Panel
 var _gate: Label
@@ -635,6 +637,7 @@ func _process(delta: float) -> void:
         else:
             _rules.text = ""
 
+    # Bars are continuous: keep them on the display clock.
     # health
     if player and is_instance_valid(player):
         var frac := 0.0
@@ -642,9 +645,110 @@ func _process(delta: float) -> void:
             frac = float(player.health) / float(player.max_health)
         _hp_bar.tint = HudBar.health_tint(frac)
         _hp_bar.set_frac(frac)
-        _hp_bar.label_text = "HP %d / %d" % [player.health, player.max_health]
-        _hp_bar.set_label("HP %d / %d" % [player.health, player.max_health])
+        # set_label re-lays out the TextServer, so only speak when the number moved
+        var hp_s := "HP %d / %d" % [player.health, player.max_health]
+        if hp_s != _hp_last:
+            _hp_last = hp_s
+            _hp_bar.label_text = hp_s
+            _hp_bar.set_label(hp_s)
 
+
+    # Text, layout, quest rows and anchors change a few times a second at most, and
+    # every one of them forces a TextServer relayout. Budget them at ~15 Hz.
+    _tick_acc += delta
+    if _tick_acc < 0.066:
+        return
+    _tick_acc = 0.0
+    _tick(delta)
+
+
+func _tick(delta: float) -> void:
+    var t := 0.0
+    if clock:
+        t = clock.time_left
+    var fl := 0
+    if floor_mgr:
+        fl = floor_mgr.floor_num
+    var mins := int(t) / 60
+    var secs := int(t) % 60
+    var place := ""
+    if floor_mgr and String(floor_mgr.theme) != "":
+        place = "  " + Themes.label(String(floor_mgr.theme))
+    var bits: Array[String] = []
+    bits.append("FLOOR %d%s" % [fl, place])
+    bits.append("CLOCK %02d:%02d" % [mins, secs])
+    bits.append("KILLS %d/%d" % [kills, kills_goal])
+    if carried > 0:
+        bits.append("%dg CARRIED" % carried)
+    else:
+        bits.append("CREDITS %d" % GameState.credits)
+    bits.append("AP %d" % GameState.achievement_points)
+    _strip_lbl.text = "     ".join(bits)
+    _strip_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45) if t < 60.0 else Color(0.86, 0.89, 0.96))
+    _strip.size = _strip_lbl.get_combined_minimum_size() + Vector2(28, 10)
+    _strip_lbl.position = Vector2(14, 5)
+    _strip_lbl.size = _strip.size - Vector2(28, 10)
+
+    if _build_lbl:
+        var cls := ""
+        if player and is_instance_valid(player) and player.has_method("class_spell_name"):
+            cls = "  |  " + String(player.class_spell_name())
+        _build_lbl.text = (build if build != "" else "CRAWLER") + cls
+
+    if _ranks_lbl:
+        _ranks_lbl.text = ranks
+
+    # ability chips: the sweep and the number come straight off the player's timers
+    if _chip_spell and _chip_race and player and is_instance_valid(player) and player.has_method("class_spell_name"):
+        var sn := String(player.class_spell_name())
+        if sn != String(_chip_spell.ability_name):
+            _chip_spell.ability_name = sn
+        _chip_spell.set_cd(float(player.spell_cd), float(player.spell_cd_max))
+        var rn := String(player.race_active_name())
+        if rn != String(_chip_race.ability_name):
+            _chip_race.ability_name = rn
+        _chip_race.set_cd(float(player.race_cd), float(player.race_cd_max))
+
+    # carried / pack / boxes
+    if _gold_lbl:
+        var carrying: bool = carried > 0 and layout != "cinema"
+        if carrying:
+            _gold_lbl.text = "CARRYING %dg  -  press E at the pad" % carried
+        else:
+            _gold_lbl.text = ""
+        _gold_lbl.visible = carrying
+        _gold_pill.visible = carrying
+        _gold_pill.size = _gold_lbl.get_combined_minimum_size() + Vector2(22, 12)
+        _gold_lbl.position = Vector2(11, 6)
+    _pack_lbl.text = _pack_line()
+    _pack_lbl.visible = _pack_lbl.text != "" and layout != "cinema"
+    _box_lbl.text = _box_line()
+    _box_lbl.visible = _box_lbl.text != "" and layout != "cinema"
+    _keys.visible = layout != "cinema"
+    _rail.visible = layout != "cinema" and (_pack_lbl.visible or _box_lbl.visible or _keys.visible)
+
+    # boss
+    var live_boss: bool = is_instance_valid(boss) and boss.health > 0
+    _boss_name.visible = live_boss
+    _boss_bar.visible = live_boss
+    if live_boss:
+        _boss_name.text = String(boss.boss_name).to_upper()
+        if boss.max_health > 0:
+            _boss_bar.set_frac(float(boss.health) / float(boss.max_health))
+
+    if _party:
+        if Net.is_online():
+            _party.text = "[P] party  %d crawler%s" % [Net.peer_count(), "" if Net.peer_count() == 1 else "s"]
+        else:
+            _party.text = "[P] the muster"
+        ## The banner sits on the same line as this prompt; step aside while it speaks.
+        _party.visible = _msg_t <= 0.0 and layout != "cinema"
+
+    if _rules:
+        if Rules != null and Rules.is_deviant():
+            _rules.text = "SWITCHBOARD: " + Rules.summary()
+        else:
+            _rules.text = ""
     _build_quest_rows()
     _fit_cards()
     _refresh_anchors()

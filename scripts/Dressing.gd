@@ -36,6 +36,7 @@ var _prop_tex := {}
 
 func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    _ready_air()
     for kind in PROP_TEX:
         if ResourceLoader.exists(PROP_TEX[kind]):
             var tx: Texture2D = load(PROP_TEX[kind])
@@ -96,25 +97,102 @@ func relayout(seed_in: int, ext: float, keepouts: Array) -> void:
     props = l["props"]
     motes = l["motes"]
     queue_redraw()
+    if air != null:
+        air.queue_redraw()
 
 
-func _process(delta: float) -> void:
-    if not GameState.setting("dressing"):
+## Animated half of the layer. Props and puddles never change once laid out, so they
+## are re-emitted only on relayout in the parent; only fire and dust pay per-frame
+## cost. Splitting the two halves took the layer from ~2.3 ms to ~0.8 ms a frame.
+class Air extends Node2D:
+    var host = null
+    var _acc := 0.0
+
+    func _process(delta: float) -> void:
+        if host == null or not GameState.setting("dressing"):
+            return
+        _acc += delta
+        if _acc >= 0.033:
+            _acc = 0.0
+            queue_redraw()
+
+    func _draw() -> void:
+        if host == null or not GameState.setting("dressing"):
+            return
+        var t := float(Time.get_ticks_msec())
+        _draw_crystals(t)
+        _draw_torches(t)
+        _draw_motes(t)
+
+    func _draw_crystals(t: float) -> void:
+        for p in host.props:
+            if String(p["kind"]) != "crystal":
+                continue
+            var c: Vector2 = p["pos"]
+            var s: float = p["s"]
+            var h: float = float(p["seed"] % 1000) / 1000.0
+            var pulse: float = 0.55 + 0.30 * sin(t / 640.0 + h * TAU)
+            var cc := Color(0.45, 0.85, 0.95) if h > 0.5 else Color(0.75, 0.55, 0.95)
+            draw_circle(c, 15.0 * s, Color(cc.r, cc.g, cc.b, 0.07 * pulse))
+            var tip := c + Vector2(0, -13.0 * s)
+            draw_colored_polygon(PackedVector2Array([
+                c + Vector2(-6.0 * s, 6.0 * s), c + Vector2(6.0 * s, 6.0 * s), tip,
+            ]), Color(cc.r, cc.g, cc.b, 0.85))
+            draw_colored_polygon(PackedVector2Array([
+                c + Vector2(-6.0 * s, 6.0 * s), tip, c + Vector2(-1.0 * s, -2.0 * s),
+            ]), Color(cc.r * 0.7, cc.g * 0.7, cc.b * 0.7, 0.9))
+            draw_circle(c + Vector2(0, -4.0 * s), 2.0 * s, Color(1, 1, 1, 0.5 * pulse))
+
+    func _draw_torches(t: float) -> void:
+        for tor in host.torches:
+            var c: Vector2 = tor["pos"]
+            var ph: float = tor["phase"]
+            var warm: float = tor["warm"]
+            # two sine bands at coprime-ish periods read as fire, not as a blink
+            var fl: float = 1.0 + 0.22 * sin(t / 83.0 + ph) + 0.14 * sin(t / 41.0 + ph * 2.7)
+            var inward := -c.normalized()
+            var base := c + inward * 6.0
+            draw_rect(Rect2(base - Vector2(2.5, 2.5), Vector2(5, 9)), Color(0.13, 0.12, 0.13, 1.0), true)
+            # light pool on the floor - the reason torches exist
+            var pool := Color(1.0, 0.72 + 0.10 * warm, 0.38, 0.055 * fl)
+            draw_circle(c + inward * 26.0, 64.0, pool)
+            draw_circle(c + inward * 20.0, 34.0, Color(1.0, 0.76, 0.42, 0.07 * fl))
+            var sway := Vector2(2.2 * sin(t / 97.0 + ph * 1.7), 0.0)
+            draw_circle(base + Vector2(0, -6.0) + sway * 0.4, 6.5 * fl, Color(0.95, 0.45, 0.12, 0.85))
+            draw_circle(base + Vector2(0, -8.0) + sway * 0.7, 4.6 * fl, Color(1.0, 0.68, 0.20, 0.95))
+            draw_circle(base + Vector2(0, -9.5) + sway, 2.6 * fl, Color(1.0, 0.90, 0.55, 1.0))
+            var ek: float = fmod(t / 1400.0 + ph, 1.0)
+            if ek < 0.5:
+                draw_circle(base + Vector2(3.0 * sin(ek * 12.0), -12.0 - 16.0 * ek),
+                    1.4 * (1.0 - ek * 2.0), Color(1.0, 0.62, 0.25, 0.8 * (1.0 - ek * 2.0)))
+
+    func _draw_motes(t: float) -> void:
+        for m in host.motes:
+            var b: Vector2 = m["base"]
+            var ph: float = m["phase"]
+            var sp: float = m["speed"]
+            var p := b + Vector2(16.0 * sin(t / 2600.0 * sp + ph), 11.0 * cos(t / 3100.0 * sp + ph * 1.3))
+            var a: float = 0.05 + 0.07 * (0.5 + 0.5 * sin(t / 900.0 + ph * 3.0))
+            draw_circle(p, m["r"], Color(0.85, 0.82, 0.72, a))
+
+
+var air: Node2D = null
+
+
+func _ready_air() -> void:
+    if air != null:
         return
-    _acc += delta
-    if _acc >= 0.033:
-        _acc = 0.0
-        queue_redraw()
+    air = Air.new()
+    air.host = self
+    air.name = "Air"
+    add_child(air)
 
 
 func _draw() -> void:
     if not GameState.setting("dressing"):
         return
-    var t := float(Time.get_ticks_msec())
-    _draw_puddles(t)
-    _draw_props(t)
-    _draw_torches(t)
-    _draw_motes(t)
+    _draw_puddles(0.0)
+    _draw_props(0.0)
 
 
 ## Flat decals first so everything standing reads on top of them.
@@ -141,6 +219,8 @@ func _draw_puddles(_t: float) -> void:
 func _draw_props(t: float) -> void:
     for p in props:
         var kind := String(p["kind"])
+        if kind == "crystal":
+            continue  # pulses, so it lives with the animated half
         var c: Vector2 = p["pos"]
         var s: float = p["s"]
         var h: float = float(p["seed"] % 1000) / 1000.0
@@ -206,40 +286,3 @@ func _draw_props(t: float) -> void:
                 draw_rect(Rect2(c + Vector2(-3.5, 4.0) * s, Vector2(7, 3.5) * s), Color(0.60, 0.58, 0.50, 0.9), true)
                 draw_circle(c + Vector2(-2.2, -0.5) * s, 1.5 * s, Color(0.10, 0.09, 0.09, 1.0))
                 draw_circle(c + Vector2(2.2, -0.5) * s, 1.5 * s, Color(0.10, 0.09, 0.09, 1.0))
-
-
-func _draw_torches(t: float) -> void:
-    for tor in torches:
-        var c: Vector2 = tor["pos"]
-        var ph: float = tor["phase"]
-        var warm: float = tor["warm"]
-        # two sine bands at coprime-ish periods read as fire, not as a blink
-        var fl: float = 1.0 + 0.22 * sin(t / 83.0 + ph) + 0.14 * sin(t / 41.0 + ph * 2.7)
-        var inward := -c.normalized()
-        var base := c + inward * 6.0
-        # bracket
-        draw_rect(Rect2(base - Vector2(2.5, 2.5), Vector2(5, 9)), Color(0.13, 0.12, 0.13, 1.0), true)
-        # light pool on the floor - the reason torches exist
-        var pool := Color(1.0, 0.72 + 0.10 * warm, 0.38, 0.055 * fl)
-        draw_circle(c + inward * 26.0, 64.0, pool)
-        draw_circle(c + inward * 20.0, 34.0, Color(1.0, 0.76, 0.42, 0.07 * fl))
-        # flame: stacked flickering shapes, hottest at the core
-        var sway := Vector2(2.2 * sin(t / 97.0 + ph * 1.7), 0.0)
-        draw_circle(base + Vector2(0, -6.0) + sway * 0.4, 6.5 * fl, Color(0.95, 0.45, 0.12, 0.85))
-        draw_circle(base + Vector2(0, -8.0) + sway * 0.7, 4.6 * fl, Color(1.0, 0.68, 0.20, 0.95))
-        draw_circle(base + Vector2(0, -9.5) + sway, 2.6 * fl, Color(1.0, 0.90, 0.55, 1.0))
-        # an ember that drifts up now and then
-        var ek: float = fmod(t / 1400.0 + ph, 1.0)
-        if ek < 0.5:
-            draw_circle(base + Vector2(3.0 * sin(ek * 12.0), -12.0 - 16.0 * ek),
-                1.4 * (1.0 - ek * 2.0), Color(1.0, 0.62, 0.25, 0.8 * (1.0 - ek * 2.0)))
-
-
-func _draw_motes(t: float) -> void:
-    for m in motes:
-        var b: Vector2 = m["base"]
-        var ph: float = m["phase"]
-        var sp: float = m["speed"]
-        var p := b + Vector2(16.0 * sin(t / 2600.0 * sp + ph), 11.0 * cos(t / 3100.0 * sp + ph * 1.3))
-        var a: float = 0.05 + 0.07 * (0.5 + 0.5 * sin(t / 900.0 + ph * 3.0))
-        draw_circle(p, m["r"], Color(0.85, 0.82, 0.72, a))

@@ -25,6 +25,7 @@ var _base_size := 1.5
 var _clock := 0.0
 var _anchored := false                   # first frame snaps the box onto the camera
 var _parts: Array = []                   # [pos, vel, phase, radius, speed]
+var _acc := 0.0                          # redraw throttle
 
 ## Rebuild the air for a theme. Deterministic for a given seed, like dressing.
 func apply_theme(id: String, seed_v: int = 1337) -> void:
@@ -106,7 +107,12 @@ func _process(delta: float) -> void:
 		elif pos.y > cam.y + half.y:
 			pos.y -= BOX.y
 		p[0] = pos
-	queue_redraw()
+	# Air drifts slower than a frame: re-emit at ~24 fps instead of the display rate.
+	# Large soft halos are pure fill-rate, so this is the single cheapest win here.
+	_acc += delta
+	if _acc >= 0.042:
+		_acc = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	var t := _clock
@@ -123,7 +129,7 @@ func _draw() -> void:
 				draw_line(pos, pos - dir * ln, Color(_tint, 0.36 + 0.24 * gust), 1.7)
 			"ember":
 				var flick := 0.55 + 0.45 * sin(t * 5.0 + ph * 3.0)
-				draw_circle(pos, r * 5.0, Color(_tint, 0.07 + 0.09 * flick))
+				draw_circle(pos, r * 3.4, Color(_tint, 0.07 + 0.09 * flick))
 				draw_circle(pos, r * 2.0, Color(_tint, 0.14 + 0.16 * flick))
 				draw_circle(pos, r * 0.9, Color(1.0, 0.88, 0.62, 0.55 + 0.42 * flick))
 			"firefly":

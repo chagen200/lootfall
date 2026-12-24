@@ -46,8 +46,63 @@ var _flee_dir := Vector2.ZERO
 var _deaths := 0
 ## real wall-clock ms between frames: the only honest read on smoothness
 var _ft: Array[float] = []
+var _dev_done := false
+var _nospawn := false
+var _last_clear := -1.0
+
+## QA lever: `--dev-off=dressing,numbers,shake` flips feel settings for a run so a
+## perf probe can attribute cost to one layer without touching shipped settings.
+func _apply_dev_offs() -> void:
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--dev-off="):
+			for k in String(a).substr(10).split(","):
+				var key := k.strip_edges()
+				if GameState.settings.has(key):
+					GameState.settings[key] = false
+					print("DEV_OFF ", key)
+
+
+## QA: `--dev-tree` prints every node class+name under the running game once, and
+## `--dev-hide=Name,Name` hides matching nodes so a perf probe can attribute cost.
+func _dev_tree(node: Node, depth: int) -> void:
+	if depth > 4:
+		return
+	var kids := node.get_children()
+	print("TREE ", "  ".repeat(depth), node.name, " (", node.get_class(), ") kids=", kids.size())
+	for k in kids:
+		_dev_tree(k, depth + 1)
+
+
+func _apply_dev_hides() -> void:
+	for a in OS.get_cmdline_user_args():
+		var s := String(a)
+		if s == "--dev-nospawn":
+			_nospawn = true
+			print("DEV_NOSPAWN on")
+		elif s == "--dev-tree":
+			if game != null:
+				_dev_tree(game, 0)
+		elif s.begins_with("--dev-hide="):
+			var names := s.substr(11).split(",")
+			var hit := 0
+			var stack: Array = [game]
+			while not stack.is_empty():
+				var n: Node = stack.pop_back()
+				for k in n.get_children():
+					stack.append(k)
+				if not names.has(String(n.name)):
+					continue
+				if n is CanvasItem:
+					(n as CanvasItem).visible = false
+					hit += 1
+				elif n is CanvasLayer:
+					(n as CanvasLayer).visible = false
+					hit += 1
+			print("DEV_HIDE ", names, " -> ", hit, " nodes")
+
 
 func run(floors: int, secs_per_floor: float) -> void:
+	_apply_dev_offs()
 	_secs = secs_per_floor
 	var seen := 0
 	var waits := 0.0
@@ -77,6 +132,9 @@ func run(floors: int, secs_per_floor: float) -> void:
 # ------------------------------------------------------------------ one floor
 func _one_floor() -> String:
 	game = get_parent()
+	if not _dev_done:
+		_dev_done = true
+		_apply_dev_hides()
 	p = game.player
 	if not is_instance_valid(p):
 		return "lost"
@@ -130,13 +188,21 @@ func _one_floor() -> String:
 		_ft.append(frame_ms)
 		if frame_ms > 40.0:
 			hitch_at.append(snappedf(_t, 0.1))
-			print("HITCH t=%.2f ms=%.0f enemies=%d proc=%.1f phys=%.1f nav=%.1f obj=%.1f" % [_t, frame_ms,
+			print("HITCH t=%.2f ms=%.0f enemies=%d proc=%.1f phys=%.1f nav=%.1f obj=%.1f draw=%.0f prims=%.0f mem=%.1fMB tex=%.1fMB" % [_t, frame_ms,
 				get_tree().get_nodes_in_group("enemies").size(),
 				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 				Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0,
-				Performance.get_monitor(Performance.OBJECT_COUNT)])
+				Performance.get_monitor(Performance.OBJECT_COUNT),
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+				Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 		prev_us = now_us
+		if _nospawn and _t - _last_clear > 0.5:
+			_last_clear = _t
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.queue_free()
 		if not is_instance_valid(p) or not is_instance_valid(game):
 			status = "lost"
 			break
