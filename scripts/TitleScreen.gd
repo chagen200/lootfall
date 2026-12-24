@@ -32,6 +32,11 @@ func _ready() -> void:
     var root := Control.new()
     root.set_anchors_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_STOP
+    ## A full-screen Control that STOPS the mouse without handling it swallows every
+    ## tap: on a phone the title was the one screen you could not get past, because a
+    ## touch never reached _unhandled_input. gui_input is where a Control that claims
+    ## the mouse actually hears it - so the tap lands here and the doors open.
+    root.gui_input.connect(_on_gui_input)
     add_child(root)
 
     _backdrop(root)
@@ -44,7 +49,7 @@ func _ready() -> void:
     _fade.set_anchors_preset(Control.PRESET_FULL_RECT)
     _fade.color = Color(0.008, 0.008, 0.016, 1.0)
     _fade.modulate.a = 0.0
-    _fade.mouse_filter = Control.MOUSE_FILTER_STOP
+    _fade.mouse_filter = Control.MOUSE_FILTER_IGNORE   # never steal the tap from the root
     root.add_child(_fade)
     Sfx.music("title")
 
@@ -145,6 +150,18 @@ func _centered_label(root: Control, text: String, size: int, color: Color, pos: 
     l.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(l)
     return l
+
+## The root claims the mouse, so a tap/click arrives here. Touch becomes an emulated
+## mouse button while emulate_mouse_from_touch is on (Godot's default), so the mouse
+## arm is the one that matters on a phone; the raw screen-touch arm covers a build
+## with that emulation switched off.
+func _on_gui_input(event: InputEvent) -> void:
+    if _closing:
+        return
+    if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+        _dismiss()
+    elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+        _dismiss()
 
 ## Any input at all opens the doors. Echoes and releases are ignored.
 func _unhandled_input(event: InputEvent) -> void:

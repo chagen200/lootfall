@@ -18,6 +18,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var forced := OS.get_cmdline_user_args().has("--touch") or OS.get_cmdline_args().has("--touch")
 	var touch := forced or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	## A phone browser can report no touchscreen at boot - the engine samples
+	## navigator.maxTouchPoints once - which shipped a build to a phone with no pad.
+	## Ask the page itself instead of trusting that single sample.
+	if not touch and OS.has_feature("web"):
+		var js: Variant = JavaScriptBridge.eval(
+			"(('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (navigator.msMaxTouchPoints > 0)) ? 1 : 0", true)
+		if js != null and str(js).begins_with("1"):
+			touch = true
 	if not touch:
 		visible = false
 		set_process(false)
