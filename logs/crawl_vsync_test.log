@@ -1,0 +1,153 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+HITCH t=0.10 ms=122 enemies=0 proc=120.2 phys=139.5 nav=0.0 obj=1936.0
+HITCH t=0.57 ms=56 enemies=0 proc=15.6 phys=2.8 nav=0.0 obj=1937.0
+HITCH t=0.65 ms=55 enemies=0 proc=15.6 phys=2.8 nav=0.0 obj=1934.0
+HITCH t=1.28 ms=45 enemies=0 proc=15.6 phys=2.8 nav=0.0 obj=2060.0
+HITCH t=2.07 ms=53 enemies=0 proc=54.0 phys=7.5 nav=0.0 obj=1947.0
+HITCH t=2.12 ms=43 enemies=0 proc=54.0 phys=7.5 nav=0.0 obj=1947.0
+HITCH t=3.02 ms=53 enemies=0 proc=50.9 phys=6.9 nav=0.0 obj=1943.0
+HITCH t=3.08 ms=48 enemies=0 proc=50.9 phys=6.9 nav=0.0 obj=1944.0
+HITCH t=3.33 ms=52 enemies=0 proc=50.2 phys=3.0 nav=0.0 obj=1946.0
+HITCH t=3.38 ms=45 enemies=0 proc=50.2 phys=3.0 nav=0.0 obj=1946.0
+HITCH t=3.43 ms=105 enemies=0 proc=50.2 phys=3.0 nav=0.0 obj=1946.0
+HITCH t=3.93 ms=82 enemies=0 proc=50.2 phys=3.0 nav=0.0 obj=1949.0
+HITCH t=4.23 ms=66 enemies=0 proc=50.2 phys=3.0 nav=0.0 obj=2074.0
+HITCH t=5.62 ms=56 enemies=0 proc=22.3 phys=2.6 nav=0.0 obj=1958.0
+HITCH t=5.82 ms=58 enemies=0 proc=22.3 phys=2.6 nav=0.0 obj=1958.0
+HITCH t=6.05 ms=61 enemies=0 proc=22.3 phys=2.6 nav=0.0 obj=1958.0
+HITCH t=6.25 ms=60 enemies=0 proc=22.3 phys=2.6 nav=0.0 obj=1958.0
+HITCH t=6.43 ms=76 enemies=0 proc=58.5 phys=6.8 nav=0.0 obj=1959.0
+HITCH t=6.67 ms=52 enemies=0 proc=58.5 phys=6.8 nav=0.0 obj=1959.0
+HITCH t=6.85 ms=65 enemies=0 proc=58.5 phys=6.8 nav=0.0 obj=1959.0
+HITCH t=8.02 ms=59 enemies=0 proc=74.1 phys=3.1 nav=0.0 obj=1964.0
+HITCH t=8.25 ms=85 enemies=0 proc=74.1 phys=3.1 nav=0.0 obj=1965.0
+HITCH t=8.45 ms=176 enemies=0 proc=81.7 phys=6.7 nav=0.0 obj=1966.0
+HITCH t=8.58 ms=47 enemies=0 proc=81.7 phys=6.7 nav=0.0 obj=1967.0
+HITCH t=8.70 ms=79 enemies=0 proc=81.7 phys=6.7 nav=0.0 obj=1967.0
+HITCH t=8.83 ms=83 enemies=0 proc=81.7 phys=6.7 nav=0.0 obj=1968.0
+HITCH t=9.25 ms=91 enemies=0 proc=81.7 phys=6.7 nav=0.0 obj=1968.0
+HITCH t=9.32 ms=53 enemies=0 proc=173.7 phys=6.3 nav=0.0 obj=1968.0
+HITCH t=10.70 ms=40 enemies=0 proc=20.9 phys=3.5 nav=0.0 obj=1968.0
+HITCH t=11.02 ms=90 enemies=0 proc=20.9 phys=3.5 nav=0.0 obj=1968.0
+HITCH t=11.42 ms=102 enemies=0 proc=87.8 phys=3.1 nav=0.0 obj=1968.0
+HITCH t=11.50 ms=73 enemies=0 proc=87.8 phys=3.1 nav=0.0 obj=1968.0
+HITCH t=12.83 ms=45 enemies=0 proc=90.8 phys=2.7 nav=0.0 obj=1968.0
+HITCH t=13.22 ms=85 enemies=0 proc=90.8 phys=2.7 nav=0.0 obj=1968.0
+HITCH t=13.42 ms=87 enemies=0 proc=83.2 phys=3.0 nav=0.0 obj=1968.0
+HITCH t=13.80 ms=57 enemies=0 proc=83.2 phys=3.0 nav=0.0 obj=1968.0
+HITCH t=13.87 ms=146 enemies=0 proc=83.2 phys=3.0 nav=0.0 obj=1968.0
+HITCH t=14.97 ms=42 enemies=3 proc=143.7 phys=6.7 nav=0.0 obj=1972.0
+HITCH t=15.58 ms=98 enemies=3 proc=39.9 phys=2.9 nav=0.0 obj=1972.0
+HITCH t=15.83 ms=166 enemies=3 proc=39.9 phys=2.9 nav=0.0 obj=1974.0
+HITCH t=15.97 ms=72 enemies=3 proc=39.9 phys=2.9 nav=0.0 obj=2048.0
+HITCH t=16.60 ms=92 enemies=3 proc=163.4 phys=3.5 nav=0.0 obj=2018.0
+HITCH t=16.67 ms=84 enemies=3 proc=163.4 phys=3.5 nav=0.0 obj=2016.0
+HITCH t=17.02 ms=45 enemies=3 proc=163.4 phys=3.5 nav=0.0 obj=2044.0
+HITCH t=17.06 ms=51 enemies=3 proc=163.4 phys=3.5 nav=0.0 obj=2044.0
+HITCH t=18.29 ms=89 enemies=3 proc=22.0 phys=3.9 nav=0.0 obj=1984.0
+HITCH t=18.65 ms=90 enemies=3 proc=22.0 phys=3.9 nav=0.0 obj=2039.0
+HITCH t=18.75 ms=72 enemies=2 proc=22.0 phys=3.9 nav=0.0 obj=2235.0
+HITCH t=19.03 ms=51 enemies=2 proc=22.0 phys=3.9 nav=0.0 obj=2085.0
+HITCH t=20.38 ms=82 enemies=2 proc=21.1 phys=3.0 nav=0.0 obj=1990.0
+HITCH t=20.59 ms=83 enemies=2 proc=21.1 phys=3.0 nav=0.0 obj=1985.0
+HITCH t=20.80 ms=98 enemies=2 proc=21.1 phys=3.0 nav=0.0 obj=2046.0
+HITCH t=20.92 ms=63 enemies=2 proc=21.1 phys=3.0 nav=0.0 obj=1992.0
+HITCH t=21.07 ms=56 enemies=2 proc=95.3 phys=4.6 nav=0.0 obj=2047.0
+HITCH t=21.11 ms=43 enemies=2 proc=95.3 phys=4.6 nav=0.0 obj=2046.0
+HITCH t=21.72 ms=92 enemies=2 proc=95.3 phys=4.6 nav=0.0 obj=2019.0
+HITCH t=21.84 ms=48 enemies=2 proc=95.3 phys=4.6 nav=0.0 obj=1992.0
+HITCH t=23.13 ms=51 enemies=1 proc=16.6 phys=3.2 nav=0.0 obj=1988.0
+HITCH t=23.42 ms=52 enemies=1 proc=16.6 phys=3.2 nav=0.0 obj=1993.0
+HITCH t=23.45 ms=43 enemies=1 proc=16.6 phys=3.2 nav=0.0 obj=1993.0
+HITCH t=23.72 ms=94 enemies=1 proc=16.6 phys=3.2 nav=0.0 obj=2056.0
+HITCH t=23.82 ms=130 enemies=1 proc=16.6 phys=3.2 nav=0.0 obj=2043.0
+HITCH t=24.07 ms=64 enemies=1 proc=128.8 phys=3.6 nav=0.0 obj=2041.0
+HITCH t=24.41 ms=91 enemies=1 proc=128.8 phys=3.6 nav=0.0 obj=2052.0
+HITCH t=25.17 ms=59 enemies=1 proc=89.2 phys=6.4 nav=0.0 obj=1997.0
+HITCH t=26.07 ms=95 enemies=1 proc=45.6 phys=3.0 nav=0.0 obj=2050.0
+HITCH t=26.27 ms=95 enemies=1 proc=45.6 phys=3.0 nav=0.0 obj=2001.0
+HITCH t=26.47 ms=85 enemies=1 proc=45.6 phys=3.0 nav=0.0 obj=1990.0
+HITCH t=26.66 ms=89 enemies=1 proc=45.6 phys=3.0 nav=0.0 obj=2093.0
+HITCH t=26.80 ms=72 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=2086.0
+HITCH t=26.86 ms=85 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=2078.0
+HITCH t=27.19 ms=49 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=1998.0
+HITCH t=27.22 ms=42 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=2066.0
+HITCH t=27.25 ms=94 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=2066.0
+HITCH t=27.35 ms=77 enemies=1 proc=92.0 phys=3.8 nav=0.0 obj=2066.0
+HITCH t=28.94 ms=85 enemies=0 proc=22.7 phys=3.5 nav=0.0 obj=2136.0
+HITCH t=29.13 ms=46 enemies=0 proc=22.7 phys=3.5 nav=0.0 obj=2128.0
+HITCH t=29.17 ms=53 enemies=0 proc=22.7 phys=3.5 nav=0.0 obj=2128.0
+HITCH t=29.27 ms=193 enemies=0 proc=22.7 phys=3.5 nav=0.0 obj=2091.0
+HITCH t=29.47 ms=65 enemies=0 proc=22.7 phys=3.5 nav=0.0 obj=1997.0
+HITCH t=29.85 ms=90 enemies=0 proc=191.3 phys=7.0 nav=0.0 obj=1991.0
+HITCH t=29.92 ms=54 enemies=0 proc=191.3 phys=7.0 nav=0.0 obj=1991.0
+HITCH t=31.20 ms=47 enemies=3 proc=88.2 phys=6.8 nav=0.0 obj=2060.0
+HITCH t=31.55 ms=90 enemies=2 proc=43.6 phys=3.2 nav=0.0 obj=2228.0
+HITCH t=32.09 ms=93 enemies=2 proc=43.6 phys=3.2 nav=0.0 obj=2064.0
+HITCH t=32.15 ms=65 enemies=2 proc=43.6 phys=3.2 nav=0.0 obj=2063.0
+HITCH t=33.18 ms=58 enemies=2 proc=91.1 phys=3.0 nav=0.0 obj=2020.0
+HITCH t=33.79 ms=79 enemies=0 proc=55.7 phys=3.2 nav=0.0 obj=2244.0
+HITCH t=33.98 ms=107 enemies=0 proc=55.7 phys=3.2 nav=0.0 obj=2242.0
+HITCH t=34.13 ms=43 enemies=0 proc=55.7 phys=3.2 nav=0.0 obj=2162.0
+HITCH t=34.18 ms=41 enemies=0 proc=55.7 phys=3.2 nav=0.0 obj=2162.0
+HITCH t=34.51 ms=91 enemies=0 proc=105.5 phys=6.5 nav=0.0 obj=2002.0
+HITCH t=34.59 ms=73 enemies=0 proc=105.5 phys=6.5 nav=0.0 obj=2002.0
+HITCH t=35.23 ms=64 enemies=0 proc=89.2 phys=3.9 nav=0.0 obj=2002.0
+HITCH t=35.29 ms=44 enemies=0 proc=89.2 phys=3.9 nav=0.0 obj=2002.0
+HITCH t=36.34 ms=97 enemies=0 proc=61.3 phys=3.5 nav=0.0 obj=2002.0
+HITCH t=36.74 ms=94 enemies=0 proc=61.3 phys=3.5 nav=0.0 obj=2002.0
+HITCH t=36.86 ms=50 enemies=0 proc=61.3 phys=3.5 nav=0.0 obj=2002.0
+HITCH t=37.41 ms=60 enemies=0 proc=94.3 phys=6.8 nav=0.0 obj=2002.0
+HITCH t=37.48 ms=44 enemies=0 proc=94.3 phys=6.8 nav=0.0 obj=2002.0
+HITCH t=38.64 ms=75 enemies=0 proc=58.1 phys=3.7 nav=0.0 obj=2002.0
+HITCH t=38.73 ms=174 enemies=0 proc=58.1 phys=3.7 nav=0.0 obj=2002.0
+HITCH t=39.24 ms=109 enemies=0 proc=172.1 phys=6.3 nav=0.0 obj=2002.0
+HITCH t=39.53 ms=43 enemies=0 proc=172.1 phys=6.3 nav=0.0 obj=2002.0
+HITCH t=40.46 ms=91 enemies=0 proc=106.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=40.71 ms=70 enemies=0 proc=106.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=40.94 ms=42 enemies=0 proc=106.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=41.11 ms=89 enemies=0 proc=106.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=41.51 ms=92 enemies=0 proc=89.4 phys=6.5 nav=0.0 obj=2002.0
+HITCH t=41.58 ms=72 enemies=0 proc=89.4 phys=6.5 nav=0.0 obj=2002.0
+HITCH t=41.74 ms=47 enemies=0 proc=89.4 phys=6.5 nav=0.0 obj=2002.0
+HITCH t=43.29 ms=56 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=43.49 ms=93 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=43.68 ms=91 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=43.84 ms=56 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=43.89 ms=50 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=43.98 ms=74 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=44.08 ms=189 enemies=0 proc=22.4 phys=3.0 nav=0.0 obj=2002.0
+HITCH t=44.26 ms=68 enemies=0 proc=187.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=44.66 ms=90 enemies=0 proc=187.9 phys=6.4 nav=0.0 obj=2002.0
+HITCH t=44.73 ms=54 enemies=0 proc=187.9 phys=6.4 nav=0.0 obj=2002.0
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.12,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",19.0,"lunge"],[22.1,0.01,"ghoul",17.0,"lunge"],[24.4,0.01,"ghoul",11.0,"lunge"],[25.8,0.01,"ghoul",16.0,"lunge"],[26.6,0.01,"ghoul",9.0,"lunge"],[28.05,0.01,"ghoul",14.0,"lunge"],[31.2,0.01,"bat",1.0,"orbit"],[32.0,0.01,"wretch",17.0,"lunge"],[32.65,0.01,"wretch",24.0,"lunge"],[33.5,0.01,"wretch",18.0,"lunge"]],"events":12,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.7,"ft_max_ms":192.72,"ft_p99_ms":91.46,"ft_warm":{"avg":16.73,"max":192.72,"p99":91.46},"hitch_at":[43.7,43.8,43.9,44.0,44.1,44.3,44.7,44.7],"hitch_buckets":{"0":37,"1":45,"2":39},"hitches":162,"hits":12,"kills":6,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":45.0,"taken_bars":0.12,"worst_1s_at":26.6,"worst_1s_bars":0.02}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.12,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",19.0,"lunge"],[22.1,0.01,"ghoul",17.0,"lunge"],[24.4,0.01,"ghoul",11.0,"lunge"],[25.8,0.01,"ghoul",16.0,"lunge"],[26.6,0.01,"ghoul",9.0,"lunge"],[28.05,0.01,"ghoul",14.0,"lunge"],[31.2,0.01,"bat",1.0,"orbit"],[32.0,0.01,"wretch",17.0,"lunge"],[32.65,0.01,"wretch",24.0,"lunge"],[33.5,0.01,"wretch",18.0,"lunge"]],"events":12,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.7,"ft_max_ms":192.72,"ft_p99_ms":91.46,"ft_warm":{"avg":16.73,"max":192.72,"p99":91.46},"hitch_at":[43.7,43.8,43.9,44.0,44.1,44.3,44.7,44.7],"hitch_buckets":{"0":37,"1":45,"2":39},"hitches":162,"hits":12,"kills":6,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":45.0,"taken_bars":0.12,"worst_1s_at":26.6,"worst_1s_bars":0.02}],"notes":[]}
+[crawl] done
+[crawl] save restored

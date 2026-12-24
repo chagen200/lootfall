@@ -1,0 +1,34 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+HITCH t=0.10 ms=138 enemies=0 proc=135.9 phys=32.9 nav=0.0 obj=1964.0
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.17,"died_at":-1.0,"dmg":[[17.3,0.01,"wretch",16.0,"lunge"],[18.8,0.01,"wretch",11.0,"lunge"],[21.55,0.01,"ghoul",17.0,"lunge"],[23.0,0.01,"ghoul",13.0,"lunge"],[24.45,0.01,"ghoul",16.0,"lunge"],[26.55,0.01,"ghoul",12.0,"lunge"],[27.95,0.01,"ghoul",16.0,"lunge"],[29.4,0.01,"ghoul",16.0,"lunge"],[30.15,0.01,"ghoul",8.0,"lunge"],[32.5,0.01,"husk",14.0,"lunge"],[33.45,0.01,"wretch",18.0,"lunge"],[35.65,0.01,"sporeling",3.0,"lunge"],[37.2,0.01,"husk",19.0,"lunge"],[38.65,0.01,"husk",17.0,"lunge"],[46.4,0.01,"hound",2.0,"orbit"],[47.15,0.01,"ghoul",16.0,"lunge"],[47.95,0.01,"ghoul",18.0,"lunge"]],"events":17,"first_pad_at":-1.0,"first_touch_at":17.3190000000003,"floor":1,"ft_avg_ms":16.64,"ft_max_ms":138.16,"ft_p99_ms":20.74,"ft_warm":{"avg":16.67,"max":22.4,"p99":20.74},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":17,"kills":9,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":60.0,"taken_bars":0.17,"worst_1s_at":30.1,"worst_1s_bars":0.02}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.17,"died_at":-1.0,"dmg":[[17.3,0.01,"wretch",16.0,"lunge"],[18.8,0.01,"wretch",11.0,"lunge"],[21.55,0.01,"ghoul",17.0,"lunge"],[23.0,0.01,"ghoul",13.0,"lunge"],[24.45,0.01,"ghoul",16.0,"lunge"],[26.55,0.01,"ghoul",12.0,"lunge"],[27.95,0.01,"ghoul",16.0,"lunge"],[29.4,0.01,"ghoul",16.0,"lunge"],[30.15,0.01,"ghoul",8.0,"lunge"],[32.5,0.01,"husk",14.0,"lunge"],[33.45,0.01,"wretch",18.0,"lunge"],[35.65,0.01,"sporeling",3.0,"lunge"],[37.2,0.01,"husk",19.0,"lunge"],[38.65,0.01,"husk",17.0,"lunge"],[46.4,0.01,"hound",2.0,"orbit"],[47.15,0.01,"ghoul",16.0,"lunge"],[47.95,0.01,"ghoul",18.0,"lunge"]],"events":17,"first_pad_at":-1.0,"first_touch_at":17.3190000000003,"floor":1,"ft_avg_ms":16.64,"ft_max_ms":138.16,"ft_p99_ms":20.74,"ft_warm":{"avg":16.67,"max":22.4,"p99":20.74},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":17,"kills":9,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":60.0,"taken_bars":0.17,"worst_1s_at":30.1,"worst_1s_bars":0.02}],"notes":[]}
+[crawl] done
+[crawl] save restored
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

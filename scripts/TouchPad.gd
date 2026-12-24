@@ -311,17 +311,25 @@ func _selftest() -> void:
 	print("TOUCH_SELFTEST fails=%d %s" % [fails, ", ".join(notes)])
 	get_tree().quit(1 if fails > 0 else 0)
 
+## The OS hands the engine window pixels, not canvas pixels: _input() then runs them
+## through make_input_local() to reach this Control's space. So the harness has to walk
+## the same road outwards, or it tests a transform it skipped and every coordinate lands
+## 20x off (headless keeps a 64x64 window behind a 1280x720 canvas).
+func _to_window(pos: Vector2) -> Vector2:
+	# canvas -> window: the viewport's screen transform carries the stretch/letterbox too
+	return get_viewport().get_screen_transform() * pos
+
 func _touch(index: int, pressed: bool, pos: Vector2) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.pressed = pressed
-	e.position = pos
+	e.position = _to_window(pos)
 	Input.parse_input_event(e)
 
 func _drag_to(index: int, pos: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
-	e.position = pos
+	e.position = _to_window(pos)
 	Input.parse_input_event(e)
 
 # ---------------------------------------------------------------- frame

@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.0,"died_at":-1.0,"dmg":[],"events":0,"first_pad_at":1.2,"first_touch_at":-1.0,"floor":1,"ft_avg_ms":16.82,"ft_max_ms":196.11,"ft_p99_ms":174.31,"hitches":32,"hits":0,"kills":0,"pad_reached_at":6.59999999999998,"pads_found":1,"pads_total":5,"secs":6.6,"taken_bars":0.0,"worst_1s_at":-1.0,"worst_1s_bars":0.0}
+EXIT=127

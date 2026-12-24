@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+HITCH t=0.10 ms=254 enemies=0 proc=252.3 phys=37.4 nav=0.0 obj=1941.0
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.13,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",15.0,"lunge"],[22.1,0.01,"ghoul",11.0,"lunge"],[23.5,0.01,"ghoul",16.0,"lunge"],[24.65,0.01,"ghoul",18.0,"lunge"],[32.15,0.01,"husk",19.0,"lunge"],[33.65,0.01,"husk",13.0,"recover"],[34.6,0.01,"husk",5.0,"windup"],[35.65,0.01,"husk",17.0,"lunge"],[37.1,0.01,"husk",13.0,"lunge"],[38.5,0.01,"husk",17.0,"lunge"],[39.25,0.01,"husk",9.0,"lunge"]],"events":13,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.68,"ft_max_ms":253.99,"ft_p99_ms":26.53,"ft_warm":{"avg":16.66,"max":29.55,"p99":26.53},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":13,"kills":6,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":45.0,"taken_bars":0.13,"worst_1s_at":34.6,"worst_1s_bars":0.02}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.13,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",15.0,"lunge"],[22.1,0.01,"ghoul",11.0,"lunge"],[23.5,0.01,"ghoul",16.0,"lunge"],[24.65,0.01,"ghoul",18.0,"lunge"],[32.15,0.01,"husk",19.0,"lunge"],[33.65,0.01,"husk",13.0,"recover"],[34.6,0.01,"husk",5.0,"windup"],[35.65,0.01,"husk",17.0,"lunge"],[37.1,0.01,"husk",13.0,"lunge"],[38.5,0.01,"husk",17.0,"lunge"],[39.25,0.01,"husk",9.0,"lunge"]],"events":13,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.68,"ft_max_ms":253.99,"ft_p99_ms":26.53,"ft_warm":{"avg":16.66,"max":29.55,"p99":26.53},"hitch_at":[0.1],"hitch_buckets":{"0":1},"hitches":1,"hits":13,"kills":6,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":45.0,"taken_bars":0.13,"worst_1s_at":34.6,"worst_1s_bars":0.02}],"notes":[]}
+[crawl] done
+[crawl] save restored

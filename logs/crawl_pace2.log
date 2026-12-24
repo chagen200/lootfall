@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+HITCH t=0.10 ms=133 enemies=0 proc=131.7 phys=31.3 nav=0.0 obj=1940.0
+HITCH t=0.37 ms=54 enemies=0 proc=131.7 phys=31.3 nav=0.0 obj=1940.0
+HITCH t=64.18 ms=252 enemies=3 proc=21.0 phys=4.5 nav=0.0 obj=2373.0
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.84,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",19.0,"lunge"],[22.05,0.01,"ghoul",18.0,"lunge"],[24.55,0.01,"ghoul",15.0,"lunge"],[26.65,0.01,"ghoul",19.0,"lunge"],[28.1,0.01,"ghoul",17.0,"lunge"],[29.6,0.01,"ghoul",17.0,"lunge"],[31.0,0.01,"ghoul",16.0,"lunge"],[31.75,0.01,"ghoul",9.0,"lunge"],[32.9,0.01,"husk",15.0,"lunge"],[34.35,0.01,"husk",17.0,"lunge"],[35.75,0.01,"husk",16.0,"lunge"],[36.5,0.01,"husk",10.0,"lunge"],[37.8,0.01,"husk",22.0,"lunge"],[38.65,0.01,"wretch",116.0,"chase"],[40.65,0.01,"wretch",16.0,"lunge"],[42.8,0.01,"wretch",19.0,"lunge"],[44.25,0.01,"wretch",17.0,"lunge"],[45.7,0.01,"wretch",16.0,"lunge"],[47.15,0.01,"wretch",17.0,"lunge"],[48.55,0.01,"wretch",17.0,"lunge"],[49.2,0.01,"wretch",19.0,"lunge"],[49.9,0.01,"wretch",23.0,"lunge"],[50.8,0.01,"ghoul",15.0,"lunge"],[51.55,0.01,"ghoul",15.0,"lunge"],[52.35,0.01,"ghoul",8.0,"lunge"],[54.5,0.01,"ghoul",18.0,"lunge"],[63.1,0.01,"ghoul",12.0,"lunge"],[64.4,0.01,"husk",13.0,"lunge"],[65.5,0.01,"ghoul",6.0,"lunge"],[66.9,0.01,"ghoul",17.0,"lunge"],[67.65,0.01,"ghoul",12.0,"lunge"],[68.75,0.02,"wretch",3.0,"chase"],[70.15,0.02,"wretch",1.0,"chase"],[71.55,0.02,"wretch",3.0,"chase"],[72.9,0.02,"wretch",1.0,"chase"],[74.3,0.02,"wretch",0.0,"chase"],[75.65,0.02,"wretch",1.0,"chase"],[77.05,0.02,"wretch",2.0,"chase"],[78.45,0.02,"wretch",1.0,"chase"],[79.8,0.02,"wretch",6.0,"chase"],[81.0,0.01,"wretch",0.0,"chase"],[82.55,0.03,"wretch",2.0,"chase"],[83.95,0.03,"wretch",1.0,"chase"],[85.35,0.03,"wretch",1.0,"chase"],[86.7,0.03,"wretch",0.0,"chase"],[88.1,0.03,"wretch",4.0,"chase"],[89.45,0.03,"wretch",1.0,"chase"],[92.5,0.01,"ghoul",15.0,"lunge"],[93.95,0.01,"ghoul",11.0,"lunge"],[97.3,0.01,"husk",13.0,"lunge"],[99.45,0.01,"husk",19.0,"lunge"],[100.9,0.01,"husk",17.0,"lunge"],[107.5,0.01,"wretch",14.0,"lunge"],[108.95,0.01,"wretch",12.0,"lunge"],[110.35,0.01,"wretch",16.0,"lunge"],[111.1,0.01,"wretch",9.0,"lunge"],[112.5,0.01,"wretch",18.0,"lunge"],[114.7,0.01,"rat",2.0,"orbit"],[116.2,0.01,"wretch",16.0,"lunge"],[118.15,0.01,"rat",2.0,"orbit"],[119.5,0.01,"rat",14.0,"lunge"]],"events":63,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.67,"ft_max_ms":252.25,"ft_p99_ms":27.87,"ft_warm":{"avg":16.68,"max":252.25,"p99":27.83},"hitch_at":[0.1,0.4,64.2],"hitch_buckets":{"0":2,"4":1},"hitches":10,"hits":63,"kills":20,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":120.0,"taken_bars":0.84,"worst_1s_at":82.6,"worst_1s_bars":0.03}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.84,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",11.0,"lunge"],[20.65,0.01,"ghoul",19.0,"lunge"],[22.05,0.01,"ghoul",18.0,"lunge"],[24.55,0.01,"ghoul",15.0,"lunge"],[26.65,0.01,"ghoul",19.0,"lunge"],[28.1,0.01,"ghoul",17.0,"lunge"],[29.6,0.01,"ghoul",17.0,"lunge"],[31.0,0.01,"ghoul",16.0,"lunge"],[31.75,0.01,"ghoul",9.0,"lunge"],[32.9,0.01,"husk",15.0,"lunge"],[34.35,0.01,"husk",17.0,"lunge"],[35.75,0.01,"husk",16.0,"lunge"],[36.5,0.01,"husk",10.0,"lunge"],[37.8,0.01,"husk",22.0,"lunge"],[38.65,0.01,"wretch",116.0,"chase"],[40.65,0.01,"wretch",16.0,"lunge"],[42.8,0.01,"wretch",19.0,"lunge"],[44.25,0.01,"wretch",17.0,"lunge"],[45.7,0.01,"wretch",16.0,"lunge"],[47.15,0.01,"wretch",17.0,"lunge"],[48.55,0.01,"wretch",17.0,"lunge"],[49.2,0.01,"wretch",19.0,"lunge"],[49.9,0.01,"wretch",23.0,"lunge"],[50.8,0.01,"ghoul",15.0,"lunge"],[51.55,0.01,"ghoul",15.0,"lunge"],[52.35,0.01,"ghoul",8.0,"lunge"],[54.5,0.01,"ghoul",18.0,"lunge"],[63.1,0.01,"ghoul",12.0,"lunge"],[64.4,0.01,"husk",13.0,"lunge"],[65.5,0.01,"ghoul",6.0,"lunge"],[66.9,0.01,"ghoul",17.0,"lunge"],[67.65,0.01,"ghoul",12.0,"lunge"],[68.75,0.02,"wretch",3.0,"chase"],[70.15,0.02,"wretch",1.0,"chase"],[71.55,0.02,"wretch",3.0,"chase"],[72.9,0.02,"wretch",1.0,"chase"],[74.3,0.02,"wretch",0.0,"chase"],[75.65,0.02,"wretch",1.0,"chase"],[77.05,0.02,"wretch",2.0,"chase"],[78.45,0.02,"wretch",1.0,"chase"],[79.8,0.02,"wretch",6.0,"chase"],[81.0,0.01,"wretch",0.0,"chase"],[82.55,0.03,"wretch",2.0,"chase"],[83.95,0.03,"wretch",1.0,"chase"],[85.35,0.03,"wretch",1.0,"chase"],[86.7,0.03,"wretch",0.0,"chase"],[88.1,0.03,"wretch",4.0,"chase"],[89.45,0.03,"wretch",1.0,"chase"],[92.5,0.01,"ghoul",15.0,"lunge"],[93.95,0.01,"ghoul",11.0,"lunge"],[97.3,0.01,"husk",13.0,"lunge"],[99.45,0.01,"husk",19.0,"lunge"],[100.9,0.01,"husk",17.0,"lunge"],[107.5,0.01,"wretch",14.0,"lunge"],[108.95,0.01,"wretch",12.0,"lunge"],[110.35,0.01,"wretch",16.0,"lunge"],[111.1,0.01,"wretch",9.0,"lunge"],[112.5,0.01,"wretch",18.0,"lunge"],[114.7,0.01,"rat",2.0,"orbit"],[116.2,0.01,"wretch",16.0,"lunge"],[118.15,0.01,"rat",2.0,"orbit"],[119.5,0.01,"rat",14.0,"lunge"]],"events":63,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.67,"ft_max_ms":252.25,"ft_p99_ms":27.87,"ft_warm":{"avg":16.68,"max":252.25,"p99":27.83},"hitch_at":[0.1,0.4,64.2],"hitch_buckets":{"0":2,"4":1},"hitches":10,"hits":63,"kills":20,"pacing":"vsync=0 max_fps=240","pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":120.0,"taken_bars":0.84,"worst_1s_at":82.6,"worst_1s_bars":0.03}],"notes":[]}
+[crawl] done
+[crawl] save restored

@@ -1,0 +1,286 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:873)
+       [3] _ready (res://scripts/Game.gd:298)
+HITCH t=0.10 ms=134 enemies=0 nodes=113
+HITCH t=0.57 ms=95 enemies=0 nodes=113
+HITCH t=0.93 ms=42 enemies=0 nodes=113
+HITCH t=0.97 ms=129 enemies=0 nodes=113
+HITCH t=1.35 ms=97 enemies=0 nodes=134
+HITCH t=1.73 ms=67 enemies=0 nodes=133
+HITCH t=2.35 ms=87 enemies=0 nodes=113
+HITCH t=2.95 ms=67 enemies=0 nodes=113
+HITCH t=3.00 ms=47 enemies=0 nodes=113
+HITCH t=3.57 ms=62 enemies=0 nodes=113
+HITCH t=3.98 ms=59 enemies=0 nodes=113
+HITCH t=4.05 ms=48 enemies=0 nodes=113
+HITCH t=4.13 ms=53 enemies=0 nodes=113
+HITCH t=4.28 ms=128 enemies=0 nodes=134
+HITCH t=5.75 ms=64 enemies=0 nodes=113
+HITCH t=5.97 ms=51 enemies=0 nodes=113
+HITCH t=6.00 ms=59 enemies=0 nodes=113
+HITCH t=6.17 ms=48 enemies=0 nodes=113
+HITCH t=6.35 ms=48 enemies=0 nodes=113
+HITCH t=6.38 ms=44 enemies=0 nodes=113
+HITCH t=6.55 ms=88 enemies=0 nodes=113
+HITCH t=6.77 ms=55 enemies=0 nodes=113
+HITCH t=6.97 ms=60 enemies=0 nodes=113
+HITCH t=7.02 ms=40 enemies=0 nodes=113
+HITCH t=7.15 ms=64 enemies=0 nodes=113
+HITCH t=7.33 ms=51 enemies=0 nodes=113
+HITCH t=7.37 ms=43 enemies=0 nodes=113
+HITCH t=7.55 ms=56 enemies=0 nodes=113
+HITCH t=7.77 ms=71 enemies=0 nodes=113
+HITCH t=8.02 ms=58 enemies=0 nodes=113
+HITCH t=8.15 ms=57 enemies=0 nodes=113
+HITCH t=8.37 ms=90 enemies=0 nodes=113
+HITCH t=8.57 ms=74 enemies=0 nodes=113
+HITCH t=8.78 ms=68 enemies=0 nodes=113
+HITCH t=8.97 ms=83 enemies=0 nodes=113
+HITCH t=9.20 ms=54 enemies=0 nodes=113
+HITCH t=9.35 ms=91 enemies=0 nodes=113
+HITCH t=9.52 ms=60 enemies=0 nodes=113
+HITCH t=9.68 ms=92 enemies=0 nodes=113
+HITCH t=10.23 ms=93 enemies=0 nodes=113
+HITCH t=11.07 ms=41 enemies=0 nodes=113
+HITCH t=11.55 ms=78 enemies=0 nodes=113
+HITCH t=11.68 ms=45 enemies=0 nodes=113
+HITCH t=11.72 ms=52 enemies=0 nodes=113
+HITCH t=12.55 ms=80 enemies=0 nodes=113
+HITCH t=12.95 ms=95 enemies=0 nodes=113
+HITCH t=13.75 ms=89 enemies=0 nodes=113
+HITCH t=13.87 ms=57 enemies=0 nodes=113
+HITCH t=13.92 ms=43 enemies=0 nodes=113
+HITCH t=15.07 ms=42 enemies=3 nodes=129
+HITCH t=15.57 ms=55 enemies=3 nodes=116
+HITCH t=15.80 ms=49 enemies=3 nodes=116
+HITCH t=15.95 ms=95 enemies=3 nodes=130
+HITCH t=16.10 ms=57 enemies=3 nodes=129
+HITCH t=16.13 ms=49 enemies=3 nodes=129
+HITCH t=16.20 ms=75 enemies=3 nodes=116
+HITCH t=16.35 ms=91 enemies=3 nodes=126
+HITCH t=16.57 ms=72 enemies=3 nodes=125
+HITCH t=16.77 ms=75 enemies=3 nodes=118
+HITCH t=16.95 ms=95 enemies=3 nodes=127
+HITCH t=17.11 ms=67 enemies=3 nodes=126
+HITCH t=17.33 ms=63 enemies=3 nodes=118
+HITCH t=17.53 ms=61 enemies=3 nodes=119
+HITCH t=17.89 ms=94 enemies=3 nodes=116
+HITCH t=17.96 ms=92 enemies=3 nodes=116
+HITCH t=18.18 ms=69 enemies=3 nodes=117
+HITCH t=18.23 ms=62 enemies=3 nodes=117
+HITCH t=18.84 ms=80 enemies=3 nodes=133
+HITCH t=20.22 ms=46 enemies=2 nodes=130
+HITCH t=20.26 ms=43 enemies=2 nodes=130
+HITCH t=20.59 ms=72 enemies=2 nodes=117
+HITCH t=20.81 ms=68 enemies=2 nodes=116
+HITCH t=21.01 ms=45 enemies=2 nodes=117
+HITCH t=21.04 ms=53 enemies=2 nodes=117
+HITCH t=21.19 ms=92 enemies=2 nodes=126
+HITCH t=21.33 ms=95 enemies=2 nodes=134
+HITCH t=21.55 ms=87 enemies=2 nodes=118
+HITCH t=21.75 ms=68 enemies=2 nodes=119
+HITCH t=21.95 ms=48 enemies=2 nodes=117
+HITCH t=21.98 ms=129 enemies=2 nodes=117
+HITCH t=22.10 ms=108 enemies=2 nodes=118
+HITCH t=22.27 ms=50 enemies=2 nodes=117
+HITCH t=22.72 ms=95 enemies=2 nodes=127
+HITCH t=23.49 ms=64 enemies=2 nodes=129
+HITCH t=24.32 ms=43 enemies=2 nodes=127
+HITCH t=25.23 ms=86 enemies=2 nodes=119
+HITCH t=25.43 ms=81 enemies=2 nodes=130
+HITCH t=25.63 ms=87 enemies=2 nodes=129
+HITCH t=26.22 ms=67 enemies=2 nodes=116
+HITCH t=26.27 ms=96 enemies=2 nodes=125
+HITCH t=26.79 ms=76 enemies=2 nodes=120
+HITCH t=28.41 ms=74 enemies=2 nodes=117
+HITCH t=28.46 ms=40 enemies=2 nodes=117
+HITCH t=28.51 ms=87 enemies=2 nodes=126
+HITCH t=28.66 ms=73 enemies=2 nodes=125
+HITCH t=29.00 ms=88 enemies=2 nodes=130
+HITCH t=29.37 ms=90 enemies=1 nodes=133
+HITCH t=29.51 ms=44 enemies=1 nodes=132
+HITCH t=30.11 ms=78 enemies=4 nodes=128
+HITCH t=31.90 ms=74 enemies=3 nodes=128
+HITCH t=32.07 ms=100 enemies=3 nodes=121
+HITCH t=32.27 ms=79 enemies=3 nodes=130
+HITCH t=32.66 ms=41 enemies=3 nodes=121
+HITCH t=32.83 ms=46 enemies=3 nodes=129
+HITCH t=33.00 ms=94 enemies=3 nodes=121
+HITCH t=33.20 ms=90 enemies=2 nodes=137
+HITCH t=33.27 ms=59 enemies=2 nodes=135
+HITCH t=33.58 ms=104 enemies=2 nodes=120
+HITCH t=33.67 ms=78 enemies=2 nodes=120
+HITCH t=34.35 ms=52 enemies=2 nodes=129
+HITCH t=35.29 ms=89 enemies=2 nodes=128
+HITCH t=35.43 ms=111 enemies=2 nodes=129
+HITCH t=35.87 ms=63 enemies=2 nodes=119
+HITCH t=35.90 ms=71 enemies=2 nodes=119
+HITCH t=36.37 ms=43 enemies=1 nodes=136
+HITCH t=37.20 ms=86 enemies=1 nodes=133
+HITCH t=38.45 ms=65 enemies=1 nodes=120
+HITCH t=38.50 ms=46 enemies=1 nodes=120
+HITCH t=38.98 ms=70 enemies=1 nodes=129
+HITCH t=39.12 ms=92 enemies=1 nodes=130
+HITCH t=39.32 ms=64 enemies=1 nodes=120
+HITCH t=39.55 ms=54 enemies=1 nodes=119
+HITCH t=39.70 ms=101 enemies=1 nodes=120
+HITCH t=39.92 ms=74 enemies=1 nodes=119
+HITCH t=40.12 ms=67 enemies=1 nodes=128
+HITCH t=40.29 ms=96 enemies=1 nodes=139
+HITCH t=40.49 ms=81 enemies=1 nodes=133
+HITCH t=40.89 ms=92 enemies=1 nodes=129
+HITCH t=40.96 ms=93 enemies=1 nodes=129
+HITCH t=41.63 ms=85 enemies=1 nodes=122
+HITCH t=42.62 ms=50 enemies=1 nodes=129
+HITCH t=43.37 ms=67 enemies=0 nodes=129
+HITCH t=43.57 ms=94 enemies=0 nodes=119
+HITCH t=43.81 ms=52 enemies=0 nodes=119
+HITCH t=43.99 ms=58 enemies=0 nodes=119
+HITCH t=44.17 ms=81 enemies=0 nodes=119
+HITCH t=44.42 ms=97 enemies=0 nodes=119
+HITCH t=44.71 ms=54 enemies=0 nodes=119
+HITCH t=44.74 ms=45 enemies=0 nodes=119
+HITCH t=44.92 ms=81 enemies=0 nodes=119
+HITCH t=46.56 ms=93 enemies=3 nodes=135
+HITCH t=46.77 ms=61 enemies=3 nodes=122
+HITCH t=46.82 ms=53 enemies=3 nodes=122
+HITCH t=47.04 ms=77 enemies=3 nodes=131
+HITCH t=47.56 ms=92 enemies=3 nodes=136
+HITCH t=48.16 ms=78 enemies=3 nodes=132
+HITCH t=48.88 ms=41 enemies=3 nodes=123
+HITCH t=48.90 ms=44 enemies=3 nodes=123
+HITCH t=49.81 ms=98 enemies=3 nodes=141
+HITCH t=50.04 ms=70 enemies=3 nodes=126
+HITCH t=50.24 ms=53 enemies=3 nodes=124
+HITCH t=50.35 ms=102 enemies=3 nodes=133
+HITCH t=50.55 ms=91 enemies=3 nodes=132
+HITCH t=50.77 ms=67 enemies=3 nodes=126
+HITCH t=50.89 ms=50 enemies=3 nodes=124
+HITCH t=51.20 ms=91 enemies=3 nodes=123
+HITCH t=51.28 ms=74 enemies=3 nodes=123
+HITCH t=51.49 ms=77 enemies=2 nodes=140
+HITCH t=51.87 ms=41 enemies=2 nodes=123
+HITCH t=51.89 ms=98 enemies=2 nodes=123
+HITCH t=52.78 ms=58 enemies=2 nodes=123
+HITCH t=53.58 ms=48 enemies=2 nodes=124
+HITCH t=54.87 ms=43 enemies=1 nodes=136
+HITCH t=54.90 ms=48 enemies=1 nodes=136
+HITCH t=55.33 ms=93 enemies=1 nodes=132
+HITCH t=55.57 ms=63 enemies=1 nodes=131
+HITCH t=55.77 ms=43 enemies=1 nodes=124
+HITCH t=55.78 ms=50 enemies=1 nodes=123
+HITCH t=55.91 ms=152 enemies=1 nodes=133
+HITCH t=56.29 ms=93 enemies=1 nodes=124
+HITCH t=56.36 ms=65 enemies=1 nodes=126
+HITCH t=56.91 ms=50 enemies=1 nodes=122
+HITCH t=57.97 ms=42 enemies=1 nodes=146
+HITCH t=58.19 ms=81 enemies=1 nodes=123
+HITCH t=58.54 ms=99 enemies=0 nodes=139
+HITCH t=58.62 ms=91 enemies=0 nodes=139
+HITCH t=58.92 ms=54 enemies=0 nodes=132
+HITCH t=60.32 ms=94 enemies=3 nodes=138
+HITCH t=60.56 ms=43 enemies=3 nodes=125
+HITCH t=60.59 ms=49 enemies=3 nodes=125
+HITCH t=60.76 ms=66 enemies=3 nodes=125
+HITCH t=60.97 ms=78 enemies=3 nodes=125
+HITCH t=61.07 ms=41 enemies=3 nodes=125
+HITCH t=61.16 ms=89 enemies=3 nodes=139
+HITCH t=61.62 ms=56 enemies=3 nodes=134
+HITCH t=61.67 ms=42 enemies=3 nodes=134
+HITCH t=63.03 ms=57 enemies=3 nodes=134
+HITCH t=63.24 ms=250 enemies=3 nodes=144
+HITCH t=64.22 ms=70 enemies=3 nodes=136
+HITCH t=64.77 ms=54 enemies=3 nodes=144
+HITCH t=65.96 ms=87 enemies=3 nodes=137
+HITCH t=66.09 ms=54 enemies=3 nodes=136
+HITCH t=66.13 ms=48 enemies=3 nodes=136
+HITCH t=66.30 ms=78 enemies=3 nodes=135
+HITCH t=66.42 ms=58 enemies=3 nodes=150
+HITCH t=66.59 ms=92 enemies=3 nodes=142
+HITCH t=66.72 ms=45 enemies=3 nodes=145
+HITCH t=66.73 ms=45 enemies=3 nodes=145
+HITCH t=66.84 ms=47 enemies=3 nodes=135
+HITCH t=67.15 ms=89 enemies=3 nodes=135
+HITCH t=67.20 ms=64 enemies=3 nodes=135
+HITCH t=68.53 ms=42 enemies=3 nodes=135
+HITCH t=68.57 ms=54 enemies=3 nodes=134
+HITCH t=68.70 ms=61 enemies=3 nodes=148
+HITCH t=68.73 ms=190 enemies=3 nodes=152
+HITCH t=69.27 ms=57 enemies=3 nodes=127
+HITCH t=70.19 ms=56 enemies=2 nodes=147
+HITCH t=70.22 ms=45 enemies=2 nodes=147
+HITCH t=70.93 ms=91 enemies=2 nodes=129
+HITCH t=71.07 ms=85 enemies=2 nodes=157
+HITCH t=71.23 ms=157 enemies=2 nodes=149
+HITCH t=71.64 ms=69 enemies=2 nodes=138
+HITCH t=72.01 ms=54 enemies=1 nodes=151
+HITCH t=72.06 ms=47 enemies=1 nodes=150
+HITCH t=73.12 ms=74 enemies=1 nodes=137
+HITCH t=73.26 ms=74 enemies=1 nodes=151
+HITCH t=73.68 ms=48 enemies=1 nodes=129
+HITCH t=73.76 ms=82 enemies=1 nodes=129
+HITCH t=75.38 ms=65 enemies=4 nodes=129
+HITCH t=75.54 ms=51 enemies=4 nodes=145
+HITCH t=75.64 ms=89 enemies=4 nodes=154
+HITCH t=75.75 ms=51 enemies=4 nodes=154
+HITCH t=76.00 ms=58 enemies=4 nodes=139
+HITCH t=76.10 ms=51 enemies=4 nodes=137
+HITCH t=77.63 ms=117 enemies=4 nodes=138
+HITCH t=77.83 ms=54 enemies=4 nodes=151
+HITCH t=78.13 ms=90 enemies=4 nodes=139
+HITCH t=78.22 ms=68 enemies=4 nodes=130
+HITCH t=79.76 ms=100 enemies=4 nodes=149
+HITCH t=79.77 ms=56 enemies=4 nodes=149
+HITCH t=79.99 ms=69 enemies=4 nodes=147
+HITCH t=80.19 ms=57 enemies=3 nodes=186
+HITCH t=80.28 ms=105 enemies=3 nodes=186
+HITCH t=81.57 ms=52 enemies=2 nodes=153
+HITCH t=82.15 ms=89 enemies=2 nodes=136
+HITCH t=82.30 ms=64 enemies=2 nodes=130
+HITCH t=83.64 ms=67 enemies=1 nodes=139
+HITCH t=84.26 ms=86 enemies=1 nodes=143
+HITCH t=84.64 ms=45 enemies=1 nodes=132
+HITCH t=84.73 ms=98 enemies=1 nodes=131
+HITCH t=84.81 ms=79 enemies=1 nodes=130
+HITCH t=85.72 ms=52 enemies=1 nodes=132
+HITCH t=85.77 ms=48 enemies=1 nodes=131
+HITCH t=86.37 ms=101 enemies=0 nodes=140
+HITCH t=86.66 ms=46 enemies=0 nodes=130
+HITCH t=86.81 ms=83 enemies=0 nodes=130
+HITCH t=87.19 ms=85 enemies=0 nodes=130
+HITCH t=87.71 ms=91 enemies=0 nodes=130
+HITCH t=87.91 ms=42 enemies=0 nodes=130
+HITCH t=87.92 ms=41 enemies=0 nodes=130
+HITCH t=89.39 ms=97 enemies=0 nodes=130
+HITCH t=89.66 ms=46 enemies=0 nodes=130
+HITCH t=89.79 ms=90 enemies=0 nodes=130
+HITCH t=89.99 ms=104 enemies=0 nodes=130
+CRAWL_FLOOR {"deaths":0,"deaths_if_unhealed":0.56,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.45,0.01,"wretch",17.0,"lunge"],[21.2,0.01,"ghoul",14.0,"lunge"],[22.65,0.01,"ghoul",17.0,"lunge"],[24.15,0.01,"ghoul",17.0,"lunge"],[26.3,0.01,"ghoul",15.0,"lunge"],[27.75,0.01,"ghoul",15.0,"lunge"],[28.5,0.01,"ghoul",11.0,"lunge"],[29.9,0.01,"ghoul",14.0,"lunge"],[32.25,0.01,"husk",14.0,"lunge"],[35.3,0.01,"husk",17.0,"lunge"],[38.95,0.01,"wretch",16.0,"lunge"],[41.1,0.01,"wretch",19.0,"lunge"],[42.55,0.01,"wretch",17.0,"lunge"],[48.15,0.01,"husk",18.0,"lunge"],[49.55,0.01,"husk",14.0,"lunge"],[50.3,0.01,"ghoul",8.0,"recover"],[50.95,0.01,"ghoul",16.0,"lunge"],[53.15,0.01,"ghoul",16.0,"lunge"],[55.9,0.01,"ghoul",19.0,"lunge"],[57.4,0.01,"ghoul",17.0,"lunge"],[62.15,0.01,"ghoul",18.0,"lunge"],[62.9,0.01,"ghoul",10.0,"lunge"],[64.6,0.02,"wretch",2.0,"chase"],[65.95,0.02,"wretch",0.0,"chase"],[67.35,0.02,"wretch",1.0,"chase"],[68.7,0.02,"wretch",1.0,"chase"],[69.85,0.01,"wretch",2.0,"chase"],[70.45,0.01,"wretch",3.0,"chase"],[71.5,0.02,"wretch",3.0,"chase"],[72.9,0.02,"wretch",1.0,"chase"],[74.25,0.03,"wretch",2.0,"chase"],[75.65,0.03,"wretch",0.0,"chase"],[77.0,0.03,"wretch",2.0,"chase"],[78.4,0.03,"wretch",2.0,"chase"],[79.75,0.03,"wretch",0.0,"chase"],[80.75,0.01,"wretch",1.0,"chase"],[81.5,0.01,"wretch",2.0,"chase"],[83.4,0.01,"wretch",19.0,"lunge"],[84.9,0.01,"wretch",17.0,"lunge"]],"events":40,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.69,"ft_max_ms":249.52,"ft_p99_ms":90.52,"ft_warm":{"avg":16.7,"max":249.52,"p99":90.05},"hitch_at":[87.2,87.7,87.9,87.9,89.4,89.7,89.8,90.0],"hitch_buckets":{"0":49,"1":49,"2":42,"3":37,"4":41,"5":35,"6":1},"hitches":326,"hits":40,"kills":16,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":90.0,"taken_bars":0.56,"worst_1s_at":80.7,"worst_1s_bars":0.04}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":0,"deaths_if_unhealed":0.56,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.45,0.01,"wretch",17.0,"lunge"],[21.2,0.01,"ghoul",14.0,"lunge"],[22.65,0.01,"ghoul",17.0,"lunge"],[24.15,0.01,"ghoul",17.0,"lunge"],[26.3,0.01,"ghoul",15.0,"lunge"],[27.75,0.01,"ghoul",15.0,"lunge"],[28.5,0.01,"ghoul",11.0,"lunge"],[29.9,0.01,"ghoul",14.0,"lunge"],[32.25,0.01,"husk",14.0,"lunge"],[35.3,0.01,"husk",17.0,"lunge"],[38.95,0.01,"wretch",16.0,"lunge"],[41.1,0.01,"wretch",19.0,"lunge"],[42.55,0.01,"wretch",17.0,"lunge"],[48.15,0.01,"husk",18.0,"lunge"],[49.55,0.01,"husk",14.0,"lunge"],[50.3,0.01,"ghoul",8.0,"recover"],[50.95,0.01,"ghoul",16.0,"lunge"],[53.15,0.01,"ghoul",16.0,"lunge"],[55.9,0.01,"ghoul",19.0,"lunge"],[57.4,0.01,"ghoul",17.0,"lunge"],[62.15,0.01,"ghoul",18.0,"lunge"],[62.9,0.01,"ghoul",10.0,"lunge"],[64.6,0.02,"wretch",2.0,"chase"],[65.95,0.02,"wretch",0.0,"chase"],[67.35,0.02,"wretch",1.0,"chase"],[68.7,0.02,"wretch",1.0,"chase"],[69.85,0.01,"wretch",2.0,"chase"],[70.45,0.01,"wretch",3.0,"chase"],[71.5,0.02,"wretch",3.0,"chase"],[72.9,0.02,"wretch",1.0,"chase"],[74.25,0.03,"wretch",2.0,"chase"],[75.65,0.03,"wretch",0.0,"chase"],[77.0,0.03,"wretch",2.0,"chase"],[78.4,0.03,"wretch",2.0,"chase"],[79.75,0.03,"wretch",0.0,"chase"],[80.75,0.01,"wretch",1.0,"chase"],[81.5,0.01,"wretch",2.0,"chase"],[83.4,0.01,"wretch",19.0,"lunge"],[84.9,0.01,"wretch",17.0,"lunge"]],"events":40,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.69,"ft_max_ms":249.52,"ft_p99_ms":90.52,"ft_warm":{"avg":16.7,"max":249.52,"p99":90.05},"hitch_at":[87.2,87.7,87.9,87.9,89.4,89.7,89.8,90.0],"hitch_buckets":{"0":49,"1":49,"2":42,"3":37,"4":41,"5":35,"6":1},"hitches":326,"hits":40,"kills":16,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":90.0,"taken_bars":0.56,"worst_1s_at":80.7,"worst_1s_bars":0.04}],"notes":[]}
+[crawl] done
+[crawl] save restored

@@ -1,0 +1,180 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3060
+
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:49)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1602)
+   GDScript backtrace (most recent call first):
+       [0] _fit (res://scripts/DescentVeil.gd:52)
+       [1] _ready (res://scripts/DescentVeil.gd:38)
+       [2] _build_scene (res://scripts/Game.gd:888)
+       [3] _ready (res://scripts/Game.gd:313)
+HITCH t=0.10 ms=227 enemies=0 proc=225.1 phys=37.4 nav=0.0 obj=1940.0
+HITCH t=0.33 ms=102 enemies=0 proc=12.1 phys=6.4 nav=0.0 obj=1940.0
+HITCH t=62.21 ms=314 enemies=3 proc=15.2 phys=4.4 nav=0.0 obj=2142.0
+HITCH t=231.05 ms=662 enemies=1 proc=17.9 phys=4.0 nav=0.0 obj=2258.0
+HITCH t=240.20 ms=46 enemies=0 proc=35.6 phys=5.0 nav=0.0 obj=2068.0
+HITCH t=241.01 ms=47 enemies=3 proc=35.6 phys=5.0 nav=0.0 obj=2071.0
+HITCH t=241.26 ms=40 enemies=3 proc=42.3 phys=13.8 nav=0.0 obj=2071.0
+HITCH t=244.24 ms=44 enemies=2 proc=33.8 phys=7.6 nav=0.0 obj=2128.0
+HITCH t=245.59 ms=46 enemies=2 proc=35.1 phys=8.4 nav=0.0 obj=2108.0
+HITCH t=245.74 ms=40 enemies=1 proc=35.1 phys=8.4 nav=0.0 obj=2365.0
+HITCH t=246.01 ms=45 enemies=1 proc=40.7 phys=9.0 nav=0.0 obj=2377.0
+HITCH t=246.57 ms=43 enemies=1 proc=40.7 phys=9.0 nav=0.0 obj=2073.0
+HITCH t=249.33 ms=42 enemies=0 proc=35.4 phys=6.1 nav=0.0 obj=2073.0
+HITCH t=249.61 ms=45 enemies=0 proc=35.4 phys=6.1 nav=0.0 obj=2073.0
+HITCH t=254.91 ms=43 enemies=0 proc=32.8 phys=6.9 nav=0.0 obj=2073.0
+HITCH t=258.72 ms=41 enemies=3 proc=33.8 phys=8.5 nav=0.0 obj=2132.0
+HITCH t=259.65 ms=42 enemies=3 proc=37.6 phys=6.6 nav=0.0 obj=2115.0
+HITCH t=260.03 ms=43 enemies=3 proc=37.6 phys=6.6 nav=0.0 obj=2091.0
+HITCH t=260.59 ms=57 enemies=3 proc=37.6 phys=7.2 nav=0.0 obj=2132.0
+HITCH t=260.94 ms=43 enemies=3 proc=37.6 phys=7.2 nav=0.0 obj=2147.0
+HITCH t=262.49 ms=40 enemies=3 proc=33.1 phys=5.4 nav=0.0 obj=2133.0
+HITCH t=263.09 ms=47 enemies=3 proc=33.1 phys=5.4 nav=0.0 obj=2087.0
+HITCH t=268.12 ms=40 enemies=0 proc=32.8 phys=6.2 nav=0.0 obj=2077.0
+HITCH t=268.19 ms=41 enemies=0 proc=32.8 phys=6.2 nav=0.0 obj=2077.0
+HITCH t=269.12 ms=48 enemies=0 proc=37.4 phys=6.8 nav=0.0 obj=2077.0
+HITCH t=269.81 ms=42 enemies=0 proc=37.4 phys=6.8 nav=0.0 obj=2077.0
+HITCH t=269.96 ms=40 enemies=0 proc=37.4 phys=6.8 nav=0.0 obj=2077.0
+HITCH t=270.01 ms=44 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.11 ms=44 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.16 ms=45 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.22 ms=43 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.32 ms=41 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.37 ms=47 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.42 ms=41 enemies=0 proc=45.4 phys=7.7 nav=0.0 obj=2077.0
+HITCH t=270.49 ms=42 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2080.0
+HITCH t=270.54 ms=42 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2148.0
+HITCH t=270.59 ms=40 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2148.0
+HITCH t=270.74 ms=52 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2148.0
+HITCH t=270.81 ms=41 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2135.0
+HITCH t=270.86 ms=43 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2080.0
+HITCH t=270.91 ms=52 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2080.0
+HITCH t=270.96 ms=40 enemies=3 proc=45.4 phys=7.7 nav=0.0 obj=2080.0
+HITCH t=271.02 ms=45 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.07 ms=45 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.14 ms=43 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.19 ms=45 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.26 ms=54 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.32 ms=45 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2080.0
+HITCH t=271.46 ms=42 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2154.0
+HITCH t=271.51 ms=41 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2154.0
+HITCH t=271.64 ms=48 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2197.0
+HITCH t=271.69 ms=48 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2184.0
+HITCH t=271.76 ms=42 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2184.0
+HITCH t=271.82 ms=41 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2182.0
+HITCH t=271.92 ms=45 enemies=3 proc=47.0 phys=8.6 nav=0.1 obj=2177.0
+HITCH t=271.97 ms=51 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2176.0
+HITCH t=272.08 ms=51 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2094.0
+HITCH t=272.13 ms=51 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2100.0
+HITCH t=272.20 ms=44 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2099.0
+HITCH t=272.27 ms=48 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2096.0
+HITCH t=272.32 ms=43 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2086.0
+HITCH t=272.38 ms=46 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2150.0
+HITCH t=272.45 ms=44 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2150.0
+HITCH t=272.52 ms=57 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2150.0
+HITCH t=272.58 ms=46 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2150.0
+HITCH t=272.78 ms=42 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2082.0
+HITCH t=272.90 ms=48 enemies=3 proc=48.8 phys=11.0 nav=0.0 obj=2100.0
+HITCH t=273.02 ms=46 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2097.0
+HITCH t=273.13 ms=42 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2083.0
+HITCH t=273.18 ms=44 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2082.0
+HITCH t=273.25 ms=46 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2081.0
+HITCH t=273.35 ms=63 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2089.0
+HITCH t=273.53 ms=42 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2082.0
+HITCH t=273.68 ms=45 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2086.0
+HITCH t=273.85 ms=51 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2129.0
+HITCH t=273.90 ms=41 enemies=3 proc=50.7 phys=13.9 nav=0.1 obj=2184.0
+HITCH t=273.99 ms=43 enemies=3 proc=53.0 phys=9.9 nav=0.0 obj=2182.0
+HITCH t=274.09 ms=49 enemies=3 proc=53.0 phys=9.9 nav=0.0 obj=2176.0
+HITCH t=274.14 ms=48 enemies=3 proc=53.0 phys=9.9 nav=0.0 obj=2168.0
+HITCH t=274.19 ms=72 enemies=3 proc=53.0 phys=9.9 nav=0.0 obj=2128.0
+HITCH t=274.27 ms=43 enemies=3 proc=53.0 phys=9.9 nav=0.0 obj=2119.0
+HITCH t=274.36 ms=45 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2197.0
+HITCH t=274.41 ms=41 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2194.0
+HITCH t=274.46 ms=45 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2190.0
+HITCH t=274.53 ms=48 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2188.0
+HITCH t=274.58 ms=55 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2173.0
+HITCH t=274.65 ms=44 enemies=2 proc=53.0 phys=9.9 nav=0.0 obj=2142.0
+HITCH t=274.83 ms=49 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2140.0
+HITCH t=274.88 ms=41 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2092.0
+HITCH t=274.95 ms=53 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2087.0
+HITCH t=275.00 ms=47 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2081.0
+HITCH t=275.06 ms=48 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2087.0
+HITCH t=275.11 ms=46 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2087.0
+HITCH t=275.35 ms=49 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2144.0
+HITCH t=275.44 ms=40 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2142.0
+HITCH t=275.49 ms=50 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2142.0
+HITCH t=275.54 ms=43 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2140.0
+HITCH t=275.64 ms=46 enemies=2 proc=64.1 phys=17.0 nav=0.0 obj=2127.0
+HITCH t=275.79 ms=44 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2099.0
+HITCH t=275.89 ms=40 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2093.0
+HITCH t=275.94 ms=46 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2090.0
+HITCH t=276.01 ms=46 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2149.0
+HITCH t=276.12 ms=44 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2150.0
+HITCH t=276.17 ms=48 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2149.0
+HITCH t=276.34 ms=47 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2081.0
+HITCH t=276.39 ms=45 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2081.0
+HITCH t=276.51 ms=40 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2134.0
+HITCH t=276.69 ms=48 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2122.0
+HITCH t=276.74 ms=41 enemies=2 proc=49.5 phys=12.8 nav=0.0 obj=2122.0
+HITCH t=276.90 ms=43 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2144.0
+HITCH t=276.95 ms=42 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2144.0
+HITCH t=277.00 ms=45 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2144.0
+HITCH t=277.05 ms=48 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2141.0
+HITCH t=277.11 ms=86 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2128.0
+HITCH t=277.23 ms=45 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2093.0
+HITCH t=277.51 ms=48 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2089.0
+HITCH t=277.56 ms=44 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2090.0
+HITCH t=277.61 ms=44 enemies=2 proc=42.8 phys=11.5 nav=0.0 obj=2088.0
+HITCH t=277.91 ms=46 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2186.0
+HITCH t=277.95 ms=75 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2190.0
+HITCH t=278.02 ms=42 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2189.0
+HITCH t=278.09 ms=53 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2188.0
+HITCH t=278.15 ms=44 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2176.0
+HITCH t=278.25 ms=131 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2375.0
+HITCH t=278.27 ms=47 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2374.0
+HITCH t=278.40 ms=41 enemies=1 proc=76.5 phys=10.6 nav=0.0 obj=2372.0
+HITCH t=278.49 ms=41 enemies=0 proc=76.5 phys=10.6 nav=0.0 obj=2514.0
+HITCH t=278.52 ms=41 enemies=0 proc=76.5 phys=10.6 nav=0.0 obj=2496.0
+HITCH t=278.56 ms=42 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2455.0
+HITCH t=278.74 ms=47 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2449.0
+HITCH t=278.82 ms=47 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2423.0
+HITCH t=278.87 ms=52 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2321.0
+HITCH t=278.96 ms=41 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2178.0
+HITCH t=279.02 ms=41 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2129.0
+HITCH t=279.07 ms=43 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.12 ms=45 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.19 ms=41 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.24 ms=51 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.31 ms=49 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.36 ms=42 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.42 ms=47 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.47 ms=45 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.54 ms=41 enemies=0 proc=69.7 phys=131.2 nav=0.0 obj=2128.0
+HITCH t=279.64 ms=53 enemies=0 proc=46.2 phys=10.9 nav=0.0 obj=2128.0
+HITCH t=279.76 ms=41 enemies=0 proc=46.2 phys=10.9 nav=0.0 obj=2128.0
+HITCH t=279.81 ms=41 enemies=0 proc=46.2 phys=10.9 nav=0.0 obj=2128.0
+HITCH t=279.96 ms=46 enemies=0 proc=46.2 phys=10.9 nav=0.0 obj=2128.0
+HITCH t=280.01 ms=50 enemies=0 proc=46.2 phys=10.9 nav=0.0 obj=2128.0
+CRAWL_FLOOR {"deaths":1,"deaths_if_unhealed":1.14,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",17.0,"lunge"],[19.85,0.01,"wretch",16.0,"lunge"],[22.45,0.01,"ghoul",14.0,"lunge"],[23.85,0.01,"ghoul",17.0,"lunge"],[25.35,0.01,"ghoul",18.0,"lunge"],[26.8,0.01,"ghoul",11.0,"lunge"],[28.2,0.01,"ghoul",16.0,"lunge"],[28.95,0.01,"ghoul",9.0,"lunge"],[32.85,0.01,"wretch",15.0,"lunge"],[37.85,0.01,"husk",11.0,"lunge"],[39.25,0.01,"husk",16.0,"lunge"],[40.0,0.01,"husk",9.0,"lunge"],[41.35,0.01,"husk",18.0,"lunge"],[51.5,0.01,"ghoul",11.0,"lunge"],[52.75,0.01,"wretch",17.0,"lunge"],[54.35,0.01,"ghoul",17.0,"lunge"],[55.1,0.01,"ghoul",5.0,"lunge"],[64.2,0.01,"ghoul",15.0,"lunge"],[65.6,0.01,"ghoul",16.0,"lunge"],[66.65,0.02,"wretch",2.0,"chase"],[67.95,0.01,"wretch",2.0,"chase"],[68.7,0.01,"wretch",4.0,"chase"],[69.4,0.02,"wretch",0.0,"chase"],[70.5,0.01,"wretch",3.0,"chase"],[71.1,0.01,"wretch",3.0,"chase"],[72.2,0.02,"wretch",0.0,"chase"],[73.55,0.02,"wretch",1.0,"chase"],[74.95,0.02,"wretch",1.0,"chase"],[76.3,0.02,"wretch",1.0,"chase"],[77.7,0.03,"wretch",2.0,"chase"],[79.1,0.03,"wretch",0.0,"chase"],[80.0,0.01,"wretch",2.0,"chase"],[80.65,0.01,"husk",17.0,"lunge"],[81.85,0.03,"wretch",34.0,"windup"],[83.2,0.03,"wretch",2.0,"chase"],[84.6,0.03,"wretch",1.0,"chase"],[85.95,0.03,"wretch",2.0,"chase"],[92.35,0.01,"husk",14.0,"lunge"],[93.75,0.01,"husk",18.0,"lunge"],[95.25,0.01,"husk",17.0,"lunge"],[97.4,0.01,"husk",16.0,"lunge"],[99.65,0.01,"ghoul",18.0,"lunge"],[100.65,0.01,"wretch",10.0,"lunge"],[102.05,0.01,"ghoul",16.0,"lunge"],[103.55,0.01,"ghoul",17.0,"lunge"],[104.95,0.01,"ghoul",16.0,"lunge"],[109.0,0.01,"wretch",13.0,"lunge"],[111.15,0.01,"wretch",16.0,"lunge"],[112.35,0.01,"wretch",7.0,"lunge"],[113.1,0.01,"wretch",4.0,"lunge"],[115.8,0.01,"wretch",15.0,"lunge"],[122.6,0.01,"rat",14.0,"lunge"],[127.65,0.01,"wretch",14.0,"lunge"],[129.2,0.01,"wretch",19.0,"lunge"],[138.4,0.01,"wretch",11.0,"lunge"],[139.8,0.01,"wretch",16.0,"lunge"],[140.55,0.01,"wretch",9.0,"lunge"],[145.4,0.01,"husk",16.0,"lunge"],[147.6,0.01,"husk",15.0,"lunge"],[152.9,0.01,"husk",12.0,"lunge"],[155.25,0.01,"wretch",14.0,"lunge"],[156.7,0.01,"wretch",18.0,"lunge"],[167.35,0.01,"ghoul",14.0,"lunge"],[168.8,0.01,"ghoul",11.0,"lunge"],[170.65,0.01,"wretch",19.0,"lunge"],[171.6,0.01,"husk",3.0,"lunge"],[173.0,0.01,"husk",16.0,"lunge"],[174.3,0.01,"wretch",10.0,"lunge"],[181.8,0.01,"husk",7.0,"lunge"],[183.55,0.01,"wretch",11.0,"lunge"],[201.05,0.01,"wretch",14.0,"lunge"],[216.55,0.01,"husk",12.0,"lunge"],[217.95,0.01,"husk",17.0,"lunge"],[227.45,0.01,"ghoul",14.0,"lunge"],[228.9,0.01,"ghoul",18.0,"lunge"],[232.9,0.01,"wretch",14.0,"lunge"],[234.3,0.01,"wretch",17.0,"lunge"],[235.05,0.01,"wretch",13.0,"lunge"],[244.2,0.01,"husk",16.0,"lunge"],[245.65,0.01,"husk",15.0,"lunge"],[257.85,0.01,"husk",14.0,"lunge"],[259.3,0.01,"husk",12.0,"lunge"],[260.7,0.01,"husk",16.0,"lunge"],[261.45,0.01,"husk",15.0,"lunge"],[262.45,0.01,"husk",2.0,"recover"],[263.2,0.01,"husk",2.0,"recover"],[264.0,0.01,"wretch",9.0,"lunge"],[266.75,0.01,"ghoul",12.0,"lunge"],[271.7,0.01,"husk",14.0,"lunge"],[273.9,0.01,"husk",17.0,"lunge"],[275.35,0.01,"husk",18.0,"lunge"],[276.85,0.01,"husk",17.0,"lunge"],[278.25,0.01,"husk",15.0,"lunge"],[289.4,0.01,"husk",14.0,"lunge"],[290.8,0.01,"husk",14.0,"lunge"]],"events":96,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.71,"ft_max_ms":661.91,"ft_p99_ms":38.07,"ft_warm":{"avg":16.71,"max":661.91,"p99":38.07},"hitch_at":[279.4,279.5,279.5,279.6,279.8,279.8,280.0,280.0],"hitch_buckets":{"0":2,"4":1,"15":1,"16":11,"17":11,"18":122},"hitches":411,"hits":96,"kills":58,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":300.0,"taken_bars":1.14,"worst_1s_at":80.0,"worst_1s_bars":0.04}
+[crawl] floors_banked=1 of 1
+CRAWL_SUMMARY {"floors":[{"deaths":1,"deaths_if_unhealed":1.14,"died_at":-1.0,"dmg":[[16.95,0.01,"wretch",14.0,"lunge"],[18.4,0.01,"wretch",17.0,"lunge"],[19.85,0.01,"wretch",16.0,"lunge"],[22.45,0.01,"ghoul",14.0,"lunge"],[23.85,0.01,"ghoul",17.0,"lunge"],[25.35,0.01,"ghoul",18.0,"lunge"],[26.8,0.01,"ghoul",11.0,"lunge"],[28.2,0.01,"ghoul",16.0,"lunge"],[28.95,0.01,"ghoul",9.0,"lunge"],[32.85,0.01,"wretch",15.0,"lunge"],[37.85,0.01,"husk",11.0,"lunge"],[39.25,0.01,"husk",16.0,"lunge"],[40.0,0.01,"husk",9.0,"lunge"],[41.35,0.01,"husk",18.0,"lunge"],[51.5,0.01,"ghoul",11.0,"lunge"],[52.75,0.01,"wretch",17.0,"lunge"],[54.35,0.01,"ghoul",17.0,"lunge"],[55.1,0.01,"ghoul",5.0,"lunge"],[64.2,0.01,"ghoul",15.0,"lunge"],[65.6,0.01,"ghoul",16.0,"lunge"],[66.65,0.02,"wretch",2.0,"chase"],[67.95,0.01,"wretch",2.0,"chase"],[68.7,0.01,"wretch",4.0,"chase"],[69.4,0.02,"wretch",0.0,"chase"],[70.5,0.01,"wretch",3.0,"chase"],[71.1,0.01,"wretch",3.0,"chase"],[72.2,0.02,"wretch",0.0,"chase"],[73.55,0.02,"wretch",1.0,"chase"],[74.95,0.02,"wretch",1.0,"chase"],[76.3,0.02,"wretch",1.0,"chase"],[77.7,0.03,"wretch",2.0,"chase"],[79.1,0.03,"wretch",0.0,"chase"],[80.0,0.01,"wretch",2.0,"chase"],[80.65,0.01,"husk",17.0,"lunge"],[81.85,0.03,"wretch",34.0,"windup"],[83.2,0.03,"wretch",2.0,"chase"],[84.6,0.03,"wretch",1.0,"chase"],[85.95,0.03,"wretch",2.0,"chase"],[92.35,0.01,"husk",14.0,"lunge"],[93.75,0.01,"husk",18.0,"lunge"],[95.25,0.01,"husk",17.0,"lunge"],[97.4,0.01,"husk",16.0,"lunge"],[99.65,0.01,"ghoul",18.0,"lunge"],[100.65,0.01,"wretch",10.0,"lunge"],[102.05,0.01,"ghoul",16.0,"lunge"],[103.55,0.01,"ghoul",17.0,"lunge"],[104.95,0.01,"ghoul",16.0,"lunge"],[109.0,0.01,"wretch",13.0,"lunge"],[111.15,0.01,"wretch",16.0,"lunge"],[112.35,0.01,"wretch",7.0,"lunge"],[113.1,0.01,"wretch",4.0,"lunge"],[115.8,0.01,"wretch",15.0,"lunge"],[122.6,0.01,"rat",14.0,"lunge"],[127.65,0.01,"wretch",14.0,"lunge"],[129.2,0.01,"wretch",19.0,"lunge"],[138.4,0.01,"wretch",11.0,"lunge"],[139.8,0.01,"wretch",16.0,"lunge"],[140.55,0.01,"wretch",9.0,"lunge"],[145.4,0.01,"husk",16.0,"lunge"],[147.6,0.01,"husk",15.0,"lunge"],[152.9,0.01,"husk",12.0,"lunge"],[155.25,0.01,"wretch",14.0,"lunge"],[156.7,0.01,"wretch",18.0,"lunge"],[167.35,0.01,"ghoul",14.0,"lunge"],[168.8,0.01,"ghoul",11.0,"lunge"],[170.65,0.01,"wretch",19.0,"lunge"],[171.6,0.01,"husk",3.0,"lunge"],[173.0,0.01,"husk",16.0,"lunge"],[174.3,0.01,"wretch",10.0,"lunge"],[181.8,0.01,"husk",7.0,"lunge"],[183.55,0.01,"wretch",11.0,"lunge"],[201.05,0.01,"wretch",14.0,"lunge"],[216.55,0.01,"husk",12.0,"lunge"],[217.95,0.01,"husk",17.0,"lunge"],[227.45,0.01,"ghoul",14.0,"lunge"],[228.9,0.01,"ghoul",18.0,"lunge"],[232.9,0.01,"wretch",14.0,"lunge"],[234.3,0.01,"wretch",17.0,"lunge"],[235.05,0.01,"wretch",13.0,"lunge"],[244.2,0.01,"husk",16.0,"lunge"],[245.65,0.01,"husk",15.0,"lunge"],[257.85,0.01,"husk",14.0,"lunge"],[259.3,0.01,"husk",12.0,"lunge"],[260.7,0.01,"husk",16.0,"lunge"],[261.45,0.01,"husk",15.0,"lunge"],[262.45,0.01,"husk",2.0,"recover"],[263.2,0.01,"husk",2.0,"recover"],[264.0,0.01,"wretch",9.0,"lunge"],[266.75,0.01,"ghoul",12.0,"lunge"],[271.7,0.01,"husk",14.0,"lunge"],[273.9,0.01,"husk",17.0,"lunge"],[275.35,0.01,"husk",18.0,"lunge"],[276.85,0.01,"husk",17.0,"lunge"],[278.25,0.01,"husk",15.0,"lunge"],[289.4,0.01,"husk",14.0,"lunge"],[290.8,0.01,"husk",14.0,"lunge"]],"events":96,"first_pad_at":-1.0,"first_touch_at":16.9523333333337,"floor":1,"ft_avg_ms":16.71,"ft_max_ms":661.91,"ft_p99_ms":38.07,"ft_warm":{"avg":16.71,"max":661.91,"p99":38.07},"hitch_at":[279.4,279.5,279.5,279.6,279.8,279.8,280.0,280.0],"hitch_buckets":{"0":2,"4":1,"15":1,"16":11,"17":11,"18":122},"hitches":411,"hits":96,"kills":58,"pad_reached_at":-1.0,"pads_found":0,"pads_total":5,"secs":300.0,"taken_bars":1.14,"worst_1s_at":80.0,"worst_1s_bars":0.04}],"notes":[]}
+[crawl] done
+[crawl] save restored
