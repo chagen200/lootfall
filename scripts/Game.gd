@@ -116,6 +116,14 @@ var _house_inside := false       # standing inside its radius right now
 var _stasis := false             # parked on the way down until the floor's bell
 var _stowed := {}                # slot -> item id bought mid-floor, waits for the safe room
 var _house_interior = null       # the walkable room behind the front door (E)
+## FLOOR ZERO (the surface hub): the town between the lobby and the crawl.
+var _surface_node = null         # the hub scene while the crawler is topside
+var _at_surface := false         # QA: --surface starts on Floor Zero (needs a --pick)
+var _surface_shot := false       # QA: --surface-shot drops there and captures it
+var _surface_play := false       # QA: --surfaceplay asserts the hub rules headless
+var _housing = null              # the housing desk sheet (surface)
+var _perks = null                # the perk shrine sheet (surface)
+var _market = null               # the loot-market stall sheet (surface)
 var _at_house := false           # QA: --at-house drops you on the safehouse doorstep
 var _own_house := false          # QA: --own-house claims the safehouse before the floor builds
 var _house_shot := false         # QA: --house-shot walks into the fitted interior and captures it
@@ -127,6 +135,9 @@ const SAFEHOUSE := preload("res://scripts/Safehouse.gd")
 const DRESSING := preload("res://scripts/Dressing.gd")
 const ATMOS := preload("res://scripts/Atmos.gd")
 const HOUSE_INTERIOR := preload("res://scripts/HouseInterior.gd")
+const FLOOR_ZERO := preload("res://scripts/FloorZero.gd")
+const HOUSING_SCRIPT := preload("res://scripts/HousingScreen.gd")
+const VAULT_SCREEN := preload("res://scripts/VaultScreen.gd")
 var _floor_art: Node2D = null
 var _light: Node2D = null
 var _dressing: Node2D = null    # world-space props: torches, rubble, moss, dust
@@ -262,6 +273,18 @@ func _ready() -> void:
             _own_house = true
             _at_house = true
             _house_shot = true
+        elif s == "--surface":
+            # QA: start on FLOOR ZERO (the surface hub) - pair it with --pick=
+            _at_surface = true
+        elif s == "--surface-shot":
+            # QA: drop straight onto the surface hub and capture it
+            _at_surface = true
+            _surface_shot = true
+        elif s == "--surfaceplay":
+            # QA: assert the Floor Zero hub rules headless
+            _surface_play = true
+            if _pick == "":
+                _pick = "human,wretch"
         elif s.begins_with("--safe="):
             _safe = int(s.substr(7))
         elif s == "--party-demo":
@@ -311,7 +334,10 @@ func _ready() -> void:
             gender = parts[2]
         if _dev_gold > 0:
             GameState.credits = _dev_gold
-        _build_scene()
+        if _at_surface or _surface_play:
+            _enter_surface()          # QA: land on FLOOR ZERO instead of floor 1
+        else:
+            _build_scene()
         if _house_shot:
             # QA: let the doorstep placement settle, step inside, let the room render
             await get_tree().create_timer(0.9).timeout
@@ -859,7 +885,9 @@ func _on_intake_started(r: String, c: String, g := "male") -> void:
     ## here the lobby will not hand over a different one - only a new character can.
     GameState.lock_identity(race_id, class_id, gender)
     _intake = null
-    _build_scene()
+    ## The descent opens ON THE SURFACE (Floor Zero): every run begins in the town -
+    ## train, spend, then take the stairs down. The stairs are what start the crawl.
+    _enter_surface()
     if _house_shot:
         await get_tree().create_timer(0.8).timeout
         if is_instance_valid(_house):
@@ -2048,6 +2076,242 @@ func _exit_house() -> void:
     if is_instance_valid(hud):
         hud.show_message("back on the floor - the collapse waits for no one", 2.0)
 
+
+## --- FLOOR ZERO (the surface hub) -------------------------------------------
+## The town between the lobby and the crawl. No collapse clock, no enemies, no
+## floor: the crawler walks the plaza, spends banked credits, trains at the yard,
+## and takes the stairs down. The stairs are the ONLY way in, which is the point -
+## a first-timer learns the verbs somewhere that cannot kill them.
+
+func _enter_surface() -> void:
+    Achievements.note("runs")
+    GameState.load_game()
+    _run_kills = 0
+    parcels = 0
+    _run_bosses = 0
+    _run_snap = GameState.stats.duplicate()
+    _run_ap0 = GameState.achievement_points
+    _run_achs.clear()
+    carried = int(GameState.vault_bonus("startgold"))   # Headstart ranks pay out here too
+    if not _dev_look.is_empty():
+        GameState.look = _dev_look
+
+    _surface_node = FLOOR_ZERO.new()
+    _surface_node.name = "FloorZero"
+    add_child(_surface_node)
+    _surface_node.dummy_down.connect(_on_dummy_down)
+
+    player = PLAYER_SCRIPT.new()
+    player.name = "Player"
+    add_child(player)
+    Defs.build_player(player, race_id, class_id, gender)
+    player.look = GameState.look
+    player.hero_name = "CRAWLER"
+    player.snapshot_base()
+    player.room_rect = _surface_node.room_rect_global()   # the plaza is the pen
+    player.global_position = FLOOR_ZERO.SPAWN
+    player.health = player.max_health
+    ## A fixed camera frames the whole town at once - a hub is a place you look at,
+    ## not a corridor the body drags the frame through.
+    var scam := Camera2D.new()
+    scam.name = "SurfaceCam"
+    scam.position = Vector2(0.0, 150.0)
+    scam.zoom = Vector2(0.62, 0.62)
+    add_child(scam)
+    scam.make_current()
+
+    _sound_applied = true
+    var sfx = get_node_or_null("/root/Sfx")
+    if sfx != null:
+        sfx.muted = GameState.sound_off
+        sfx.music("lobby")
+
+    ## The board that teaches the dive, in surface mode: walk / train / look around /
+    ## find the stairs / descend.
+    _tutorial = TUT_SCRIPT.new()
+    _tutorial.name = "Tutorial"
+    _tutorial.surface = true
+    _tutorial.kills_goal = 3
+    add_child(_tutorial)
+    _tutorial.finished.connect(_on_tutorial_done)
+    _tutorial.stepped.connect(func(): _play("confirm", -5.0))
+
+    _surface_msg("FLOOR ZERO - the surface. Spend, train, then take the stairs down.")
+    if _surface_play:
+        _surfaceplay.call_deferred()
+
+## Tear the hub down and build the real crawl. Called by the stairs.
+func _leave_surface() -> void:
+    if is_instance_valid(_tutorial):
+        _tutorial.queue_free()
+        _tutorial = null
+    var scam := get_node_or_null("SurfaceCam")
+    if scam != null:
+        scam.queue_free()          # the fixed hub camera; the crawl's own camera takes over
+    if is_instance_valid(_surface_node):
+        _surface_node.queue_free()
+        _surface_node = null
+    if is_instance_valid(player):
+        player.queue_free()
+        player = null
+    _build_scene()
+
+func _surface_tick(delta: float) -> void:
+    if not is_instance_valid(_surface_node) or not is_instance_valid(player):
+        return
+    var spot: String = _surface_node.hotspot_at(player.global_position)
+    _surface_node.set_focus(spot)
+    _surface_node.tick_train(player, delta)
+    if is_instance_valid(_tutorial):
+        if not _tutorial.move_done and player.global_position.distance_to(FLOOR_ZERO.SPAWN) > 40.0:
+            _tutorial.step("move")
+        if not _tutorial.hunt_done and spot == "stairs":
+            _tutorial.step("hunt")
+
+func _on_dummy_down() -> void:
+    if is_instance_valid(_tutorial):
+        _tutorial.add_kill()
+    _play("kill", -6.0)
+
+func _surface_msg(text: String) -> void:
+    if is_instance_valid(_surface_node):
+        _surface_node.say(text)
+
+## E on the surface: run the station you are standing at.
+func _surface_use() -> void:
+    if not is_instance_valid(_surface_node) or not is_instance_valid(player):
+        return
+    match _surface_node.hotspot_at(player.global_position):
+        "tutorial":
+            _surface_node.start_training()
+            _surface_msg("TRAINING YARD - three straw men. Swing until they fall.")
+            _play("confirm", -4.0)
+        "market":
+            _open_market()
+        "house":
+            _open_housing()
+        "perks":
+            _open_perks()
+        "stairs":
+            if is_instance_valid(_tutorial):
+                _tutorial.step("hunt")
+                _tutorial.step("decide")
+            _play("descend", -3.0)
+            _leave_surface()
+        _:
+            _surface_msg("walk to a station - each one has its sign. E uses it.")
+
+## The loot market: the lobby stall, on the surface, paid from banked credits.
+func _open_market() -> void:
+    if is_instance_valid(_market):
+        return
+    _market = SHOP_SCRIPT.new()
+    _market.name = "LootMarket"
+    _market.floor_no = maxi(1, GameState.best_floor)
+    _market.mode = "lobby"
+    _market.purse = GameState.credits
+    _market.owned = GameState.owned.duplicate()
+    _market.scope = GameState.equipped.duplicate()
+    add_child(_market)
+    Achievements.note("shops")
+    _market.bought_consumable.connect(func(_id: String, _cost: int) -> void:
+        GameState.credits = _market.purse
+        GameState.save_game())
+    _market.bought.connect(func(id: String, _cost: int) -> void:
+        GameState.grant_and_equip(id)
+        GameState.credits = _market.purse
+        GameState.save_game()
+        if is_instance_valid(_market):
+            _market.sync(GameState.owned, GameState.equipped))
+    _market.closed.connect(func() -> void:
+        GameState.credits = _market.purse
+        GameState.save_game()
+        _market = null)
+    if is_instance_valid(_tutorial):
+        _tutorial.step("drink")
+
+## The housing desk: claim and fit the house in town, paid from banked credits.
+func _open_housing() -> void:
+    if is_instance_valid(_housing):
+        return
+    _housing = HOUSING_SCRIPT.new()
+    _housing.name = "Housing"
+    add_child(_housing)
+    _housing.closed.connect(func() -> void: _housing = null)
+    if is_instance_valid(_tutorial):
+        _tutorial.step("drink")
+
+## The perk shrine: the Vault, reached from the surface instead of the lobby.
+func _open_perks() -> void:
+    if is_instance_valid(_perks):
+        return
+    _perks = VAULT_SCREEN.new()
+    _perks.name = "Perks"
+    add_child(_perks)
+    _perks.closed.connect(func() -> void: _perks = null)
+    if is_instance_valid(_tutorial):
+        _tutorial.step("drink")
+
+## QA: --surfaceplay asserts the Floor Zero hub rules headless.
+func _surfaceplay() -> void:
+    var tally := [0, 0]
+    var say := func(label: String, cond: bool) -> void:
+        if cond:
+            tally[0] += 1
+            print("  ok   " + label)
+        else:
+            tally[1] += 1
+            print("  FAIL " + label)
+
+    say.call("FLOOR ZERO builds a hub", is_instance_valid(_surface_node))
+    say.call("the crawler lands on the surface", is_instance_valid(player))
+    if not is_instance_valid(_surface_node) or not is_instance_valid(player):
+        print("SURFACEPLAY could not build the hub")
+        _quit_soon(1)
+        return
+    var rect: Rect2 = _surface_node.room_rect_global()
+    say.call("the plaza is walkable (%dx%d)" % [int(rect.size.x), int(rect.size.y)],
+        rect.has_point(_surface_node.position + FLOOR_ZERO.SPAWN))
+    say.call("five stations on the surface (%d)" % FLOOR_ZERO.STATIONS.size(), FLOOR_ZERO.STATIONS.size() == 5)
+    var named := 0
+    for id in FLOOR_ZERO.STATIONS:
+        if FLOOR_ZERO.STATION_NAMES.has(String(id)):
+            named += 1
+    say.call("every station is named (%d/5)" % named, named == 5)
+    var mapped := 0
+    for id in FLOOR_ZERO.STATIONS:
+        if _surface_node.hotspot_at(_surface_node.position + (FLOOR_ZERO.STATIONS[id] as Vector2)) == String(id):
+            mapped += 1
+    say.call("standing on a station reads its id (%d/5)" % mapped, mapped == 5)
+    say.call("the spawn is clear of every station",
+        _surface_node.hotspot_at(_surface_node.position + FLOOR_ZERO.SPAWN) == "")
+    say.call("three training dummies wait in the yard (%d)" % _surface_node._dummies.size(),
+        _surface_node._dummies.size() == 3)
+    say.call("the yard is cold until you ask", not _surface_node.training)
+    _surface_node.start_training()
+    say.call("the yard arms when used", _surface_node.training)
+    ## a swing that lands pops a dummy: tick_train runs the SAME facing-arc query the
+    ## live combat uses, so a swing that would miss a monster misses straw too.
+    var d0: Dictionary = _surface_node._dummies[0]
+    player.global_position = _surface_node.position + (d0["pos"] as Vector2) + Vector2(-26.0, 0.0)
+    player.facing = Vector2.RIGHT
+    say.call("the swing geometry reaches the straw", player.attack_hits(_surface_node.position + (d0["pos"] as Vector2), 16.0))
+    var before: int = int(d0["hp"])
+    Input.action_press("attack")
+    _surface_node.tick_train(player, 0.016)
+    Input.action_release("attack")
+    say.call("a landed swing drops a dummy (%d -> %d)" % [before, int(d0["hp"])], int(d0["hp"]) < before)
+    say.call("the surface is not the crawl: no floor manager", not is_instance_valid(fm))
+    say.call("the surface is not the crawl: no collapse clock", not is_instance_valid(clock))
+
+    GameState.reset()
+    if tally[1] == 0:
+        print("SURFACEPLAY ALL CHECKS PASSED (%d)" % tally[0])
+        _quit_soon(0)
+    else:
+        print("SURFACEPLAY %d FAILED" % tally[1])
+        _quit_soon(1)
+
 func _house_station_used(station_id: String) -> void:
     match station_id:
         "forge":
@@ -2272,6 +2536,9 @@ func _play(sound: String, db := 0.0, pitch := 0.06, center := 1.0) -> void:
         s.play(sound, db, pitch, center)
 
 func _process(delta: float) -> void:
+    if is_instance_valid(_surface_node):
+        _surface_tick(delta)          # FLOOR ZERO: the hub has no clock, waves or floor
+        return
     if not _sound_applied:
         _sound_applied = true
         var sfx = get_node_or_null("/root/Sfx")   # never trust the autoload across a shutdown
@@ -2879,6 +3146,26 @@ func _on_player_died() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     var k: int = Pad.world_k_of(event)
     if k == 0:
+        return
+    if is_instance_valid(_surface_node):
+        ## FLOOR ZERO: E runs the station underfoot; B/H/V open market / house / perks.
+        if not Pad.menu_open(get_tree()):
+            match k:
+                KEY_E:
+                    _surface_use()
+                KEY_B:
+                    _open_market()
+                KEY_H:
+                    _open_housing()
+                KEY_V:
+                    _open_perks()
+                KEY_M:
+                    Sfx.muted = not Sfx.muted
+                    GameState.sound_off = Sfx.muted
+                    GameState.save_game()
+                _:
+                    return
+        get_viewport().set_input_as_handled()
         return
     if k == KEY_G and not _dead:
         _open_switchboard()          # toggle; the screen owns closing on ESC/B

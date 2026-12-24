@@ -12,6 +12,10 @@ var kills := 0
 ## Seeded from the HUD's own goal the moment the board is built, so the board can
 ## never promise a different number than the counter beside it.
 var kills_goal := 10
+## FLOOR ZERO mode: the same board teaches the SURFACE instead of the dive. The five
+## steps become walk / train at the dummies / look around town / find the stair /
+## descend, and the copy follows. Game sets this before the board enters the tree.
+var surface := false
 var move_done := false
 var hunt_done := false
 var drink_done := false
@@ -116,23 +120,44 @@ func all_done() -> bool:
 func _refresh() -> void:
 	if _rows.is_empty():
 		return
-	_set_row(0, move_done, "MOVE", "WASD to walk")
-	_set_row(1, _kill_done, "CLEAR %d" % kills_goal, "%d / %d down" % [mini(kills, kills_goal), kills_goal])
-	_set_row(2, drink_done, "DRINK", "keys 1-4 open your pack")
-	_set_row(3, hunt_done, "FIND THE STAIR", "follow the bell")
-	_set_row(4, decide_done, "DECIDE", "bank it or go deeper")
-	if all_done():
-		_hint.text = ""
-	elif not move_done:
-		_hint.text = "the halls are dark - keep moving"
-	elif not _kill_done:
-		_hint.text = "left click / J swings at whatever crawls"
-	elif not drink_done:
-		_hint.text = "the intake left one vial in your pack - press 1"
-	elif not hunt_done:
-		_hint.text = "nothing marks the way down. a bell rings in the dark - walk toward it"
+	if surface:
+		_title.text = "FLOOR ZERO"
+		_set_row(0, move_done, "MOVE", "WASD to walk")
+		_set_row(1, _kill_done, "TRAIN %d" % kills_goal, "%d / %d dummies down" % [mini(kills, kills_goal), kills_goal])
+		_set_row(2, drink_done, "LOOK AROUND", "B market / H house / V perks")
+		_set_row(3, hunt_done, "FIND THE STAIRS", "walk down to the stairwell")
+		_set_row(4, decide_done, "DESCEND", "press E at the stairs")
+		if all_done():
+			_hint.text = ""
+		elif not move_done:
+			_hint.text = "the surface is safe - walk the plaza"
+		elif not _kill_done:
+			_hint.text = "stand in the training yard and swing at the straw"
+		elif not drink_done:
+			_hint.text = "spend before the dark: the market, your house, the perk shrine"
+		elif not hunt_done:
+			_hint.text = "nothing funnels you down - the stairwell sits in the plaza"
+		else:
+			_hint.text = "stand on the stairs and press E to start the crawl"
 	else:
-		_hint.text = "stand on a lit stair: E banks gold, Q goes deeper"
+		_title.text = "FIRST DIVE"
+		_set_row(0, move_done, "MOVE", "WASD to walk")
+		_set_row(1, _kill_done, "CLEAR %d" % kills_goal, "%d / %d down" % [mini(kills, kills_goal), kills_goal])
+		_set_row(2, drink_done, "DRINK", "keys 1-4 open your pack")
+		_set_row(3, hunt_done, "FIND THE STAIR", "follow the bell")
+		_set_row(4, decide_done, "DECIDE", "bank it or go deeper")
+		if all_done():
+			_hint.text = ""
+		elif not move_done:
+			_hint.text = "the halls are dark - keep moving"
+		elif not _kill_done:
+			_hint.text = "left click / J swings at whatever crawls"
+		elif not drink_done:
+			_hint.text = "the intake left one vial in your pack - press 1"
+		elif not hunt_done:
+			_hint.text = "nothing marks the way down. a bell rings in the dark - walk toward it"
+		else:
+			_hint.text = "stand on a lit stair: E banks gold, Q goes deeper"
 	_fit()
 	if all_done() and not _closing:
 		_closing = true

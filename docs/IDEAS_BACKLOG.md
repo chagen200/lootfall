@@ -26,3 +26,10 @@
 - **Shiny-tier loot ("1 in 2000").** Ultra-rare variant drops: shiny palette swap + a signature perk, one-in-two-thousand odds, so a caught one is a story. Brag object + collector hook. Extends the rarity/mod seed above.
 - **Pets & familiars.** Open design question, both branches parked: (a) combat help — little ally that fights/covers you; (b) loot collector — vacuum that hauls drops to the strongbox. Possibly a perk-slot or safehouse-station unlock. Decide when the slice proves fun.
 - **Hidden rare classes.** Secret unlockable classes with genuinely special, SCALABLE powers (grow with use/depth/rank, HHFWM-style). Discovery should feel like a hunt, not a menu.
+
+## Parked 2026-12-24 (session 4)
+- **BUILT this session: FLOOR ZERO** — the surface hub (training yard / loot market / house / perk shrine + the stairs down). See DESIGN.md. Every run now opens on the surface.
+- **Town lobby socials (still parked from the floor-clock slice).** Chat, craft, sell, trade in the out-of-dungeon town lobby while the crawl clock runs down. The surface is the natural home for a real *trading* stall (player-to-player) once the slice proves fun — today the market is the same vendor the lobby uses.
+- **Race/class locked to the character after its first descent** (race change = a new character; vault/level meta is account-wide so nothing banked is lost). Not built.
+- **More surface stations.** A bounty board in town, a cosmetic tailor, a pet kennel — each is one entry in `FloorZero.STATIONS` + one arm in `Game._surface_use`. Cheap to extend.
+- **Touch controls on web/Android.** Under investigation (emulator + web build + APK) — see the session notes; the on-screen thumbpad does not yet reach the game reliably on a phone.

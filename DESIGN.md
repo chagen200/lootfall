@@ -707,3 +707,38 @@ As built:
   between stalls, and the lobby stall banks pre-bought draughts into `GameState.stash`
   (loaded once at the start of the next dive).
 
+## FLOOR ZERO - the surface hub (BUILT 2026-12-24)
+
+Chase's ask, verbatim shape: *the game's menus and a tutorial mode to show people how to
+play - maybe Floor Zero: tutorials and loot market and housing and perks purchases. Floor
+Zero is the surface, and then you take the stairs to the crawl.*
+
+Built as a playable **surface**, not a pile of menus: **every run now opens on Floor Zero.**
+After the lobby (Intake) picks a race and trade, `Game._enter_surface()` builds the town
+instead of dropping straight to floor 1, and the **stairs are the only way in** - so a
+first-timer learns the verbs somewhere that cannot kill them.
+
+- **`scripts/FloorZero.gd`** - the walkable plaza, code-drawn (night sky, moon, ruin skyline,
+  flagstone plaza). It answers the SAME two questions the house interior does: `room_rect_global()`
+  (the player clamps to the plaza) and `hotspot_at()` (what you are standing at). Five stations:
+  TRAINING YARD, LOOT MARKET, YOUR HOUSE, PERK SHRINE and THE STAIRS DOWN. A fixed `SurfaceCam`
+  (zoom 0.62, centred on the plaza) frames the whole town in one screen.
+- **The stations are the systems that already existed** - Floor Zero is a *hub*, not a second
+  implementation: the market opens `Shop.gd` in lobby mode (banked credits), the shrine opens the
+  Vault, and the house opens a new **`scripts/HousingScreen.gd`** desk that claims and fits the
+  house with banked credits (writing the same `GameState.safehouse_owned` / `safehouse_addons`
+  the floor door obeys - one house, two ways to buy it).
+- **Training yard.** `E` arms three straw dummies; `tick_train()` counts a real swing through
+  `Player.attack_hits()`, the same facing-arc query live combat uses, so a swing that would miss a
+  monster misses straw too. A downed dummy feeds the board's TRAIN counter.
+- **The tutorial is the board, reused.** `Tutorial.gd` gained a `surface` mode - the same five-step
+  board (move / train / look around / find the stairs / descend) with surface copy, so there is one
+  onboarding UI, not two.
+- **The descent.** `E` on the stairs steps the board and calls `_leave_surface()`, which tears the
+  hub down and builds the real crawl (`_build_scene()`): floor 1 is the first floor the crawler has
+  ever stood on.
+
+QA: `-- --surfaceplay` asserts the hub headless (14 checks - stations, hotspot mapping, a clear
+spawn, the dummies, a landed swing, and that the surface carries no floor manager and no collapse
+clock). Shot: `-- --pick=human,wretch --surface-shot --shot=shots/35_floor_zero.png` (screenshot-verified).
+
