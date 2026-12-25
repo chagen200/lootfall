@@ -1,7 +1,8 @@
 extends CanvasLayer
 const UIAnim := preload("res://scripts/UIAnim.gd")
 ## The options sheet (O key) - feel and display toggles that live in the save.
-## Four switches: screen shake, floating numbers, floor dressing and sound.
+## Switches (screen shake, floating numbers, floor dressing, quest arrow, sound) and
+## two named choices: team size and the on-screen touch pad.
 ## Juice and Dressing read GameState.settings live, so a flip takes effect the
 ## instant it lands - no floor rebuild, no reload, no restart.
 
@@ -14,7 +15,11 @@ const ROWS := [
 	{"id": "dressing", "name": "FLOOR DRESSING", "desc": "props, torches and dust motes"},
 	{"id": "tracker", "name": "QUEST ARROW", "desc": "edge chevron pointing at whatever you already know about"},
 	{"id": "sound", "name": "SOUND", "desc": "all game audio (M mutes too)"},
+	{"id": "crew", "name": "TEAM SIZE", "desc": "1 = you alone; 2-4 adds AI crewmates (the TEAM chip on the intake board too)"},
+	{"id": "touch", "name": "TOUCH CONTROLS", "desc": "on-screen pad: auto (touchscreens only) / on / off"},
 ]
+## Rows that cycle through named values instead of flipping on/off.
+const CHOICE_ROWS := ["crew", "touch"]
 
 ## The three presets, in cycle order. Hud.gd owns the names; this is just the picker.
 const LAYOUTS := ["spread", "focus", "cinema"]
@@ -49,8 +54,8 @@ func _build() -> void:
 	root.add_child(bg)
 
 	var panel := Panel.new()
-	panel.position = Vector2(140, 70)
-	panel.size = Vector2(1000, 540)
+	panel.position = Vector2(140, 40)
+	panel.size = Vector2(1000, 620)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.055, 0.07, 1.0)
 	sb.border_color = Color(0.30, 0.34, 0.42, 1.0)
@@ -68,21 +73,21 @@ func _build() -> void:
 	panel.add_child(sub)
 
 	for i in ROWS.size():
-		var l := _mk(Vector2(26, 96 + i * 44), Vector2(940, 40), 19, Color(0.88, 0.88, 0.92))
+		var l := _mk(Vector2(26, 92 + i * 40), Vector2(940, 36), 19, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
 
 	var div := ColorRect.new()
 	div.color = Color(0.22, 0.22, 0.26, 0.8)
-	div.position = Vector2(26, 362)
+	div.position = Vector2(26, 420)
 	div.size = Vector2(940, 1)
 	panel.add_child(div)
 
-	_detail = _mk(Vector2(26, 374), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
+	_detail = _mk(Vector2(26, 432), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(_detail)
 
-	var hint := _mk(Vector2(26, 486), Vector2(940, 26), 15, Color(0.5, 0.5, 0.58))
+	var hint := _mk(Vector2(26, 560), Vector2(940, 26), 15, Color(0.5, 0.5, 0.58))
 	hint.text = "W/S select   ENTER toggle   ESC/O close   (O opens this from anywhere)"
 	panel.add_child(hint)
 
@@ -102,11 +107,19 @@ func _state(i: int) -> bool:
 		return not Sfx.muted
 	if id == "layout":
 		return true
+	if id == "crew":
+		return GameState.crew_size > 0
+	if id == "touch":
+		return String(GameState.touch_controls) != "off"
 	return GameState.setting(id)
 
 func _value_text(i: int) -> String:
 	if String(ROWS[i]["id"]) == "layout":
 		return "%s " % String(GameState.hud_layout).to_upper()
+	if String(ROWS[i]["id"]) == "crew":
+		return "%d " % (GameState.crew_size + 1)
+	if String(ROWS[i]["id"]) == "touch":
+		return "%s " % String(GameState.touch_controls).to_upper()
 	return "ON " if _state(i) else "OFF"
 
 func _toggle(i: int) -> void:
@@ -123,13 +136,26 @@ func _toggle(i: int) -> void:
 		_msg_t = 2.0
 		_refresh()
 		return
+	if id == "crew":
+		GameState.set_crew_size((GameState.crew_size + 1) % (GameState.CREW_MAX + 1))
+		_msg = "TEAM SIZE: %d%s" % [GameState.crew_size + 1, "" if GameState.crew_size == 0 else "  (AI crew drop beside you)"]
+		_msg_t = 3.0
+		_refresh()
+		return
+	if id == "touch":
+		var ti: int = (GameState.TOUCH_CHOICES.find(String(GameState.touch_controls)) + 1) % GameState.TOUCH_CHOICES.size()
+		GameState.set_touch_controls(String(GameState.TOUCH_CHOICES[ti]))
+		_msg = "TOUCH CONTROLS: %s" % String(GameState.touch_controls).to_upper()
+		_msg_t = 3.0
+		_refresh()
+		return
 	if id == "sound":
 		Sfx.muted = not Sfx.muted
 		GameState.sound_off = Sfx.muted
 		GameState.save_game()
 	else:
 		GameState.set_setting(id, not GameState.setting(id))
-	_msg = "%s: %s" % [String(ROWS[i]["name"]), "ON" if _state(i) else "OFF"]
+	_msg = "%s: %s" % [String(ROWS[i]["name"]), _value_text(i).strip_edges() if String(ROWS[i]["id"]) in CHOICE_ROWS else ("ON" if _state(i) else "OFF")]
 	_msg_t = 2.0
 	_refresh()
 
@@ -153,9 +179,10 @@ func _refresh() -> void:
 		if String(ROWS[_sel]["id"]) == "layout":
 			_detail.text = "HUD LAYOUT - three presets: spread (corners), focus (quiet frame), cinema (world only). Currently %s. F1 cycles too." % String(GameState.hud_layout).to_upper()
 		else:
+			var sid := String(ROWS[_sel]["id"])
 			_detail.text = "%s - %s. Currently %s." % [
 				String(ROWS[_sel]["name"]), String(ROWS[_sel]["desc"]),
-				"ON" if _state(_sel) else "OFF"]
+				_value_text(_sel).strip_edges() if sid in CHOICE_ROWS else ("ON" if _state(_sel) else "OFF")]
 		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -170,7 +197,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_sel = wrapi(_sel + 1, 0, ROWS.size())
 				_msg = ""
 				_refresh()
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_LEFT, KEY_RIGHT:
 				_toggle(_sel)
 			KEY_ESCAPE, KEY_O, KEY_Q:
 				closed.emit()

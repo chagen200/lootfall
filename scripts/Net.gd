@@ -38,7 +38,8 @@ const PORT := 7777
 const TICK := 0.05
 const MAX_PEERS := CRAWL_CAP - 1     # a full crawl: 64 crawlers, host included
 const CRAWL_CAP := 64
-const FIRE_TEAM := 4                 # friends per drop; a crawl is 16 of these
+const FIRE_TEAM := 4                 # fireteam CAP; the live size is `fire_team`
+const FIRE_TEAM_MIN := 1
 const CAMPAIGN_SEATS := 4            # a campaign drop: four crawlers, host included
 const PVP_MAX_HIT := 80              # nothing a host relay will pass on above this
 const DROP_MODES := ["mixed", "teams", "solo", "campaign"]
@@ -60,6 +61,7 @@ var enemy_nodes: Dictionary = {}    # host only: net_id -> the Enemy itself
 var _eid := 0
 var _eacc := 0.0
 var drop_mode := "teams"            # "teams" | "solo" | "mixed" - see DROP_MODES
+var fire_team := FIRE_TEAM_MIN       # crawlers per fireteam (host sets 1..FIRE_TEAM); a crawler drops ALONE by default
                                     # default is fireteams: friendly fire is off at the
                                     # model level, so a fresh lobby can never turn on
                                     # its own squad by accident
@@ -569,7 +571,7 @@ func recv_teams(table: Dictionary) -> void:
 ## The drop roster for the floor as it stands. Deterministic: sorted ids, so every
 ## peer computes the same table and a fireteam keeps its block when someone joins.
 func rebuild_teams() -> Dictionary:
-	return Teams.assign_mode(member_ids(), drop_mode, FIRE_TEAM)
+	return Teams.assign_mode(member_ids(), drop_mode, clampi(fire_team, FIRE_TEAM_MIN, FIRE_TEAM))
 
 ## Host -> everyone: the floor's drop mode changed; re-seat every crawler.
 func set_drop_mode(m: String) -> void:
@@ -587,9 +589,11 @@ func drop_label() -> String:
 		"solo":
 			return "SOLO DROP - every crawler is a rival"
 		"teams":
-			return "FIRE TEAMS OF FOUR"
+			if fire_team > FIRE_TEAM_MIN:
+				return "FIRE TEAMS OF %d" % clampi(fire_team, FIRE_TEAM_MIN, FIRE_TEAM)
+			return "LONE CRAWLERS - raise TEAM to squad up"
 		_:
-			return "MIXED - squads of four, lone crawlers fill the rest"
+			return "MIXED - squads of %d, lone crawlers fill the rest" % clampi(fire_team, FIRE_TEAM_MIN, FIRE_TEAM)
 
 func cycle_drop_mode() -> String:
 	var i := DROP_MODES.find(drop_mode)
@@ -611,6 +615,12 @@ func fill_plan(real_count: int) -> int:
 	if not npc_fill:
 		return 0
 	return maxi(0, seat_cap() - real_count)
+
+## The host sets the fireteam size (1..FIRE_TEAM). Re-seats everyone when a floor is live.
+func set_fire_team(n: int) -> void:
+	fire_team = clampi(n, FIRE_TEAM_MIN, FIRE_TEAM)
+	if mode == "host":
+		push_teams()
 
 ## The host flips the fill. Kept host-side; clients just render what the host seats.
 func set_npc_fill(on: bool) -> void:

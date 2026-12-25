@@ -29,7 +29,9 @@ const SPECIAL_EXITS := {
 static func arena_extent(floor_num: int) -> float:
 	# Big floors (Chase, 2026-12-23): a floor is a hunt, not a room. Generous and
 	# wide up top, still large at the bottom - the shrink is a mood, not a cage.
-	return clampf(1900.0 - 75.0 * float(clampi(floor_num, 1, PRESTIGE_MAX) - 1), 1150.0, 1900.0)
+	# Deck size is the hunt (Chase, 2026-12-25: bigger floors, stairs and safe rooms
+	# harder to find). 2400 up top, a slower shrink, never below 1500.
+	return clampf(2400.0 - 80.0 * float(clampi(floor_num, 1, 11) - 1), 1500.0, 2400.0)
 
 func generate_floor(n: int) -> void:
 	floor_num = clampi(n, 1, PRESTIGE_MAX)

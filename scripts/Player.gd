@@ -136,7 +136,7 @@ var _buff_dmg := 0.0
 var _buff_speed := 0.0
 var ward_time := 0.0            # a Ward Scroll: damage taken is halved while it burns
 var reveal_time := 0.0          # a Reveal Scroll: the dark gives way further out
-const CAM_ZOOM := 1.12
+const CAM_ZOOM := 1.32   # closer than the old 1.12 (Chase, 2026-12-25: the view sat too far out)
 
 var _cast_latch := false
 var _race_latch := false

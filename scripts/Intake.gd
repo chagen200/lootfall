@@ -97,6 +97,8 @@ var _chat_lines: Array[String] = []
 var _chat_open := false
 var _new_armed := 0.0
 var _drop_btn: Button
+var _team_btn: Button
+var _fill_btn: Button
 var _coop: Label
 var _host_btn: Button
 var _ip_edit: LineEdit
@@ -758,7 +760,27 @@ func _coop_strip(root: Control) -> void:
 
 	_drop_btn = Button.new()
 	_drop_btn.position = Vector2(756, 504)
-	_drop_btn.size = Vector2(488, 38)
+	_drop_btn.size = Vector2(160, 38)
+	_drop_btn.tooltip_text = "how the host seats a floor"
+	_team_btn = Button.new()
+	_team_btn.position = Vector2(920, 504)
+	_team_btn.size = Vector2(160, 38)
+	_team_btn.focus_mode = Control.FOCUS_NONE
+	_team_btn.add_theme_font_size_override("font_size", 16)
+	Chrome.btn(_team_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
+	_team_btn.tooltip_text = "1 = you alone. Raise it to fill a team (AI crew offline, fireteam size when hosting)."
+	_team_btn.pressed.connect(_cycle_team)
+	root.add_child(_team_btn)
+	_fill_btn = Button.new()
+	_fill_btn.position = Vector2(1084, 504)
+	_fill_btn.size = Vector2(160, 38)
+	_fill_btn.focus_mode = Control.FOCUS_NONE
+	_fill_btn.add_theme_font_size_override("font_size", 16)
+	Chrome.btn(_fill_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
+	_fill_btn.tooltip_text = "The host pads empty seats with NPC rivals so a short floor still reads as a full 64-crawl. Off by default."
+	_fill_btn.pressed.connect(_cycle_fill)
+	root.add_child(_fill_btn)
+
 	_drop_btn.focus_mode = Control.FOCUS_NONE
 	_drop_btn.add_theme_font_size_override("font_size", 16)
 	Chrome.btn(_drop_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
@@ -784,6 +806,34 @@ func _cycle_drop() -> void:
 	if Net.mode == "host":
 		Net.push_teams()
 	_refresh_coop()
+
+## TEAM: how many crawlers drop together - 1 by default (Chase, 2026-12-25: "team
+## size should be 1 unless they want to fill team"). Hosting, it is the fireteam size
+## (1..4) every crawler is seated by; not hosting, it is how many AI crewmates drop
+## beside you (0..3). Nobody fills your team unless you ask.
+func _cycle_team() -> void:
+	Sfx.play("nav", -8.0)
+	var g = get_parent()
+	if bool(g._net_host) or Net.mode == "host":
+		Net.set_fire_team(Net.fire_team % Net.FIRE_TEAM + Net.FIRE_TEAM_MIN)
+	else:
+		GameState.set_crew_size((GameState.crew_size + 1) % (GameState.CREW_MAX + 1))
+	_refresh_coop()
+
+
+func _cycle_fill() -> void:
+	Sfx.play("nav", -8.0)
+	Net.set_npc_fill(not Net.npc_fill)
+	_refresh_coop()
+
+
+func _team_text() -> String:
+	var g = get_parent()
+	if bool(g._net_host) or Net.mode == "host":
+		var n: int = clampi(Net.fire_team, Net.FIRE_TEAM_MIN, Net.FIRE_TEAM)
+		return "TEAM: %d%s" % [n, "  FULL" if n >= Net.FIRE_TEAM else ""]
+	return "TEAM: %d%s" % [GameState.crew_size + 1, "" if GameState.crew_size == 0 else "  +CREW"]
+
 
 func _toggle_host() -> void:
 	var g = get_parent()
@@ -811,6 +861,8 @@ func _refresh_coop() -> void:
 		return
 	if is_instance_valid(_drop_btn):
 		_drop_btn.text = "DROP:  " + String(Net.drop_mode).to_upper()
+		_team_btn.text = _team_text()
+		_fill_btn.text = "NPC FILL:  " + ("ON" if Net.npc_fill else "OFF")
 	var btn_col := Color(1.0, 0.86, 0.4)
 	_host_btn.add_theme_color_override("font_color", btn_col if bool(g._net_host) else Color(0.6, 0.6, 0.67))
 	if bool(g._net_host):

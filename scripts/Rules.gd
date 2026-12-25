@@ -29,7 +29,7 @@ const KNOBS := {
 	"collapse_rate": 1.0,    # clock drain speed
 }
 const FLAGS := {
-	"pvp_on": true,
+	"pvp_on": false,         # team attack is OFF unless the host seats HUNTER GAMES
 }
 
 const KNOB_LABELS := {
@@ -54,8 +54,9 @@ const EVENTS := {
 	"glass_cannon": {"damage_taken": 3.0, "enemy_hp": 0.5},
 	"snail_weekend": {"enemy_speed": 0.5, "collapse_rate": 0.5, "gold": 2.0},
 	"truce": {"pvp_on": false},
+	"hunter_games": {"pvp_on": true},
 }
-const EVENT_ORDER := ["classic", "gold_rush", "blood_moon", "speed_demons", "horde_night", "glass_cannon", "snail_weekend", "truce"]
+const EVENT_ORDER := ["classic", "gold_rush", "blood_moon", "speed_demons", "horde_night", "glass_cannon", "snail_weekend", "truce", "hunter_games"]
 const EVENT_BLURBS := {
 	"classic": "the game as shipped",
 	"gold_rush": "everything pays triple-ish",
@@ -64,7 +65,8 @@ const EVENT_BLURBS := {
 	"horde_night": "more bodies, softer bodies, richer pockets",
 	"glass_cannon": "everybody one-shots everybody",
 	"snail_weekend": "slow motion, fat purses",
-	"truce": "no hunter games - just the crawl",
+	"truce": "no hunter games - just the crawl (the shipped default)",
+	"hunter_games": "blades out between rival teams - every crawler for themselves",
 }
 
 var values := {}

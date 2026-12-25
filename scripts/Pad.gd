@@ -22,6 +22,16 @@ static var touch_active := false
 ## actions every frame and scrubs any Input.action_press a finger just made.
 static var touch_move := Vector2.ZERO
 
+
+## Menu-safe wording for the world verbs, so a touch player is never told to
+## press a key the phone does not have.
+static func use_verb() -> String:
+	return "A" if touch_active else "E"
+
+
+static func descend_verb() -> String:
+	return "HOLD A" if touch_active else "Q"
+
 ## One door for movement so keyboard, pad and thumb answer the same question.
 static func move_vec() -> Vector2:
 	if touch_move != Vector2.ZERO:

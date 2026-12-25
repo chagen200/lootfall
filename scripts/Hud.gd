@@ -600,7 +600,7 @@ func _process(delta: float) -> void:
     if _gold_lbl:
         var carrying: bool = carried > 0 and layout != "cinema"
         if carrying:
-            _gold_lbl.text = "CARRYING %dg  -  press E at the pad" % carried
+            _gold_lbl.text = "CARRYING %dg  -  press %s at the pad" % [carried, Pad.use_verb()]
         else:
             _gold_lbl.text = ""
         _gold_lbl.visible = carrying
@@ -713,7 +713,7 @@ func _tick(delta: float) -> void:
     if _gold_lbl:
         var carrying: bool = carried > 0 and layout != "cinema"
         if carrying:
-            _gold_lbl.text = "CARRYING %dg  -  press E at the pad" % carried
+            _gold_lbl.text = "CARRYING %dg  -  press %s at the pad" % [carried, Pad.use_verb()]
         else:
             _gold_lbl.text = ""
         _gold_lbl.visible = carrying

@@ -20,6 +20,12 @@ const BLOCK_TOP_PATH := "res://assets/art/floor/block_top.png"
 const KIT_TILE := 32.0
 
 var extent := 1100.0            # arena half-width; the game sets it per floor
+
+
+## Theme counts are tuned for the old 1225 half-width. A bigger deck carries more
+## dressing so an enlarged floor never reads as abandoned (area-weighted, capped).
+func _density() -> float:
+    return clampf(pow(extent / 1225.0, 1.2), 1.0, 3.0)
 var depth := 1                  # floor number, 1-based: gates the chest tier
 var theme_id := Themes.DEFAULT
 var blocks: Array = []          # [Rect2, seed]
@@ -65,7 +71,7 @@ func roll(seed_v: int) -> void:
     rng.seed = seed_v
     blocks.clear()
     props.clear()
-    var count := int(t["blocks"])
+    var count := int(float(int(t["blocks"])) * _density())
     var bw: Vector2 = t["block_w"]
     var bh: Vector2 = t["block_h"]
     var sx := float(t["spread_x"])
@@ -93,7 +99,7 @@ func roll(seed_v: int) -> void:
         r.position.y = clampf(r.position.y, -extent * sy, extent * sy - r.size.y)
         blocks.append([r, rng.randi()])
     var plist: Array = t["props"]
-    var pn := int(t["prop_n"])
+    var pn := int(float(int(t["prop_n"])) * _density())
     if not plist.is_empty():
         for i in range(pn):
             var nm := String(plist[rng.randi() % plist.size()])
@@ -239,7 +245,7 @@ func _draw_rubble(t: Dictionary) -> void:
     rng.seed = 991
     var rs: Vector2 = t["rubble_size"]
     var col: Color = t["rubble"]
-    for i in range(int(t["rubble_n"])):
+    for i in range(int(float(int(t["rubble_n"])) * _density())):
         var p := Vector2(rng.randf_range(-extent, extent), rng.randf_range(-extent, extent))
         var s: float = rng.randf_range(rs.x, rs.y)
         draw_circle(p, s, col)

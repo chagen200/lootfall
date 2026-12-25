@@ -88,7 +88,7 @@ var _shot_locked := false        # QA: `--locked` paints the lobby with a body a
 var _demo := ""
 var _hud_force := ""
 var _demo_shop_page := 0        # QA: which shop page a demo screenshot should open on
-const CREW_MAX := 3                       # AI crawlers fill an empty roster (offline only)
+const CREW_MAX := 3                       # AI crew CAP (offline only); how many actually drop is GameState.crew_size
 const CREW_SCRIPT := preload("res://scripts/Crew.gd")
 var _crew_nodes: Array = []               # [{node, brain, entry}] -- the offline crew
 var _fill_nodes: Array = []                # [{node, brain, entry}] -- NPC fill crawlers
@@ -121,7 +121,7 @@ var _house_interior = null       # the walkable room behind the front door (E)
 ## FLOOR ZERO (the surface hub): the town between the lobby and the crawl.
 ## The hub camera is closer than the old whole-town frame and eases after the
 ## crawler, so the town reads on a phone; its limits keep every station reachable.
-const SURFACE_CAM_ZOOM := 1.2
+const SURFACE_CAM_ZOOM := 1.38
 const SURFACE_CAM_LEAD := -46.0
 var _surface_cam: Camera2D = null   # the easing hub camera (null in the crawl)
 var _surface_node = null         # the hub scene while the crawler is topside
@@ -999,6 +999,7 @@ var _run_snap: Dictionary = {}
 var _run_ap0 := 0
 var _run_achs: Array = []
 var _summary
+var _autopsy_live := false       # a run has ended: its sheet may never just vanish
 var _tutorial = null
 var _shot_autopsy := false
 var _autopsy_death := false
@@ -3226,6 +3227,8 @@ func _process(delta: float) -> void:
     if is_instance_valid(_surface_node):
         _surface_tick(delta)          # FLOOR ZERO: the hub has no clock, waves or floor
         return
+    if _autopsy_live and _dead and is_instance_valid(_summary) and not _summary.is_open():
+        _summary.reopen()             # a run that is over is never dismissed back onto a dead floor
     if not _sound_applied:
         _sound_applied = true
         var sfx = get_node_or_null("/root/Sfx")   # never trust the autoload across a shutdown
@@ -3617,6 +3620,7 @@ func _run_count(key: String) -> int:
 func _open_autopsy(reason: String, lost: int = 0, banked: int = 0) -> void:
     if not is_instance_valid(_summary):
         return
+    _autopsy_live = true
     var rows: Array = []
     rows.append({"k": "FLOOR REACHED", "v": "%d / %d" % [int(fm.floor_num), FLOOR_MAX], "t": "lit"})
     rows.append({"k": "KILLS", "v": str(maxi(_run_kills, 0)), "t": "lit"})
@@ -5818,6 +5822,25 @@ func _selftest() -> void:
     _check("the autopsy opens red with its rows and its AP (%s / %s)" % [sheet._title.text, sheet._ap_lbl.text],
         sheet.is_open() and sheet._title.text == "RUN OVER" and sheet._rows.get_child_count() == 1
         and sheet._ap_lbl.text.contains("+25") and sheet._ach_lbl.text.contains("A · B"))
+    var back_key := InputEventKey.new()
+    back_key.keycode = KEY_ESCAPE
+    back_key.pressed = true
+    var sheet_exits := [0, 0]          # [lobby, retry]
+    sheet.lobby_pressed.connect(func() -> void: sheet_exits[0] += 1)
+    sheet.retry_pressed.connect(func() -> void: sheet_exits[1] += 1)
+    sheet._unhandled_input(back_key)
+    _check("back on a run-over sheet leaves for the lobby (%d) - never a dead floor" % sheet_exits[0],
+        sheet_exits[0] == 1 and sheet.is_open())
+    var confirm_key := InputEventKey.new()
+    confirm_key.keycode = KEY_ENTER
+    confirm_key.pressed = true
+    sheet._unhandled_input(confirm_key)
+    _check("confirm on a run-over sheet runs it back (%d)" % sheet_exits[1], sheet_exits[1] == 1)
+    sheet._choose(false)
+    _check("the LOBBY button is a real way out (%d)" % sheet_exits[0], sheet_exits[0] == 2)
+    sheet.close()
+    sheet.reopen()
+    _check("a hidden run-over sheet comes straight back", sheet.is_open() and sheet.visible)
     sheet.open("extract", "walked out alive", [{"k": "GOLD EXTRACTED", "v": "+900", "t": "gold"}], 0, [])
     _check("the extraction verdict reads gold, not red (%s / %s)" % [sheet._title.text, sheet._ach_lbl.text],
         sheet._title.text == "EXTRACTED" and sheet._ach_lbl.text.contains("No new entries"))
@@ -6222,7 +6245,8 @@ func _selftest() -> void:
     _check("floor 1 opens with plenty of ways down (%d)" % e1.size(), e1.size() == 5)
     _check("floor 10 still offers more than one way down (%d)" % e10.size(), e10.size() >= 2)
     _check("floor 1 routes start dark - you have to walk them", e1.all(func(x): return not bool(x["found"])))
-    _check("floor 1 still sweeps wide enough to find one (%d)" % int(float(e1[1]["reveal"])), float(e1[1]["reveal"]) >= 380.0)
+    _check("floor 1 makes you walk to a stair - no 420 px radar (reveal %d)" % int(float(e1[1]["reveal"])),
+        float(e1[1]["reveal"]) <= 320.0 and float(e1[1]["reveal"]) >= 260.0)
     _check("plain eyes are nearly blind on a deep floor (%d px)" % int(EXITS_SCRIPT.reveal_at(9)), EXITS_SCRIPT.reveal_at(9) <= 160.0)
     _check("the house Lantern is what finds the stairs",
         EXITS_SCRIPT.reveal_scale(true, false, 1.0) >= EXITS_SCRIPT.reveal_scale(false, false, 1.0) * 3.0)
@@ -6262,7 +6286,11 @@ func _selftest() -> void:
     # ---- floors that breathe: big and generous up top, tight with depth ----
     _check("floor 1 is the biggest floor", FLOOR_SCRIPT.arena_extent(1) > FLOOR_SCRIPT.arena_extent(5))
     _check("...and floor 10 is still a huge floor (%d)" % int(FLOOR_SCRIPT.arena_extent(10)),
-        FLOOR_SCRIPT.arena_extent(10) <= 1250.0 and FLOOR_SCRIPT.arena_extent(10) >= 1200.0)
+        FLOOR_SCRIPT.arena_extent(10) <= 1720.0 and FLOOR_SCRIPT.arena_extent(10) >= 1640.0)
+    _check("the decks got bigger (floor 1 = %d)" % int(FLOOR_SCRIPT.arena_extent(1)),
+        FLOOR_SCRIPT.arena_extent(1) >= 2400.0)
+    _check("stairs sit in the outer half of the deck, not on the drop (%.0f+)" % EXITS_SCRIPT.main_min_distance(1, 2400.0),
+        EXITS_SCRIPT.main_min_distance(1, 2400.0) >= 1000.0)
     _check("prestige floors stop shrinking", FLOOR_SCRIPT.arena_extent(18) == FLOOR_SCRIPT.arena_extent(11))
 
     # ---- floor themes: six places, one renderer ----
@@ -6342,6 +6370,15 @@ func _selftest() -> void:
     _check("fill never seats a negative crowd", Net.fill_plan(Net.seat_cap() + 5) == 0)
     Net.set_npc_fill(false)
     _check("fill off seats nobody", Net.fill_plan(1) == 0)
+    _check("a crawler drops ALONE by default (fireteam %d)" % Net.fire_team, Net.fire_team == Net.FIRE_TEAM_MIN)
+    var lone_drop := Teams.assign_mode(ids, "teams", Net.fire_team)
+    _check("...so a default floor is every crawler for themselves (%d teams)" % Teams.teams_in(lone_drop),
+        Teams.teams_in(lone_drop) == 64 and Teams.largest_team(lone_drop) == 1)
+    Net.set_fire_team(4)
+    var full_drop := Teams.assign_mode(ids, "teams", Net.fire_team)
+    _check("a host who fills the team gets fireteams of four (%d teams, %s)" % [Teams.teams_in(full_drop), Net.drop_label()],
+        Teams.teams_in(full_drop) == 16 and Teams.largest_team(full_drop) == 4)
+    Net.set_fire_team(Net.FIRE_TEAM_MIN)
     var tset := {}
     for k in drop.keys():
         tset[drop[k]] = true
@@ -6369,7 +6406,10 @@ func _selftest() -> void:
     _check("and a fireteam cannot hit itself", not Teams.can_hurt(1, 1) and Teams.can_hurt(1, 2))
     var keep_mode: String = Net.drop_mode
     Net.drop_mode = "teams"
-    _check("the drop label sells fire teams", Net.drop_label() == "FIRE TEAMS OF FOUR")
+    Net.set_fire_team(4)
+    _check("a filled team reads FIRE TEAMS OF FOUR on the label", Net.drop_label() == "FIRE TEAMS OF 4")
+    Net.set_fire_team(Net.FIRE_TEAM_MIN)
+    _check("the default label says you drop alone (%s)" % Net.drop_label(), Net.drop_label().begins_with("LONE CRAWLERS"))
     Net.drop_mode = "solo"
     _check("the drop label sells a free-for-all", Net.drop_label().begins_with("SOLO DROP"))
     Net.drop_mode = "mixed"
@@ -6390,6 +6430,7 @@ func _selftest() -> void:
 
     # ---- THE SWITCHBOARD: live rules, event presets, campaign chairs ----
     _check("the board starts neutral", Rules.event == "classic" and Rules.summary() == "")
+    _check("team attack is OFF until the host seats hunter games", not Rules.flag("pvp_on"))
     _check("wave size obeys a neutral board", wave_size_for(1, WAVE_SIZE) == WAVE_SIZE)
     Rules.apply_event("blood_moon", false)
     _check("an event rewrites the board", is_equal_approx(Rules.mult("damage_taken"), 2.0))
@@ -6402,6 +6443,8 @@ func _selftest() -> void:
     _check("horde night swells the waves", wave_size_for(1, WAVE_SIZE) == maxi(1, int(round(float(WAVE_SIZE) * 2.2))))
     Rules.apply_event("truce", false)
     _check("a truce closes the pvp gate", not Rules.flag("pvp_on"))
+    Rules.apply_event("hunter_games", false)
+    _check("hunter games opens the pvp gate", Rules.flag("pvp_on"))
     Rules.set_knob("damage_dealt", 2.0, false)
     Juice.enabled = false           # the blade test asserts hp math, not shards
     var board_enemy = ENEMY_SCRIPT.new()
@@ -6413,7 +6456,8 @@ func _selftest() -> void:
     board_enemy.queue_free()
     Juice.enabled = true
     Rules.reset_board(false)
-    _check("reset wipes the board clean", Rules.summary() == "" and Rules.flag("pvp_on") and Rules.event == "classic")
+    _check("reset wipes the board clean (team attack off)",
+        Rules.summary() == "" and not Rules.flag("pvp_on") and Rules.event == "classic")
     var camp := Teams.assign_mode([1, 2, 3, 4], "campaign")
     _check("a campaign drop seats one fireteam", Teams.teams_in(camp) == 1 and Teams.largest_team(camp) == 4)
     _check("nobody hunts anybody in a campaign", not Teams.can_hurt(camp[1], camp[2]))
@@ -6938,7 +6982,8 @@ class ExitField extends Node2D:
 func _boot_crew() -> void:
     if Net.is_online():
         return                                  # real crawlers fill the roster online
-    for i in range(CREW_MAX):
+    # Nobody fills your team unless you asked: GameState.crew_size is 0 by default.
+    for i in range(GameState.crew_size):
         var cname := String(Defs.CREW_NAMES[i % Defs.CREW_NAMES.size()])
         var entry := {"name": cname, "crawls": 0, "grudge": {}, "outlaw": false}
         var bot: Node = PLAYER_SCRIPT.new()
@@ -7074,12 +7119,23 @@ func _crew_test() -> void:
         player.global_position = Vector2.ZERO
         Defs.build_player(player, String(Defs.RACE_ORDER[0]), String(Defs.CLASS_ORDER[0]), "male")
         player.hero_name = "CRAWLER"
+    var keep_crew_size: int = GameState.crew_size
+    GameState.crew_size = 0
     _boot_crew()
     var crew: Array = []
     for n in get_tree().get_nodes_in_group("player"):
         if n.is_bot:
             crew.append(n)
-    _check("an empty roster gets a crew of three", crew.size() == CREW_MAX)
+    _check("a crawler drops ALONE - nobody fills the team unasked (%d bots)" % crew.size(), crew.size() == 0)
+    GameState.set_crew_size(CREW_MAX)
+    _boot_crew()
+    crew.clear()
+    for n in get_tree().get_nodes_in_group("player"):
+        if n.is_bot:
+            crew.append(n)
+    _check("...and a filled team brings the crew (%d bots)" % crew.size(),
+        crew.size() == CREW_MAX and GameState.crew_size == CREW_MAX)
+    GameState.crew_size = keep_crew_size
     var crewed := true
     for b in crew:
         crewed = crewed and String(b.hero_name) != "" and b.health == b.max_health

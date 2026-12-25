@@ -3,12 +3,15 @@ extends CanvasLayer
 ##
 ## Pure read-out: the run counts itself in Game, this screen only draws the
 ## numbers it is handed. Opens on death (red) and on extraction (gold), takes
-## R for another run and L for the lobby.
+## R or confirm for another run and L, escape or back for the lobby - and offers
+## both as tappable buttons. A run that is over can never be dismissed back
+## onto a dead floor: there is no key, pad or finger that only hides the sheet.
 
 signal retry_pressed
 signal lobby_pressed
 
 const UIAnim := preload("res://scripts/UIAnim.gd")
+const Chrome := preload("res://scripts/Chrome.gd")
 const PANEL_BG := Color(0.075, 0.07, 0.095, 1)
 const PANEL_EDGE := Color(0.14, 0.13, 0.18, 1)
 const GOLD := Color(0.95, 0.79, 0.36)
@@ -25,6 +28,8 @@ var _rows: VBoxContainer
 var _ap_lbl: Label
 var _ach_lbl: Label
 var _foot: Label
+var _retry_btn: Button
+var _lobby_btn: Button
 
 func _ready() -> void:
 	layer = 28
@@ -40,8 +45,8 @@ func _build() -> void:
 	add_child(_bg)
 
 	_panel = Panel.new()
-	_panel.position = Vector2(250, 70)
-	_panel.size = Vector2(780, 512)
+	_panel.position = Vector2(250, 52)
+	_panel.size = Vector2(780, 600)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PANEL_BG
 	sb.border_color = PANEL_EDGE
@@ -91,9 +96,44 @@ func _build() -> void:
 	_foot.position = Vector2(38, 468)
 	_foot.add_theme_font_size_override("font_size", 15)
 	_foot.add_theme_color_override("font_color", DIM)
-	_foot.text = "R  run it back          L  back to the lobby"
 	_panel.add_child(_foot)
 
+	_retry_btn = _action_button("RUN IT BACK", GOLD, Vector2(38, 526), true)
+	_panel.add_child(_retry_btn)
+	_lobby_btn = _action_button("BACK TO THE LOBBY", LIT, Vector2(402, 526), false)
+	_panel.add_child(_lobby_btn)
+
+
+## A tappable row for a phone: touch arrives as an emulated mouse press.
+func _action_button(text: String, col: Color, at: Vector2, again: bool) -> Button:
+	var b := Button.new()
+	b.position = at
+	b.size = Vector2(340, 50)
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	Chrome.btn(b, Color(0.09, 0.085, 0.11), col)
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", col)
+	b.add_theme_color_override("font_hover_color", col.lightened(0.25))
+	b.pressed.connect(_choose.bind(again))
+	return b
+
+
+## Leave the sheet the only two ways there are: another run, or the lobby.
+func _choose(again: bool) -> void:
+	if not _open:
+		return
+	if again:
+		retry_pressed.emit()
+	else:
+		lobby_pressed.emit()
+
+
+## The run is still over: a hidden sheet comes straight back.
+func reopen() -> void:
+	if not _open:
+		_open = true
+	visible = true
 ## rows: [[label, value, tone], ...] where tone is "lit" | "gold" | "red" | "dim".
 func open(reason: String, sub: String, rows: Array, ap_earned: int, new_achs: Array) -> void:
 	_open = true
@@ -130,6 +170,8 @@ func open(reason: String, sub: String, rows: Array, ap_earned: int, new_achs: Ar
 		line.add_child(v)
 		_rows.add_child(line)
 
+	_foot.text = ("A  run it back          B  back to the lobby   -  or tap a button" if Pad.touch_active
+		else "ENTER / R  run it back          ESC / L  back to the lobby")
 	_ap_lbl.text = "+%d achievement points banked this run" % ap_earned
 	if new_achs.is_empty():
 		_ach_lbl.text = "No new entries in the Ticker. The dungeon noticed anyway."
@@ -156,6 +198,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif k == KEY_L:
 		get_viewport().set_input_as_handled()
 		lobby_pressed.emit()
-	elif k == KEY_ESCAPE:
+	elif k == KEY_L or k == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		close()
+		lobby_pressed.emit()              # back NEVER drops you on a dead floor
+	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
+		get_viewport().set_input_as_handled()
+		retry_pressed.emit()

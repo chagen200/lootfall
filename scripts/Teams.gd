@@ -16,7 +16,7 @@ extends RefCounted
 ## yet - it can hurt nobody and be hurt by nobody, which makes a mid-join safe.
 
 const UNASSIGNED := 0
-const TEAM_SIZE := 4          # fireteam cap; a 64-crawl is 16 of these
+const TEAM_SIZE := 4          # fireteam CAP (a full 64-crawl is 16); the live size is Net.fire_team, 1 by default
 const SQUAD_SEATS := 8        # squads in a mixed drop; everyone past them lands alone
 const SOLO_SIZE := 1
 const SPOILS_SHARE := 0.5     # the killer takes half of what the victim carried

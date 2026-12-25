@@ -544,17 +544,32 @@ real capacity), `Teams.assign_party` puts everyone on one team, so nobody can hu
 anybody even before the truce flag. Mixed/teams/solo still open the full
 sixty-four-crawl PvPvE floor.
 
-**The default drop is FIRE TEAMS** (Chase, 2026-12-23: team attack off by default).
-`Net.drop_mode` ships as `teams`, so a fresh lobby never opens on a free-for-all and
-friendly fire can never be on inside a squad — `Teams.can_hurt` refuses same-team
+**The default drop is LONE CRAWLERS, and team attack is OFF** (Chase, 2026-12-25:
+"team attack shouldn't be on by default and team size should be 1 unless they want
+to fill team"). `Net.drop_mode` ships as `teams` with `Net.fire_team = 1`, so a fresh
+lobby seats every crawler alone; the host raises the **TEAM** chip on the intake board
+to 2-4 to fill fireteams. `Rules.FLAGS.pvp_on` ships **false** - the host opts into
+hunts with the `hunter_games` event on the switchboard (`truce` is the shipped
+default). Offline the same TEAM chip (and Options > TEAM SIZE) sets `GameState.crew_size`
+(0 by default, max 3 AI crewmates). Friendly fire can never be on inside a squad — `Teams.can_hurt` refuses same-team
 damage at the *model* level, not in a menu. `mixed` and `solo` remain one button away
 on the intake chip for a deliberate deathmatch.
 
-**Breathing floors** - `FloorManager.arena_extent(floor)`: 1900 half-width on floor
-1, tightening 75px per floor to 1150 by floor 11 (prestige holds at 1150). A floor
-is a place to search, not a room to cross (Chase, 2026-12-23: big floors). FloorArt
+**Breathing floors** - `FloorManager.arena_extent(floor)`: 2400 half-width on floor
+1, tightening 80px per floor to 1600 at floor 11 (prestige holds there). A floor
+is a place to search, not a room to cross (Chase, 2026-12-23: big floors; 2026-12-25:
+bigger still, "exits shouldn't be so close to find and floors should be larger"). FloorArt
 (tiles/rubble/blocks/wall band/vignette), `Exits.plan(..., scale)`, `Safehouse.spot(...,
-scale)`, the wave spawn ring (`ring_k`) and the radar rim all scale off that one number.
+scale)`, the wave spawn ring (`ring_k`) and the radar rim all scale off that one number;
+FloorArt's theme counts scale with deck area (`_density`, tuned on the old 1225).
+
+**The stairs are a hunt (2026-12-25).** The main stair is never nearer than ~half the
+deck (`Exits.plan` r_min 520+ layout units, i.e. ~1130 px on floor 1) and bonus routes
+ring the rim; the base reveal radius is 300 / 220 / 170 / 130 px by depth (was
+420 / 300 / 210 / 150), the safehouse door is drawn only within `Safehouse.DISCOVER`
+170 px (was 240) and never lands nearer the drop than 300 x scale. The Lantern, the
+Grave Lantern and a goblin's nose are what find the stairs; the camera sits closer
+(`Player.CAM_ZOOM` 1.32, was 1.12).
 The pure functions keep their historical defaults, so seeded layouts outside the game
 are byte-identical.
 
@@ -590,8 +605,10 @@ crawl with you. They are **real players** — the same `Player.gd`, the same
 loot/pack/damage code paths — flagged `is_bot` so the roster, save and netcode
 never confuse them for humans.
 
-- **Crew of three**, named from `Defs.CREW_NAMES`, random race/class/look so the
-  party reads as a party, not mannequins.
+- **Crew of zero to three** - zero by default (a crawler drops alone; the player fills
+  the team with `GameState.crew_size` via the TEAM chip / Options > TEAM SIZE), named
+  from `Defs.CREW_NAMES`, random race/class/look so the party reads as a party, not
+  mannequins.
 - **Brains** (`scripts/Crew.gd`, one Node per crawler): follow-the-leader
   drift, opportunistic attacks on whatever the leader is shooting, pact
   discipline (they never hit you, they honour sworn pacts), and a **grudge

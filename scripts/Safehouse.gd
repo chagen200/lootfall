@@ -11,7 +11,7 @@ extends Node2D
 ## without building a scene.
 
 const RADIUS := 62.0           # how close you must stand to use it
-const DISCOVER := 240.0        # how close you must come before the door is even drawn
+const DISCOVER := 170.0        # how close you must come before the door is even drawn
 const WARD := 96.0             # monsters are thrown back to this ring
 const REST_HP := 4.0           # hp per second while resting in your own house
 const CLAIM_PRICE := 300       # one-time, permanent, paid in run gold
@@ -61,10 +61,12 @@ static func spot(floor_num: int, seed_v: int, scale := 1.0) -> Vector2:
 	h = absi(h)
 	var x: float = (float(h % 1200) - 600.0) * scale
 	var y: float = (float((h / 13) % 900) - 450.0) * scale
-	# keep clear of the spawn ring so you never spawn on top of the door
+	# keep clear of the spawn ring so you never spawn on top of the door - and on a
+	# big deck the door sits a real walk from the drop (Chase, 2026-12-25)
 	var v := Vector2(x, y)
-	if v.length() < 210.0:
-		v = v.normalized() * 260.0
+	var near: float = maxf(210.0, 300.0 * scale)
+	if v.length() < near:
+		v = v.normalized() * (near + 50.0)
 	return v
 
 static func claim_price() -> int:

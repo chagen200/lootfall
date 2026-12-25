@@ -47,6 +47,26 @@ var settings := {"shake": true, "numbers": true, "dressing": true, "tracker": tr
 
 ## The rig flipped a feel switch - live listeners (floor dressing, the air) rebuild.
 signal settings_changed(key: String, value: bool)
+## A named choice (not a bool) changed: "crew_size" or "touch_controls".
+signal choice_changed(key: String, value)
+
+## AI crewmates that drop with you offline: 0 by default - a crawler drops ALONE
+## unless the player fills the team (0..3, so a team is 1..4).
+var crew_size := 0
+const CREW_MAX := 3
+## On-screen pad: "auto" (touchscreen only), "on" (always), "off" (never).
+var touch_controls := "auto"
+const TOUCH_CHOICES := ["auto", "on", "off"]
+
+func set_crew_size(n: int) -> void:
+	crew_size = clampi(n, 0, CREW_MAX)
+	save_game()
+	choice_changed.emit("crew_size", crew_size)
+
+func set_touch_controls(v: String) -> void:
+	touch_controls = String(TOUCH_CHOICES[maxi(TOUCH_CHOICES.find(String(v).to_lower()), 0)])
+	save_game()
+	choice_changed.emit("touch_controls", touch_controls)
 
 func setting(key: String) -> bool:
 	return bool(settings.get(key, true))
@@ -414,6 +434,8 @@ func save_game() -> void:
 		"reforges": reforges,
 		"look": look,
 		"sound_off": sound_off,
+		"crew_size": crew_size,
+		"touch_controls": touch_controls,
 		"settings": settings,
 		"first_run_done": first_run_done,
 		"hud_layout": hud_layout,
@@ -454,6 +476,8 @@ func load_game() -> bool:
 	bounty_prog = d.get("bounty_prog", {})
 	bounties_done = int(d.get("bounties_done", 0))
 	sound_off = bool(d.get("sound_off", false))
+	crew_size = clampi(int(d.get("crew_size", 0)), 0, CREW_MAX)
+	touch_controls = String(TOUCH_CHOICES[maxi(TOUCH_CHOICES.find(String(d.get("touch_controls", "auto")).to_lower()), 0)])
 	# Settings merge over defaults so an old save (no settings key) still boots
 	# with every option on, and future keys land at their default instead of nil.
 	var saved_settings = d.get("settings", {})

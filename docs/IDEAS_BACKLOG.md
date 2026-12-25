@@ -42,3 +42,9 @@
 - **Audio:** `assets/audio/music/` and `assets/audio/sfx/` are EMPTY; everything is synthesised at runtime in `Sfx.gd`. A music bed is the cheapest "stylish" win.
 - **UI motion:** only `TitleScreen.gd` and `Sfx.gd` use tweens; every screen (Intake, Shop, Vault, Bounty) snaps open with no slide/pop/select pulse.
 - **Pace numbers to review:** player base speed 240 px/s, arena half-width 1900 → ~16s to cross; trash arrives in fixed waves. Faster base speed / denser waves is the "quick pace" lever, but it moves balance numbers — decide before tuning.
+
+
+## Parked 2026-12-25 (session 6) - Chase, stream of consciousness
+- **Tower siege floor (design seed, not scheduled):** one floor shaped as a defended tower - waves hold the open courtyard, the stair is at the top, the fight is a siege. Fits the "big open areas for big battles" layout work; needs its own floor script (waves + a hold timer), not just art.
+- **Enclosed, maze-like areas next to big open arenas (in flight 2026-12-25):** "more closed-in areas, maze like, and big open areas for big battles". The deck layout moves from scattered blocks toward corridors/pockets plus open plazas.
+- **On-screen controls vs touch (done 2026-12-25):** Options > TOUCH CONTROLS (auto / on / off) so a player never gets both when they do not want them.

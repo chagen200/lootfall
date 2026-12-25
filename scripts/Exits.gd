@@ -45,12 +45,12 @@ static func cap(prestige_unlocked: bool) -> int:
 ## have to walk the whole deck to find a way down. (Chase, 2026-12-23.)
 static func reveal_at(f: int) -> float:
 	if f <= 2:
-		return 420.0
-	if f <= 5:
 		return 300.0
+	if f <= 5:
+		return 220.0
 	if f <= 8:
-		return 210.0
-	return 150.0
+		return 170.0
+	return 130.0
 
 ## How much further a crawler can spot a way down. Base eyes are nearly blind on
 ## a floor this size; the things that actually find the stairs are the house
@@ -71,10 +71,12 @@ static func plan(f: int, floor_seed: int, scale := 1.0) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(floor_seed) * 7919 + f * 104729 + 13
 	var total := count(f)
-	# deeper = further out, so you have to actually hunt
+	# The outer half of the deck (Chase, 2026-12-25: "exits should not be so close to find").
+	# In layout units (scaled by extent / 1100): the main stair is never nearer than
+	# ~half the deck, bonuses ring the rim. Deeper = further out, so you have to hunt.
 	var t := clampf(float(f - 1) / 9.0, 0.0, 1.0)
-	var r_min := lerpf(340.0, 700.0, t)
-	var r_max := lerpf(640.0, 1010.0, t)
+	var r_min := lerpf(520.0, 600.0, t)
+	var r_max := lerpf(920.0, 1000.0, t)
 	var base_ang := rng.randf_range(0.0, TAU)
 	var reveal := reveal_at(f)
 	var out: Array = []
@@ -95,6 +97,15 @@ static func plan(f: int, floor_seed: int, scale := 1.0) -> Array:
 			"found": false,
 		})
 	return out
+
+## Distance of the main stair from the drop on a deck of `extent` half-width.
+static func main_min_distance(f: int, extent: float) -> float:
+	var p := plan(f, 12345, extent / 1100.0)
+	for e in p:
+		if bool(e.get("main", false)):
+			return (e["pos"] as Vector2).length()
+	return 0.0
+
 
 ## Human-readable requirement, for the HUD line and the proximity prompt.
 static func label(e: Dictionary) -> String:
