@@ -119,6 +119,11 @@ var _stasis := false             # parked on the way down until the floor's bell
 var _stowed := {}                # slot -> item id bought mid-floor, waits for the safe room
 var _house_interior = null       # the walkable room behind the front door (E)
 ## FLOOR ZERO (the surface hub): the town between the lobby and the crawl.
+## The hub camera is closer than the old whole-town frame and eases after the
+## crawler, so the town reads on a phone; its limits keep every station reachable.
+const SURFACE_CAM_ZOOM := 1.2
+const SURFACE_CAM_LEAD := -46.0
+var _surface_cam: Camera2D = null   # the easing hub camera (null in the crawl)
 var _surface_node = null         # the hub scene while the crawler is topside
 var _at_surface := false         # QA: --surface starts on Floor Zero (needs a --pick)
 var _surface_shot := false       # QA: --surface-shot drops there and captures it
@@ -2446,14 +2451,22 @@ func _enter_surface() -> void:
     player.room_rect = _surface_node.room_rect_global()   # the plaza is the pen
     player.global_position = FLOOR_ZERO.SPAWN
     player.health = player.max_health
-    ## A fixed camera frames the whole town at once - a hub is a place you look at,
-    ## not a corridor the body drags the frame through.
+    ## A closer camera that eases after the crawler - the town reads at phone size,
+    ## and the plaza limits keep every station inside reach as you walk it.
     var scam := Camera2D.new()
     scam.name = "SurfaceCam"
-    scam.position = Vector2(0.0, 150.0)
-    scam.zoom = Vector2(0.62, 0.62)
+    var plaza: Rect2 = _surface_node.room_rect_global()
+    scam.limit_left = int(plaza.position.x)
+    scam.limit_top = int(plaza.position.y)
+    scam.limit_right = int(plaza.end.x)
+    scam.limit_bottom = int(plaza.end.y)
+    scam.position_smoothing_enabled = true
+    scam.position_smoothing_speed = 6.0
+    scam.zoom = Vector2(SURFACE_CAM_ZOOM, SURFACE_CAM_ZOOM)
+    scam.global_position = player.global_position + Vector2(0.0, SURFACE_CAM_LEAD)
     add_child(scam)
     scam.make_current()
+    _surface_cam = scam
 
     _sound_applied = true
     var sfx = get_node_or_null("/root/Sfx")
@@ -2487,7 +2500,8 @@ func _leave_surface() -> void:
         _tutorial = null
     var scam := get_node_or_null("SurfaceCam")
     if scam != null:
-        scam.queue_free()          # the fixed hub camera; the crawl's own camera takes over
+        scam.queue_free()          # the hub camera; the crawl's own camera takes over
+    _surface_cam = null
     if is_instance_valid(_surface_node):
         _surface_node.queue_free()
         _surface_node = null
@@ -2500,6 +2514,8 @@ func _leave_surface() -> void:
 func _surface_tick(delta: float) -> void:
     if not is_instance_valid(_surface_node) or not is_instance_valid(player):
         return
+    if is_instance_valid(_surface_cam):
+        _surface_cam.global_position = player.global_position + Vector2(0.0, SURFACE_CAM_LEAD)
     var spot: String = _surface_node.hotspot_at(player.global_position)
     _surface_node.set_focus(spot)
     _surface_node.tick_train(player, delta)

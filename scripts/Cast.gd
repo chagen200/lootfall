@@ -13,6 +13,7 @@ var life := 0.35
 var _t := 0.0
 var _pierce := 1
 var _hit := {}
+var _prev := Vector2.ZERO
 var _caster = null
 
 func _ready() -> void:
@@ -32,6 +33,7 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 	world.add_child(self)
 	if is_instance_valid(caster):
 		global_position = caster.global_position
+	_prev = global_position
 	match kind:
 		"nova":
 			_nova()
@@ -56,6 +58,7 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if kind == "bolt":
+		_prev = global_position
 		position += dir * float(data.get("speed", 600.0)) * delta
 		_bolt_hits()
 		if _t > 1.5 or _pierce <= 0:
@@ -138,15 +141,32 @@ func _maw() -> void:
 		_caster.give_iframes(0.3)
 	life = 0.55
 
+## Swept test: the bolt moves fast enough that a frame step (20-40px on a phone)
+## can clear a monster's hit radius entirely, so sample the SEGMENT the head just
+## crossed, not the point it landed on. This is what stops a fireball tunnelling
+## straight through a body without ever registering the hit.
 func _bolt_hits() -> void:
+	var a := _prev
+	var b := global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var id := e.get_instance_id()
 		if _hit.has(id):
 			continue
-		if global_position.distance_to(e.global_position) <= float(e.hit_radius) + 12.0:
+		if _seg_point_dist(e.global_position, a, b) <= float(e.hit_radius) + 12.0:
 			_hit[id] = true
 			e.take_damage(int(round(dmg)), global_position - dir * 6.0)
 			_pierce -= 1
+			if _pierce <= 0:
+				return
+
+## Shortest distance from point `p` to the segment a->b.
+func _seg_point_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 0.000001:
+		return p.distance_to(a)
+	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
 # ---- look ------------------------------------------------------------
 func _draw() -> void:
 	var a := clampf(1.0 - _t / maxf(0.001, life), 0.0, 1.0)
