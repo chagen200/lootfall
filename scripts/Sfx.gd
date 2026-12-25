@@ -205,6 +205,45 @@ func _apply_drops() -> void:
 				_bank[key] = s
 				_dropped.append(String(key))
 			break
+	# Anything else sitting in the folder is a sound too: a new file is a new key,
+	# and <name>_1..N become random variants that play("<name>") rotates through.
+	var dir := DirAccess.open(SFX_DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		var base := String(f)
+		if base.ends_with(".import"):
+			base = base.trim_suffix(".import")
+		var ext := base.get_extension().to_lower()
+		if ext != "wav" and ext != "ogg" and ext != "mp3":
+			continue
+		var stem := base.get_basename()
+		if _bank.has(stem):
+			continue
+		var s = load(SFX_DIR + base)
+		if s is AudioStream:
+			_bank[stem] = s
+			_dropped.append(stem)
+	_build_variants()
+
+var _variants: Dictionary = {}   # "swing" -> ["swing_1", "swing_2", ...]
+
+func _build_variants() -> void:
+	_variants.clear()
+	for key in _bank.keys():
+		var k := String(key)
+		var us := k.rfind("_")
+		if us <= 0:
+			continue
+		var tail := k.substr(us + 1)
+		if not tail.is_valid_int():
+			continue
+		var stem := k.substr(0, us)
+		if not _variants.has(stem):
+			_variants[stem] = []
+		_variants[stem].append(k)
+	for stem in _variants.keys():
+		_variants[stem].sort()
 
 func _music_drop(tag: String) -> AudioStream:
 	for ext in [".ogg", ".wav"]:
@@ -263,13 +302,19 @@ func sound_names() -> Array:
 ## Fire a synth by name. Pitch wobble keeps repeated swings from machine-gunning
 ## into one flat tone.
 func play(name: String, db := 0.0, pitch := 0.06, center := 1.0) -> void:
-	if muted or not _bank.has(name):
+	if muted:
 		return
-	if _pool.is_empty():
+	var key := name
+	if _variants.has(name):
+		var vs: Array = _variants[name]
+		key = String(vs[randi() % vs.size()])
+	elif not _bank.has(name):
+		return
+	if not _bank.has(key) or _pool.is_empty():
 		return
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
-	p.stream = _bank[name]
+	p.stream = _bank[key]
 	p.volume_db = -6.0 + db
 	p.pitch_scale = clampf(center + randf_range(-pitch, pitch), 0.5, 2.0)
 	p.play()
@@ -600,9 +645,16 @@ func _trk_defeat() -> AudioStreamWAV:
 	parts.append(_offset(drone, 3.2, total))
 	return _track_wav(_mix(parts), false)
 
-func _music_track(key: String) -> AudioStreamWAV:
+func _music_track(key: String) -> AudioStream:
 	if _music_cache.has(key):
 		return _music_cache[key]
+	var drop := _music_drop(key)
+	if drop == null and key.begins_with("floor_"):
+		# fewer real tracks than floors: cycle what's there instead of synth
+		drop = _music_drop("floor")
+	if drop != null:
+		_music_cache[key] = drop
+		return drop
 	var stream: AudioStreamWAV
 	if key == "title":
 		stream = _trk_title()
@@ -623,7 +675,7 @@ func _music_track(key: String) -> AudioStreamWAV:
 
 ## Start (or keep) a music track by tag. "floor" builds the groove for the
 ## given depth; "" fades everything out. Returns the built stream or null.
-func music(tag: String, depth := 1) -> AudioStreamWAV:
+func music(tag: String, depth := 1) -> AudioStream:
 	_music_wanted = tag
 	_music_depth = depth
 	if _music_player == null or _muted:
@@ -648,7 +700,7 @@ func music(tag: String, depth := 1) -> AudioStreamWAV:
 	return stream
 
 ## A one-shot fanfare over the music (victory / defeat stings).
-func sting(which: String) -> AudioStreamWAV:
+func sting(which: String) -> AudioStream:
 	if _sting_player == null or _muted:
 		return null
 	var stream := _music_track(which)

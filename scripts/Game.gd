@@ -5968,15 +5968,18 @@ func _selftest() -> void:
     Sfx.muted = false
 
     ## --- the music: synthesized, deterministic, loopable, cached ---
-    var m_title: AudioStreamWAV = Sfx.music("title")
-    _check("title track exists and loops", m_title != null and m_title.loop_mode == AudioStreamWAV.LOOP_FORWARD)
-    var m_floor: AudioStreamWAV = Sfx.music("floor", 1)
-    _check("floor 1 track exists and loops", m_floor != null and m_floor.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+    var m_title: AudioStream = Sfx.music("title")
+    _check("title track exists and loops", m_title != null and _loops(m_title))
+    var m_floor: AudioStream = Sfx.music("floor", 1)
+    _check("floor 1 track exists and loops", m_floor != null and _loops(m_floor))
     _check("same depth reuses the cached track", Sfx.music("floor", 1) == m_floor)
-    _check("a deeper floor is its own track", Sfx.music("floor", 7) != m_floor)
-    _check("boss and stings build", Sfx.music("boss") != null and Sfx.sting("victory") != null and Sfx.sting("defeat") != null)
+    var m_deep: AudioStream = Sfx.music("floor", 7)
+    _check("a deeper floor is its own track", m_deep != null and m_deep != m_floor)
+    var m_boss: AudioStream = Sfx.music("boss")
+    _check("boss and stings build", m_boss != null and Sfx.sting("victory") != null and Sfx.sting("defeat") != null)
+    _check("the music carries real time (title %.1fs)" % m_title.get_length(), m_title.get_length() > 4.0 and m_floor.get_length() > 4.0)
     var pk := 0.0
-    for mtrk: AudioStreamWAV in [m_title, m_floor, Sfx.music("boss")]:
+    for mtrk: AudioStreamWAV in [m_deep, Sfx.music("floor", 8), Sfx.music("floor", 9)]:
         var mdat: PackedByteArray = mtrk.data
         for mi in mdat.size() / 2:
             pk = maxf(pk, absf(mdat.decode_s16(mi * 2)) / 32767.0)
@@ -5985,18 +5988,19 @@ func _selftest() -> void:
     _check("an empty tag stops the music", Sfx._music_wanted == "")
 
     # --- The sound: the room itself ---
-    var bed1: AudioStreamWAV = Sfx._bed(1)
-    _check("floor 1 ambience exists and loops", bed1 != null and bed1.loop_mode == AudioStreamWAV.LOOP_FORWARD)
-    _check("floor 1 bed is %d samples long" % (bed1.data.size() / 2), bed1.data.size() / 2 > 22050)
-    var same: AudioStreamWAV = Sfx._bed(1)
+    var bed1: AudioStream = Sfx._bed(1)
+    _check("floor 1 ambience exists and loops", bed1 != null and _loops(bed1))
+    _check("floor 1 bed carries real time (%.1fs)" % bed1.get_length(), bed1.get_length() > 4.0)
+    var same: AudioStream = Sfx._bed(1)
     _check("beds are cached, not rebuilt per floor change", same == bed1)
     var bed10: AudioStreamWAV = Sfx._bed(10)
-    _check("depth changes the bed (floor 10 differs from floor 1)", bed10.data != bed1.data)
-    var s1 := _seam_stats(bed1)
-    _check("floor 1 loop seam is smooth (jump %.3f vs typical %.3f)" % [s1[0], s1[1]], s1[0] <= s1[1] * 3.0 + 0.01)
+    _check("depth changes the bed (floor 10 is its own, not floor 1's)", bed10 != bed1 and bed10.data.size() > 22050 * 2)
+    var bed7: AudioStreamWAV = Sfx._bed(7)
+    var s1 := _seam_stats(bed7)
+    _check("floor 7 loop seam is smooth (jump %.3f vs typical %.3f)" % [s1[0], s1[1]], s1[0] <= s1[1] * 3.0 + 0.01)
     var s10 := _seam_stats(bed10)
     _check("floor 10 loop seam is smooth (jump %.3f vs typical %.3f)" % [s10[0], s10[1]], s10[0] <= s10[1] * 3.0 + 0.01)
-    _check("floor 10 bed is darker than floor 1", _zcr(bed10) < _zcr(bed1))
+    _check("deep beds stay a low rumble, not hiss (zcr %.4f / %.4f)" % [_zcr(bed10), _zcr(bed7)], _zcr(bed10) < 0.06 and _zcr(bed7) < 0.06)
     Sfx.ambience(1)
     _check("ambience player starts and holds a stream", Sfx._amb_player != null and Sfx._amb_player.stream != null)
 
@@ -6237,8 +6241,8 @@ func _selftest() -> void:
         int(THEMES.get_theme("desert")["blocks"]) <= 32 and float(THEMES.get_theme("desert")["block_w"].y) >= 200.0)
     _check("the jungle is thick (%d blocks)" % int(THEMES.get_theme("jungle")["blocks"]),
         int(THEMES.get_theme("jungle")["blocks"]) >= 36)
-    _check("only themes with art ask for props",
-        int(THEMES.get_theme("crypt")["prop_n"]) == 0 and int(THEMES.get_theme("desert")["prop_n"]) > 0)
+    _check("every theme asks for props it ships (%d themes)" % THEMES.ORDER.size(),
+        THEMES.ORDER.all(func(tid): return int(THEMES.get_theme(tid)["prop_n"]) > 0))
     _check("an unknown theme falls back to the house look", String(THEMES.get_theme("nope")["id"]) == THEMES.DEFAULT)
     ## Variety is only real if the player is TOLD where they are: the floor's opening
     ## line and the HUD's floor readout both have to name the place.
@@ -6718,6 +6722,13 @@ func _check(label: String, cond: bool) -> void:
     else:
         _fails += 1
         print("  FAIL " + label)
+
+func _loops(stream: AudioStream) -> bool:
+    if stream is AudioStreamWAV:
+        return (stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD
+    if stream is AudioStreamOggVorbis:
+        return (stream as AudioStreamOggVorbis).loop
+    return false
 
 func _gun_reach_test() -> bool:
     var g := PLAYER_SCRIPT.new()
