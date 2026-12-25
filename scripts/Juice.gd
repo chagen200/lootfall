@@ -79,6 +79,9 @@ func damage_hit(parent: Node, pos: Vector2, dmg: int, crit: bool = false, is_pla
         hitstop(45, 0.14)
         return
     if crit:
+        var s := get_node_or_null("/root/Sfx")
+        if s != null:
+            s.play("crit", -2.0)
         number(parent, pos, "%d!" % dmg, Color(1.0, 0.85, 0.25), 30)
         burst(parent, pos, Color(1.0, 0.8, 0.3), 14, 38.0, 0.4)
         ring(parent, pos, Color(1.0, 0.8, 0.35), 44.0, 0.4)
