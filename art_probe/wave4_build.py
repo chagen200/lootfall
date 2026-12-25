@@ -52,7 +52,7 @@ ROSTER = {
 PICKS = {
     "thrall":   (0, 0),
     "skeleton": (0, 0),
-    "spider":   (0, 0),
+    "spider":   (0, 2),
     "imp":      (0, 0),
     "troll":    (0, 0),
     "sludge":   (0, 0),
