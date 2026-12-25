@@ -12,6 +12,7 @@ Usage:
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import subprocess
 import sys
@@ -74,8 +75,11 @@ def render(stem: str, timeout: int = 60) -> bool:
     # exits. Kill it on timeout and judge by the file, not the exit (it eats 3
     # minutes per card otherwise).
     before = out.stat().st_mtime if out.exists() else 0.0
+    # Screens play a short slide/fade on open (UIAnim). A shot grabbed on the
+    # first frames would catch them mid-fade, so capture passes opt out.
+    env = dict(os.environ, LF_NO_UIANIM="1")
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, errors="replace", bufsize=1)
+                            text=True, errors="replace", bufsize=1, env=env)
     lines: list[str] = []
     hit = threading.Event()
 

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## Vendor overlay - one stall, one purse, two places it shows up.
 ## Down in the dungeon it spends the gold you are CARRYING and the gear dies with
 ## the run; back in the lobby it spends banked credits and the gear is permanent.
@@ -69,6 +70,7 @@ func _ready() -> void:
 	_build()
 	_refresh()
 
+	UIAnim.open(self)
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)

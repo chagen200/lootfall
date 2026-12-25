@@ -106,6 +106,12 @@ var snare_time := 0.0          # jungle spores / asylum wails slow the legs
 var snare_mult := 1.0
 var _dash_cd := 0.0
 var _dash_time := 0.0
+## Dash-end settle: a short compress + forward skid after the burst stops, so the
+## dash lands instead of snapping to a dead stop.
+const SETTLE_TIME := 0.16
+var _settle_t := 0.0
+## Normalised direction a blow came FROM; the hit pose recoils away from it.
+var _hit_dir := Vector2.ZERO
 var _dash_dir := Vector2.ZERO
 var _iframes := 0.0
 var _pvp_grace := 0.0        # a fresh drop cannot be jumped the instant it lands
@@ -248,6 +254,13 @@ func _physics_process(delta: float) -> void:
     if _dash_time > 0.0:
         _dash_time = max(0.0, _dash_time - delta)
         velocity = _dash_dir * speed * 2.6
+        if _dash_time == 0.0:
+            _settle_t = SETTLE_TIME
+            if health > 0 and is_inside_tree():
+                if Juice != null:
+                    Juice.dash_trail(get_parent(), global_position - _dash_dir * 30.0, global_position, Color(0.55, 0.8, 1.0, 0.8), 3)
+                    Juice.ring(get_parent(), global_position + Vector2(0, 8), Color(0.6, 0.85, 1.0, 0.7), 26.0, 0.24, 2.0)
+                SparkleFX.burst(get_parent(), global_position + Vector2(0, 8), "fx/dust", 1.0, 0.4, Color(0.8, 0.86, 1.0))
     else:
         velocity = dir.normalized() * speed * (snare_mult if snare_time > 0.0 else 1.0)
         if _lunge_t > 0.0:
@@ -257,6 +270,7 @@ func _physics_process(delta: float) -> void:
     _lunge_t = max(0.0, _lunge_t - delta)
     _recoil_t = max(0.0, _recoil_t - delta)
     _commit = max(0.0, _commit - delta)
+    _settle_t = max(0.0, _settle_t - delta)
     snare_time = max(0.0, snare_time - delta)
     move_and_slide()
 
@@ -796,6 +810,8 @@ func take_pvp_damage(amount: int, from_team: int = -1, from_id: int = 0, _from: 
     invuln = true
     _flash = 0.12
     _shake = 1.0
+    if _from != Vector2.ZERO:
+        _hit_dir = (global_position - _from).normalized()
     _set_anim("hit", 0.18)
     hurt.emit()
     if Sfx != null:
@@ -816,6 +832,8 @@ func join_drop(team: int, grace: float = 3.0) -> void:
 func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "") -> void:
     if by_name != "":
         last_hit_by = by_name
+    if _from != Vector2.ZERO:
+        _hit_dir = (global_position - _from).normalized()
     if invuln or sheltered or stasis:
         return                # a doorway is a doorway: nothing reaches you here
     var board: float = Rules.mult("damage_taken") if Rules != null else 1.0
@@ -829,6 +847,8 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
     invuln = true
     _flash = 0.12
     _shake = 1.0
+    if _from != Vector2.ZERO:
+        _hit_dir = (global_position - _from).normalized()
     _set_anim("hit", 0.18)
     hurt.emit()
     if Sfx != null:
@@ -861,9 +881,19 @@ func _draw() -> void:
         "cast":
             pose_s = 1.34 + 0.09 * sin(prog * PI)
         "hit":
-            pose_at = Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
+            ## Recoil AWAY from the blow: a short directional snap plus a hair of
+            ## shake, and a small squash that says "that landed".
+            var hk: float = sin(prog * PI)
+            pose_at = _hit_dir * (7.0 * hk) + Vector2(randf_range(-1.2, 1.2), randf_range(-1.2, 1.2))
+            pose_s = 1.34 * (1.0 - 0.06 * hk)
         "death":
             pose_s = 1.34 * (1.0 - 0.30 * prog)
+    ## Dash-end settle: after the burst stops, the body skids a couple of pixels
+    ## forward and squashes before springing back to its full height.
+    if _settle_t > 0.0:
+        var st: float = _settle_t / SETTLE_TIME
+        pose_at += facing * (5.0 * st * st)
+        pose_s *= 1.0 - 0.08 * st * st
     # Idle life: a breathing rise/fall + a hair of sway, killed the instant the
     # hero moves or plays a one-shot so it never fights the walk cycle.
     if idle_clock > 0.0 and anim_state == "":

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## The Vault overlay - the lobby's long game.
 ## Six permanent upgrades bought with banked credits. Every rank survives death
 ## because ranks live in GameState.vault and Player._apply_ranks() folds them in
@@ -26,6 +27,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 func _build() -> void:
 	_root = Control.new()

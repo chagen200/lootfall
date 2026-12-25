@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## The Look - cosmetic customization, opened from the lobby with C.
 ## Two rows and no disguise: SKIN (the body you wear) and COLOR (the ring you
 ## stand on). The body is real finished art - picked whole, never tinted - and the
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_refresh()
 	# earn something while the sheet is open and the swatch row lights up live
 	Achievements.achievement_unlocked.connect(func(_id, _nm, _ap): _on_unlock())
+	UIAnim.open(self)
 
 ## Achievements the save owns - the gate for locked skins and rings.
 func _unlocked() -> Array:

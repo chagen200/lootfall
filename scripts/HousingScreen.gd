@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## YOUR HOUSE - the surface's housing desk. Same rules the dungeon door obeys
 ## (Safehouse.gd owns them), but paid in BANKED credits because on the surface there
 ## is no run gold to spend: a house bought in town is the permanent version of the
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_build()
 	_refresh()
 
+	UIAnim.open(self)
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)

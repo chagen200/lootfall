@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## Bounty board overlay - the lobby face of the grind.
 ## Shows a rolling board of repeatable contracts, lets you take up to three,
 ## and shows the ones you owe progress on. State lives in GameState so a
@@ -28,6 +29,7 @@ func _ready() -> void:
 	_offers = Quests.board(depth, 6, salt)
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 func _build() -> void:
 	_root = Control.new()

@@ -545,11 +545,14 @@ func _make_disguise_sprite() -> void:
     _disguise = Sprite2D.new()
     var tex: Texture2D = load(path)
     _disguise.texture = tex
-    # sit the chest's VISIBLE bottom on the ground point: the 64px prop cell has
-    # 20px of empty padding under the chest, so a fixed -23 offset left the
-    # sleeping mimic hovering above its own shadow (same bug as the floor chests).
+    # sit the chest's VISIBLE bottom on the enemy's ground point (the same origin
+    # Ground.contact stamps under it): the 64px prop cell carries ~20px of empty
+    # padding under the chest, so anchoring on the cell edge (or on +32) left the
+    # sleeping mimic hovering above/below its own shadow. Floor chests anchor at
+    # their `at` point, so the disguise must land its art bottom on y = 0 to be
+    # pixel-identical to one.
     var art: Rect2 = SpriteSheets.prop_art(tex, key)
-    _disguise.position = Vector2(0.0, 32.0 - art.end.y)
+    _disguise.position = Vector2(0.0, -art.end.y)
     _disguise.visible = false
     add_child(_disguise)
 

@@ -8,6 +8,7 @@ extends CanvasLayer
 signal retry_pressed
 signal lobby_pressed
 
+const UIAnim := preload("res://scripts/UIAnim.gd")
 const PANEL_BG := Color(0.075, 0.07, 0.095, 1)
 const PANEL_EDGE := Color(0.14, 0.13, 0.18, 1)
 const GOLD := Color(0.95, 0.79, 0.36)
@@ -98,6 +99,7 @@ func open(reason: String, sub: String, rows: Array, ap_earned: int, new_achs: Ar
 	_open = true
 	Sfx.play("open", -6.0)
 	visible = true
+	UIAnim.open(self)
 	if reason == "extract":
 		_title.text = "EXTRACTED"
 		_title.add_theme_color_override("font_color", GOLD)

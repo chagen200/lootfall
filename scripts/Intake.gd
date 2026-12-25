@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## Intake lobby: the choice before every descent.
 ##
 ## Three columns: the RACE WALL (nine real dolls, painted by SelectTile), a lit
@@ -309,6 +310,7 @@ func _ready() -> void:
 	root.add_child(hint)
 
 	_refresh()
+	UIAnim.open(self)
 
 func _header(root: Control, text: String, x: float, kind: String = "") -> void:
 	var h := Label.new()

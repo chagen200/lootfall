@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## THE TICKER - the achievement sheet.
 ## Pure read-out: Achievements.gd owns the defs and the counters, this only draws
 ## them. 24 to a page in a 3x8 grid, A/D to flip, grouped by category colour so a
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_ids = Achievements.all_ids()
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 func _build() -> void:
 	var root := Control.new()

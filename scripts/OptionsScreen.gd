@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## The options sheet (O key) - feel and display toggles that live in the save.
 ## Four switches: screen shake, floating numbers, floor dressing and sound.
 ## Juice and Dressing read GameState.settings live, so a flip takes effect the
@@ -34,6 +35,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 func _build() -> void:
 	var root := Control.new()

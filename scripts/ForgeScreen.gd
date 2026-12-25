@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## The Forge overlay - spent credits become steel that outlives the run.
 ## Every owned item can be tempered up to level 5. Each level past the first
 ## adds 25% to the item's per-stat bonuses, folded in by Items.with_level()
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_ids = _collect()
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 ## Owned gear, ordered by slot then name so the list never jumps around.
 func _collect() -> Array:

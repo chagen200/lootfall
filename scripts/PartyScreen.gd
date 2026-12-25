@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## THE MUSTER - the party sheet.
 ## Co-op is real (Net.gd + RemoteHero.gd); this is the board where a crawler sees
 ## who is down here with them and how to get a friend in. Read-only by design:
@@ -25,6 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 func _build() -> void:
 	var root := Control.new()

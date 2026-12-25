@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 
 ## THE OPENING SCREEN — every run starts at the doors.
 ## A dimmed dungeon-gate backdrop, the sword-and-coin emblem breathing over it,
@@ -52,6 +53,7 @@ func _ready() -> void:
     _fade.mouse_filter = Control.MOUSE_FILTER_IGNORE   # never steal the tap from the root
     root.add_child(_fade)
     Sfx.music("title")
+    UIAnim.open(self)
 
 ## The gate itself: stretched over the frame, dimmed so the mark reads first.
 func _backdrop(root: Control) -> void:

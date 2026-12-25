@@ -1,4 +1,5 @@
 extends CanvasLayer
+const UIAnim := preload("res://scripts/UIAnim.gd")
 ## THE KENNEL - adopt a companion, or send one home.
 ##
 ## Opened from the hub with K. Same skin as the Look: a list on the left, a live
@@ -31,6 +32,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_refresh()
+	UIAnim.open(self)
 
 ## Rows: the whole roster, then one entry to walk alone. The stray row is last so
 ## W/S walks straight past it on the way to the door.
