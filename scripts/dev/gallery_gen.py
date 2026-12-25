@@ -116,7 +116,7 @@ def game_stats() -> dict:
     can never quote a stat older than the code. Falls back to the last
     verified counts if a regex stops matching."""
     fallback = {"races": 9, "classes": 9, "floors": 18, "species": 25,
-                "presets": 8, "achievements": 48}
+                "presets": 8, "achievements": 48, "sfx": 61, "music": 11, "fx": 12}
 
     def keys(path: str, const: str, exclude_prefix: str = "") -> int:
         """Count top-level `"key":` entries of a GDScript dict, ignoring
@@ -162,6 +162,14 @@ def game_stats() -> dict:
         "presets": keys("scripts/Rules.gd", "EVENT_ORDER"),
         "achievements": keys("scripts/Achievements.gd", "DEFS"),
     }
+    # audio + vfx: count what actually ships in the tree, never a stale number
+    def _audio(sub: str) -> int:
+        d = ROOT / "assets" / "audio" / sub
+        return len([f for f in d.iterdir() if f.suffix in (".wav", ".ogg")]) if d.exists() else 0
+    fx_d = ROOT / "assets" / "sprites" / "fx"
+    st["sfx"] = _audio("sfx")
+    st["music"] = _audio("music")
+    st["fx"] = len(list(fx_d.glob("*.png"))) if fx_d.exists() else 0
     fm = (ROOT / "scripts" / "FloorManager.gd").read_text(encoding="utf-8")
     m = re.search(r"PRESTIGE_MAX\s*:=\s*(\d+)", fm)
     if m:
@@ -285,6 +293,8 @@ def main() -> int:
       <span class="stat green"><b>{st['species']}</b> enemy species</span>
       <span class="stat green"><b>{st['presets']}</b> live event presets</span>
       <span class="stat green"><b>{st['achievements']}</b> achievements</span>
+      <span class="stat"><b>{st['sfx']}</b> sound drops &middot; <b>{st['music']}</b> music cues</span>
+      <span class="stat"><b>{st['fx']}</b> animated VFX strips</span>
     </div>
   </header>
   <nav class="filters">
@@ -295,7 +305,7 @@ def main() -> int:
   </section>
   <footer>
     Every frame captured in-engine at 1280&times;720 &mdash; no mockups, no compositing.<br>
-    Godot 4.8 &middot; original sprite art and a full sound bank &middot; original IP, built from scratch.
+    Godot 4.8 &middot; original sprite art, {st['fx']} sprite VFX strips, {st['sfx']} sound drops + {st['music']} music cues &middot; original IP, built from scratch.
   </footer>
 </div>
 <div id="lightbox"><span class="x">CLOSE &times;</span><img src="" alt=""><div class="cap"></div></div>

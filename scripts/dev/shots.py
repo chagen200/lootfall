@@ -15,6 +15,7 @@ from __future__ import annotations
 import pathlib
 import subprocess
 import sys
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "gallery" / "shots"
@@ -65,12 +66,36 @@ SHOT_ARGS = {
 }
 
 
-def render(stem: str, timeout: int = 180) -> bool:
+def render(stem: str, timeout: int = 60) -> bool:
     out = SHOTS / f"{stem}.png"
     args = [str(GODOT), "--path", str(ROOT), "--", f"--shot={out}", *SHOT_ARGS[stem].split()]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
-    ok = out.exists() and "SHOT" in (r.stdout + r.stderr)
-    print(("  ok  " if ok else " FAIL ") + stem + ("" if ok else f"  {(r.stdout + r.stderr)[-300:]}"))
+    # Godot 4.8 windowed runs can hang in audio-device teardown AFTER the PNG is
+    # saved and SHOT is printed - the capture is done, the process just never
+    # exits. Kill it on timeout and judge by the file, not the exit (it eats 3
+    # minutes per card otherwise).
+    before = out.stat().st_mtime if out.exists() else 0.0
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, errors="replace", bufsize=1)
+    lines: list[str] = []
+    hit = threading.Event()
+
+    def _pump() -> None:
+        for ln in proc.stdout:  # type: ignore[union-attr]
+            lines.append(ln)
+            if "SHOT " in ln:
+                hit.set()  # saved - the exit hang no longer matters
+    th = threading.Thread(target=_pump, daemon=True)
+    th.start()
+    hit.wait(timeout)
+    try:
+        proc.wait(timeout=4)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=10)
+    log = "".join(lines)
+    fresh = out.exists() and out.stat().st_mtime > before
+    ok = fresh and "SHOT" in log
+    print(("  ok  " if ok else " FAIL ") + stem + ("" if ok else f"  {log[-300:]}"))
     return ok
 
 
