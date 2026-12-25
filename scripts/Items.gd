@@ -134,6 +134,12 @@ const CONSUMABLES := {
         "price": 60, "color": Color(1.00, 0.90, 0.45), "blurb": "spot ways down 60% further for 18s"},
     "ward_scroll": {"name": "Ward Scroll", "effect": "ward", "amount": 0.5, "seconds": 9.0,
         "price": 65, "color": Color(0.72, 0.65, 1.00), "blurb": "halve damage taken for 9s"},
+    "haste_draught": {"name": "Haste Draught", "effect": "speed", "amount": 0.50, "seconds": 8.0,
+        "price": 80, "color": Color(0.60, 0.95, 1.00), "blurb": "+50% speed for 8s"},
+    "flare_globe": {"name": "Flare Globe", "effect": "reveal", "amount": 1.6, "seconds": 30.0,
+        "price": 95, "color": Color(1.00, 0.72, 0.35), "blurb": "spot ways down 60% further for 30s"},
+    "giant_potion": {"name": "Giant Potion", "effect": "heal", "amount": 150, "price": 140,
+        "color": Color(0.22, 0.95, 0.55), "blurb": "mend 150 HP"},
 }
 
 static func consumable(id: String) -> Dictionary:
@@ -152,7 +158,9 @@ static func consumable_ids() -> Array:
 const SHELF_DEPTH := [
     ["heal_potion", 1], ["speed_draught", 1],
     ["reveal_scroll", 3], ["ward_scroll", 3],
+    ["haste_draught", 4],
     ["greater_potion", 5],
+    ["flare_globe", 6], ["giant_potion", 7],
 ]
 
 static func shelf_for(floor_no: int) -> Array:

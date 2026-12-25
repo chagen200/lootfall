@@ -48,6 +48,8 @@ CARDS = [
      "Floor four, mixed pack, gold chevrons up - every species locked on at once with numbers flying and the radar lighting red. This is the roster when it stops posing and starts hunting you."),
     ("27_skins", "Twelve faces, six stat lines", "combat",
      "Husk, hound, sporeling, wisp, golem, mimic - each rides an existing tier's numbers, so depth gets weirder without a single balance change."),
+    ("43_wave3", "Wave three: eight new faces", "combat",
+     "Thrall, skeleton, spider, imp, troll, sludge, acolyte, hag - eight all-new 4x4 sheets, each riding an existing tier's numbers like the skins before them. Eight new faces, no balance change; the wave-two line (ghoul, revenant, bat, rat, ogre) is now the last one still drawn as silhouettes. The roster stands at {species} faces."),
     ("13_crossroads", "The crossroads", "economy",
      "Standing on a way down: E banks the 120g you are carrying, Q drops to floor 4 for deeper loot. One bar, one gamble."),
     ("41_descent", "The way down opens", "economy",
@@ -109,12 +111,14 @@ def game_stats() -> dict:
     """Pull the live numbers straight out of the GDScript source so the page
     can never quote a stat older than the code. Falls back to the last
     verified counts if a regex stops matching."""
-    fallback = {"races": 9, "classes": 9, "floors": 18, "species": 17,
+    fallback = {"races": 9, "classes": 9, "floors": 18, "species": 25,
                 "presets": 8, "achievements": 48}
 
-    def keys(path: str, const: str) -> int:
+    def keys(path: str, const: str, exclude_prefix: str = "") -> int:
         """Count top-level `"key":` entries of a GDScript dict, ignoring
-        anything nested inside values (brace-depth scan, string-aware)."""
+        anything nested inside values (brace-depth scan, string-aware). Keys
+        beginning with `exclude_prefix` are skipped -- used to collapse the
+        mimic's cosmetic disguises back to one face."""
         src = (ROOT / path).read_text(encoding="utf-8")
         m = re.search(rf"const {const} := \{{", src)
         if not m:
@@ -131,10 +135,11 @@ def game_stats() -> dict:
                     if src[j] == '"':
                         break
                     j += 1
+                name = src[i + 1:j]
                 k = j + 1
                 while k < n and src[k] in " \t":
                     k += 1
-                if depth == 1 and k < n and src[k] == ":":
+                if depth == 1 and k < n and src[k] == ":" and not name.startswith(exclude_prefix):
                     count += 1
                 i = j + 1
                 continue
@@ -148,7 +153,8 @@ def game_stats() -> dict:
     st = {
         "races": keys("scripts/Defs.gd", "RACE_ORDER"),
         "classes": keys("scripts/Defs.gd", "CLASS_ORDER"),
-        "species": keys("scripts/Enemy.gd", "MOB_SCALE"),
+        # mimic_gold/iron/cursed are disguises of the one mimic face, not new species
+        "species": keys("scripts/Enemy.gd", "MOB_SCALE", exclude_prefix="mimic_"),
         "presets": keys("scripts/Rules.gd", "EVENT_ORDER"),
         "achievements": keys("scripts/Achievements.gd", "DEFS"),
     }

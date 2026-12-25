@@ -1793,6 +1793,230 @@
    },
    "seconds": 7.0,
    "created": "2026-12-23T23:44:42"
+  },
+  {
+   "name": "enemy/thrall",
+   "tag": "thrall",
+   "files": [
+    "assets/sprites/enemy/thrall.png",
+    "assets/sprites/enemy/thrall.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, shambling undead thrall, pallid grey flesh, tattered slave rags, milky blind eyes, slack jaw, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, shambling undead thrall, pallid grey flesh, tattered slave rags, milky blind eyes, slack jaw, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-thrall-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 2
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "4cefe48f4182d8ed90bc11deba21667d25912b62f3a5349d3c5278e8feff4706",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/skeleton",
+   "tag": "skeleton",
+   "files": [
+    "assets/sprites/enemy/skeleton.png",
+    "assets/sprites/enemy/skeleton.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, bleached skeleton warrior, cracked bone limbs, notched broken sword, tattered round shield, empty ribcage, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, bleached skeleton warrior, cracked bone limbs, notched broken sword, tattered round shield, empty ribcage, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-skeleton-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 2,
+    "back": 1
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "c5a1b689157e62d8100015248b0e35876d5796b4c7985bfa384a9178931d0125",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/spider",
+   "tag": "spider",
+   "files": [
+    "assets/sprites/enemy/spider.png",
+    "assets/sprites/enemy/spider.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, giant dungeon spider, glossy black chitin, eight jointed legs, cluster of red eyes, dripping fangs, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, giant dungeon spider, glossy black chitin, eight jointed legs, cluster of red eyes, dripping fangs, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-spider-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 1,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "ae18662f7399908302e0483673553fc9285c306896dd1ff70704d9ef5f627ffc",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/imp",
+   "tag": "imp",
+   "files": [
+    "assets/sprites/enemy/imp.png",
+    "assets/sprites/enemy/imp.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, small red imp demon, leathery bat wings, curved horns, whipping tail, toothy grin, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, small red imp demon, leathery bat wings, curved horns, whipping tail, toothy grin, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-imp-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "32896fea22cdbd1b5130bddbcaf18168c968f18e6938c75a551712ec10a1b529",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/troll",
+   "tag": "troll",
+   "files": [
+    "assets/sprites/enemy/troll.png",
+    "assets/sprites/enemy/troll.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, hulking green troll, warty hide, long heavy arms, jutting tusks, crude bone club, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, hulking green troll, warty hide, long heavy arms, jutting tusks, crude bone club, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-troll-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "487aacbc184e977882907180ad8d799a189cdeb89699631f96ad490e8868a572",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/sludge",
+   "tag": "sludge",
+   "files": [
+    "assets/sprites/enemy/sludge.png",
+    "assets/sprites/enemy/sludge.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, sickly oozing slime blob, translucent green goo, half-dissolved bones inside, dripping strands, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, sickly oozing slime blob, translucent green goo, half-dissolved bones inside, dripping strands, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-sludge-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "3223c591e480c9d884bf8310ce91ecf000c6042b92d64468ad454b91a687ebb4",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/acolyte",
+   "tag": "acolyte",
+   "files": [
+    "assets/sprites/enemy/acolyte.png",
+    "assets/sprites/enemy/acolyte.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, dark cult acolyte, hooded crimson robe, pale masked face, clutched cursed dagger, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, dark cult acolyte, hooded crimson robe, pale masked face, clutched cursed dagger, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-acolyte-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "bf597729c38f545ba1da5700c378aed4a8cb99ae88c6b4919e0dcb0cb63a09d9",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "enemy/hag",
+   "tag": "hag",
+   "files": [
+    "assets/sprites/enemy/hag.png",
+    "assets/sprites/enemy/hag.json"
+   ],
+   "prompt": "pixel art top-down rpg enemy sprite, hunched swamp hag, warty hooked nose, ragged cloak, gnarled staff, matted grey hair, front view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "prompt_back": "pixel art top-down rpg enemy sprite, hunched swamp hag, warty hooked nose, ragged cloak, gnarled staff, matted grey hair, back view, dark fantasy, hard black outline, flat shading, readable silhouette, transparent background, no ground shadow, no text, single character centered",
+   "model": "rd-flow-64",
+   "request_id": "local-hag-1798166353",
+   "size": 64,
+   "rows": 4,
+   "cols": 1,
+   "steps": 8,
+   "seed": 5150,
+   "picks": {
+    "front": 0,
+    "back": 0
+   },
+   "billing": {
+    "source": "local",
+    "cost_usd": 0.0,
+    "plan": "none"
+   },
+   "sha256": "2347800e2ec489bfc89c35b6358a857f95eeb9492850983220a76276a871f46d",
+   "note": "wave4 front/back local gen, left mirrored, no walk frames"
   }
  ]
 }

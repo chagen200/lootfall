@@ -54,6 +54,7 @@ SHOT_ARGS = {
     "25_quickstart": "--muster",
     "26_bestiary_full": "--pick=human,warden --floor=4 --demo=bestiary",
     "27_skins": "--pick=human,warden --floor=4 --demo=skins",
+    "43_wave3": "--pick=human,warden --floor=4 --demo=wave3",
     "28_contract": "--pick=human,wretch --floor=4 --demo=contract",
     "29_switchboard": "--pick=human,wretch --floor=2 --demo=switchboard",
     "35_jungle": "--pick=human,warden --floor=3",

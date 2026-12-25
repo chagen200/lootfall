@@ -623,6 +623,33 @@ func _demo_scene() -> void:
             m.set_kind(String(skin_kinds[i]))
             m.global_position = sp.global_position + srow[i]
         return
+    if _demo == "wave3":
+        ## wave 3 roster: eight new faces, laid two rows of four so the whole
+        ## wave reads as a family and no caption runs off the frame
+        var wp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            wp = n
+            break
+        if wp == null:
+            return
+        var wave3_kinds := ["thrall", "skeleton", "spider", "imp",
+            "troll", "sludge", "acolyte", "hag"]
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if e != wp:
+                e.queue_free()
+        # two rows of four, parked above the hero so the block reads as a roster
+        # and never overlaps the player; each mob is frozen (ghost) so it poses
+        # instead of charging the camera
+        var wrow := [Vector2(-150, -188), Vector2(-50, -188), Vector2(50, -188), Vector2(150, -188),
+            Vector2(-150, -56), Vector2(-50, -56), Vector2(50, -56), Vector2(150, -56)]
+        for i in wave3_kinds.size():
+            var m = ENEMY_SCRIPT.new()
+            add_child(m)
+            m.set_kind(String(wave3_kinds[i]))
+            m.global_position = wp.global_position + wrow[i]
+            m.ghost = true
+            m.set_physics_process(false)
+        return
     if _demo == "styles":
         ## every silhouette in the catalogue, one palette, so the row can be judged
         ## as a family: same rendering treatment, different shape, colour untouched
@@ -3243,10 +3270,10 @@ func _spawn_wave(n: int) -> Array:
 ## Same threat model, more faces: a tier may wear several skins (SKIN_POOL), each
 ## sharing that tier's stats exactly (Enemy.set_kind), so deep floors stop looking cloned.
 const SKIN_POOL := {
-    "wretch": ["wretch", "husk", "ghoul"],
-    "skitter": ["skitter", "hound", "sporeling", "bat", "rat"],
-    "brute": ["brute", "golem", "ogre"],
-    "cultist": ["cultist", "wisp", "revenant"],
+    "wretch": ["wretch", "husk", "ghoul", "thrall", "skeleton"],
+    "skitter": ["skitter", "hound", "sporeling", "bat", "rat", "spider", "imp"],
+    "brute": ["brute", "golem", "ogre", "troll", "sludge"],
+    "cultist": ["cultist", "wisp", "revenant", "acolyte", "hag"],
 }
 
 func _skin(tier: String) -> String:
@@ -5994,7 +6021,8 @@ func _selftest() -> void:
     _check("floor 1 rolls more than one silhouette", kinds_seen.size() >= 2)
     var known_kinds: Array = ["wretch", "skitter", "brute", "crawler", "cultist", "sentinel",
     "husk", "mimic", "hound", "sporeling", "wisp", "golem",
-    "ghoul", "revenant", "bat", "rat", "ogre"]
+    "ghoul", "revenant", "bat", "rat", "ogre",
+    "thrall", "skeleton", "spider", "imp", "troll", "sludge", "acolyte", "hag"]
     _check("rolled kinds are all known", kinds_seen.keys().all(func(k): return k in known_kinds))
     _check("every kind has a tuned silhouette", known_kinds.all(func(k): return ENEMY_SCRIPT.MOB_SCALE.has(k)))
 

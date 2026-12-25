@@ -38,7 +38,11 @@ const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
     "wisp": 1.40, "golem": 1.56,
     # wave 2 (silhouettes until sheets land): ghoul/revenant wear their tier's
     # stats; bat/rat are fast; ogre is the heavy one
-    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62}
+    "ghoul": 1.30, "revenant": 1.38, "bat": 1.26, "rat": 1.20, "ogre": 1.62,
+    # wave 3: real 4x4 sheets landed 12-24. thrall/skeleton walk the wretch
+    # line, spider/imp dart, troll/sludge commit, acolyte/hag cast
+    "thrall": 1.30, "skeleton": 1.36, "spider": 1.12, "imp": 1.22,
+    "troll": 1.60, "sludge": 1.48, "acolyte": 1.34, "hag": 1.36}
 ## A mimic sleeps disguised as an ordinary chest and only drops the act when the
 ## hero gets close or hits it — the prop art and the creature art are the same
 ## wood-and-iron chest, so the reveal is the eyes and teeth appearing.
@@ -554,7 +558,7 @@ func _draw() -> void:
         draw_circle(Vector2.ZERO, 16.0, tint.darkened(0.55))
         draw_circle(Vector2.ZERO, 12.0, tint)
         draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 28, Color(1, 1, 1, 0.45), 2.0)
-    elif kind == "skitter" or kind == "crawler":
+    elif kind in ["skitter", "crawler", "spider", "imp", "bat", "rat", "hound", "sporeling"]:
         var d := chase_dir()
         var fwd := d if d.length() > 0.01 else Vector2.DOWN
         var side := Vector2(-fwd.y, fwd.x)
@@ -564,12 +568,12 @@ func _draw() -> void:
         draw_polyline(PackedVector2Array([
             fwd * 15.0, -fwd * 8.0 + side * 9.0, -fwd * 5.0, -fwd * 8.0 - side * 9.0, fwd * 15.0
         ]), Color(0.28, 0.10, 0.09), 2.0)
-    elif kind == "brute" or kind == "sentinel":
+    elif kind in ["brute", "sentinel", "troll", "sludge", "golem", "ogre"]:
         draw_rect(Rect2(Vector2(-17, -15), Vector2(34, 30)), Color(0.30, 0.18, 0.20))
         draw_rect(Rect2(Vector2(-14, -12), Vector2(28, 24)), Color(0.62, 0.28, 0.30))
         draw_rect(Rect2(Vector2(-20, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
         draw_rect(Rect2(Vector2(13, -9), Vector2(7, 7)), Color(0.22, 0.13, 0.14))
-    elif kind == "cultist":
+    elif kind in ["cultist", "acolyte", "hag"]:
         draw_circle(Vector2.ZERO, 13.0, Color(0.46, 0.30, 0.62))
         draw_circle(Vector2.ZERO, 7.0, Color(0.86, 0.82, 0.74))
         draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 20, Color(0.20, 0.12, 0.28), 2.0)
@@ -615,7 +619,7 @@ func set_kind(k: String) -> void:
     mode = "chase"
     mode_t = 0.0
     match kind:
-        "skitter", "crawler", "hound", "sporeling", "wisp", "bat", "rat":
+        "skitter", "crawler", "hound", "sporeling", "wisp", "bat", "rat", "spider", "imp":
             max_health = 16
             health = 16
             speed = 132.0
@@ -631,7 +635,7 @@ func set_kind(k: String) -> void:
             lunge_time = 0.16
             recover_time = 0.55
             punish_mult = 1.5
-        "brute", "sentinel", "golem", "ogre":
+        "brute", "sentinel", "golem", "ogre", "troll", "sludge":
             max_health = 62
             health = 62
             speed = 58.0
