@@ -33,3 +33,12 @@
 - **Race/class locked to the character after its first descent** (race change = a new character; vault/level meta is account-wide so nothing banked is lost). Not built.
 - **More surface stations.** A bounty board in town, a cosmetic tailor, a pet kennel — each is one entry in `FloorZero.STATIONS` + one arm in `Game._surface_use`. Cheap to extend.
 - **Touch controls on web/Android.** Under investigation (emulator + web build + APK) — see the session notes; the on-screen thumbpad does not yet reach the game reliably on a phone.
+
+## Parked 2026-12-25 (session 5) — the pace / polish gap list (audited)
+- **Built:** mob spawn pop (0.20s ease-out-back + fade-up) and a kill beat (a corpse leaves the `enemies` group at once, then swells + fades for 0.20s) — `Enemy.gd` `SPAWN_BEAT`/`DEATH_BEAT`.
+- **Body animation (biggest gap):** hero sheets are walk-only (4x4, one row per facing). Attack / cast / hit / death are pose-warp scalars over the walking doll — no strike frames and no weapon art (the weapon is a vector stub). Bosses have no dedicated sheets; they reuse a mob sheet at 1.45x.
+- **VFX sheets:** all FX is runtime polygon art in `Juice.gd` / `Cast.gd`. No sprite VFX (impact sparks, ichor, dust puffs, torch flames, spell rings) — `assets/sprites/fx/` holds only `sparkle.png`.
+- **Theme props:** `crypt`, `asylum`, `foundry` ship `prop_n: 0` — half the rotation plays on a bare floor. Props art exists only for urban/jungle/desert.
+- **Audio:** `assets/audio/music/` and `assets/audio/sfx/` are EMPTY; everything is synthesised at runtime in `Sfx.gd`. A music bed is the cheapest "stylish" win.
+- **UI motion:** only `TitleScreen.gd` and `Sfx.gd` use tweens; every screen (Intake, Shop, Vault, Bounty) snaps open with no slide/pop/select pulse.
+- **Pace numbers to review:** player base speed 240 px/s, arena half-width 1900 → ~16s to cross; trash arrives in fixed waves. Faster base speed / denser waves is the "quick pace" lever, but it moves balance numbers — decide before tuning.
