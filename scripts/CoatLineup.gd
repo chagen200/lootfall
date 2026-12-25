@@ -28,8 +28,15 @@ func _ready() -> void:
 		var look := String(coats[i])
 		var x: float = -spacing * float(n - 1) * 0.5 + spacing * float(i)
 		var prop := String(MIMIC.MIMIC_DISGUISE.get(look, "chest_loot"))
-		_add_sprite("res://assets/sprites/props/" + prop + ".png", 1, 1, 0,
-			Vector2(x - 32.0 * art_scale, -55.0 * art_scale))
+		var prop_path := "res://assets/sprites/props/" + prop + ".png"
+		# land the chest's visible bottom on the row baseline: the 64px cell has
+		# 20px of empty padding under the art, so -55*scale left every chest hanging
+		var ptex: Texture2D = load(prop_path)
+		var foot: float = 46.0
+		if ptex != null:
+			foot = SpriteSheets.prop_art(ptex, prop).end.y
+		_add_sprite(prop_path, 1, 1, 0,
+			Vector2(x - 32.0 * art_scale, -foot * art_scale))
 		var strip := String(BITE.get(look, "mimic_attack"))
 		_add_sprite("res://assets/sprites/enemy/" + strip + ".png", 3, 2,
 			clampi(int(round(bite_t * 5.0)), 0, 5),

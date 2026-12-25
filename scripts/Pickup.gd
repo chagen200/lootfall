@@ -75,6 +75,20 @@ func _draw() -> void:
 	# ground pool + a thin rising beacon, so the objective reads from across the room
 	draw_circle(Vector2.ZERO, 13.0 + pulse * 3.5, Color(c.r, c.g, c.b, 0.13))
 	draw_circle(Vector2.ZERO, 7.0, Color(c.r, c.g, c.b, 0.16))
+	# contact shadow: without it the pickup reads as hovering over its own glow.
+	# centre it on each shape's real bottom edge (parcel 8.5, cache ~9.5, draught
+	# 7.15, box 8.5) and run it dark - a faint disc under a bright glow vanishes.
+	var sr := 10.5
+	var foot := 8.5
+	if kind == "box":
+		sr = 13.0
+	elif kind == "draught":
+		sr = 8.0
+		foot = 7.0
+	elif kind == "cache":
+		sr = 9.5
+		foot = 9.0
+	Ground.contact(self, sr, 0.40, 0.95, Vector2(0.0, foot - 2.5))
 	for i in 5:
 		var y0 := -(10.0 + float(i) * 6.0)
 		var w := 3.4 - float(i) * 0.6

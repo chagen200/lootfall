@@ -274,20 +274,22 @@ func _draw_prop(entry: Array, t: Dictionary) -> void:
             pool = Color(0.72, 0.82, 0.95, 0.09)
         elif key == "chest_cursed":
             pool = Color(0.80, 0.35, 1.0, 0.13)
-        draw_circle(at + Vector2(0, -6), 26.0, Color(0.95, 0.74, 0.30, 0.10))
-        draw_circle(at + Vector2(0, -6), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
+        draw_circle(at + Vector2(0, -2), 26.0, Color(0.95, 0.74, 0.30, 0.10))
+        draw_circle(at + Vector2(0, -2), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
     var s: float = float(entry[2])
-    var side := 64.0 * s
-    var shadow_col: Color = t["shadow"]
-    draw_set_transform(at + Vector2(2.0, 3.0), 0.0, Vector2(1.0, 0.42))
-    draw_circle(Vector2.ZERO, side * 0.34, Color(shadow_col.r, shadow_col.g, shadow_col.b, 0.5))
+    # anchor on the VISIBLE art edge, not the 64px cell: the cells carry 2-20px of
+    # empty padding under the sprite (20px on every chest), which left props and
+    # chests hovering over their own shadow. SpriteSheets.prop_art measures it and
+    # draw_prop_grounded lands the art bottom on `at` with a contact shadow.
+    # shadow first, then the sprite on top of it
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    var art: Rect2 = SpriteSheets.prop_art(tex, key)
+    var k: float = (64.0 * s) / float(tex.get_height())
+    Ground.contact(self, art.size.x * k * 0.52, 0.42, 0.52, at)
     # NOTE: draw_texture_rect() on imported 64px prop textures can paint a flat
-    # white block in Godot 4.8 (scaled rect + CompressedTexture2D). Scale the draw
-    # transform instead and use draw_texture() - same trick as SpriteSheets.draw_prop.
-    draw_set_transform(at - Vector2(side * 0.5, side * 0.82), 0.0, Vector2(side / 64.0, side / 64.0))
-    draw_texture(tex, Vector2.ZERO)
-    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    # white block in Godot 4.8. draw_prop_grounded scales the draw transform and
+    # uses draw_texture() - and lands the art's visible bottom on `at`.
+    SpriteSheets.draw_prop_grounded(self, at, s, tex, key, false)
 
 
 func _draw_block(entry: Array, t: Dictionary) -> void:

@@ -185,6 +185,42 @@ static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing
 	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
 	return true
 
+static var _art_cache := {}
+
+## Opaque-pixel rect of a prop texture, in the texture's own pixels (cached).
+## Prop cells are 64px but the art inside them is padded unevenly - 2px of empty
+## space under a fallen log, 20px under every chest - so anything anchored on the
+## cell edge hovers. Anchor on this rect's bottom instead.
+static func prop_art(tex: Texture2D, key: String) -> Rect2:
+	if _art_cache.has(key):
+		return _art_cache[key]
+	var r := Rect2(Vector2.ZERO, Vector2(tex.get_width(), tex.get_height()))
+	var img: Image = tex.get_image()
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		var used: Rect2i = img.get_used_rect()
+		if used.size.x > 0 and used.size.y > 0:
+			r = Rect2(used)
+	_art_cache[key] = r
+	return r
+
+
+## Draw a prop so its VISIBLE bottom edge lands on `at` (its ground point), and
+## lay a soft contact shadow under that edge. `foot` is the art bottom as a
+## fraction of the cell, `w` the art width in scene px. Returns false if uncut.
+static func draw_prop_grounded(ci: CanvasItem, at: Vector2, s: float, tex: Texture2D, key: String, shadow := true) -> void:
+	var art: Rect2 = prop_art(tex, key)
+	var k: float = (64.0 * s) / float(tex.get_height()) if tex.get_height() > 0 else s
+	var foot: float = art.end.y * k
+	var w: float = art.size.x * k
+	if shadow:
+		Ground.contact(ci, w * 0.52, 0.42, 0.46, at)
+	ci.draw_set_transform(at - Vector2(32.0 * s, foot - 1.0), 0.0, Vector2(k, k))
+	ci.draw_texture(tex, Vector2.ZERO)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## One flat 64px scene prop (chests, barrels...) drawn bottom-anchored at `at`, the
 ## same way FloorArt draws its dressing. Returns false when the png is not cut yet.
 static func draw_prop(ci: CanvasItem, at: Vector2, s: float, key: String) -> bool:

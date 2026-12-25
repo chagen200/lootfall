@@ -543,8 +543,13 @@ func _make_disguise_sprite() -> void:
     if not ResourceLoader.exists(path):
         path = "res://assets/sprites/props/chest_loot.png"
     _disguise = Sprite2D.new()
-    _disguise.texture = load(path)
-    _disguise.position = Vector2(0.0, -23.0)
+    var tex: Texture2D = load(path)
+    _disguise.texture = tex
+    # sit the chest's VISIBLE bottom on the ground point: the 64px prop cell has
+    # 20px of empty padding under the chest, so a fixed -23 offset left the
+    # sleeping mimic hovering above its own shadow (same bug as the floor chests).
+    var art: Rect2 = SpriteSheets.prop_art(tex, key)
+    _disguise.position = Vector2(0.0, 32.0 - art.end.y)
     _disguise.visible = false
     add_child(_disguise)
 
@@ -595,8 +600,8 @@ func _draw() -> void:
             pool = Color(0.72, 0.82, 0.95, 0.09)
         elif key == "chest_cursed":
             pool = Color(0.80, 0.35, 1.0, 0.13)
-        draw_circle(at + Vector2(0, -6), 26.0, Color(0.95, 0.74, 0.30, 0.10))
-        draw_circle(at + Vector2(0, -6), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
+        draw_circle(at + Vector2(0, -2), 26.0, Color(0.95, 0.74, 0.30, 0.10))
+        draw_circle(at + Vector2(0, -2), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
         if _disguise == null:
             _make_disguise_sprite()
         if _disguise != null:
