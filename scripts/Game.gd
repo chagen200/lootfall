@@ -4938,6 +4938,10 @@ func _selftest() -> void:
     p._attack_cd = 0.0
     p.attack()
     print("enemy dead: %s hp=%d (expect true hp=0)" % [e.health == 0, e.health])
+    _check("a kill leaves the fight at once but lingers for its beat",
+        e.health == 0 and not e.is_in_group("enemies") and e._dying > 0.0)
+    e._physics_process(0.25)
+    _check("the corpse beat frees the body when it runs out", e.is_queued_for_deletion())
 
     var mid_swing: bool = p.dash()
     _check("a swing locks the dash it would cancel", mid_swing == false)

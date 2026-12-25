@@ -101,6 +101,12 @@ var _kb := Vector2.ZERO
 var _touch := 0.0
 var _bite := 0.0            # chasers wind a visible bite instead of nibbling on contact
 var _flash := 0.0
+## Motion beats: a freshly spawned mob pops into the world instead of blinking on,
+## and a kill gets a short swell-and-fade after it leaves the fight (see _become_corpse).
+const SPAWN_BEAT := 0.20
+const DEATH_BEAT := 0.20
+var _spawn_t := 0.0        # counts down from SPAWN_BEAT: the emergence pop
+var _dying := 0.0          # counts down from DEATH_BEAT: the corpse beat
 var _target = null
 var net_id := 0        ## stable id the host hands out; clients address damage to it
 var ghost := false     ## a client's mirror of the host's enemy: drawn, never simulated
@@ -125,6 +131,7 @@ var lunge_dir := Vector2.ZERO
 
 func _ready() -> void:
     add_to_group("enemies")
+    _spawn_t = SPAWN_BEAT
     if ghost:
         set_physics_process(false)
         return
@@ -176,6 +183,14 @@ func apply_wire(d: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
     if ghost:
         return
+    if _dying > 0.0:
+        # the corpse beat: already out of the fight, just finishing its exit
+        _dying = maxf(0.0, _dying - delta)
+        queue_redraw()
+        if _dying <= 0.0:
+            queue_free()
+        return
+    _spawn_t = maxf(0.0, _spawn_t - delta)
     _kb = _kb.move_toward(Vector2.ZERO, 900.0 * delta)
     _touch = max(0.0, _touch - delta)
     _flash = max(0.0, _flash - delta)
@@ -484,9 +499,19 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
             if is_boss or elite:
                 Juice.ring(get_parent(), global_position, pop, 54.0, 0.5)
         died.emit()
-        queue_free()
+        _become_corpse()
     elif Sfx != null:
         Sfx.play("hit", -3.0)
+
+## A kill leaves the FIGHT at once (group + physics + target) so nothing can hit a
+## corpse or take touch damage from one, but it leaves the SCREEN over DEATH_BEAT:
+## a kill should land as an event, not blink out mid-swing. `died` has already fired.
+func _become_corpse() -> void:
+    remove_from_group("enemies")
+    _target = null
+    velocity = Vector2.ZERO
+    _dying = DEATH_BEAT
+    queue_redraw()
 
 func _draw() -> void:
     Ground.contact(self, 15.0 if not is_boss else 24.0, 0.40, 0.32)
@@ -505,6 +530,19 @@ func _draw() -> void:
         s *= 1.45
     elif elite:
         s *= 1.12
+    if _dying > 0.0:
+        # kill beat: swells a hair and fades out, squared so it holds bright then drops
+        var dk: float = clampf(_dying / DEATH_BEAT, 0.0, 1.0)   # 1 -> 0
+        s *= 1.0 + 0.26 * (1.0 - dk)
+        self_modulate.a = dk * dk
+    elif _spawn_t > 0.0:
+        # emergence pop: ease-out-back from 62% with a fast fade-up
+        var q: float = 1.0 - clampf(_spawn_t / SPAWN_BEAT, 0.0, 1.0)   # 0 -> 1
+        var back: float = 1.0 + 2.70158 * pow(q - 1.0, 3.0) + 1.70158 * pow(q - 1.0, 2.0)
+        s *= 0.62 + 0.38 * back
+        self_modulate.a = clampf(q * 2.2, 0.0, 1.0)
+    else:
+        self_modulate.a = 1.0
     var breathe: float = 0.0
     if _idle > 0.0:
         breathe = -sin(_idle * 2.6) * 1.1 * s
@@ -548,7 +586,8 @@ func _draw() -> void:
         elif elite:
             var et: Color = ELITE_TINTS.get(elite_mod, Color(0.95, 0.65, 0.2))
             draw_arc(Vector2.ZERO, ring, 0.0, TAU, 30, Color(et.r, et.g, et.b, 0.8), 2.0)
-        _draw_intent(s)
+        if _dying <= 0.0:
+            _draw_intent(s)
         return
     if is_boss:
         draw_circle(Vector2.ZERO, 22.0, boss_color.darkened(0.55))
@@ -580,7 +619,8 @@ func _draw() -> void:
     else:
         draw_circle(Vector2.ZERO, 12.0, Color(0.72, 0.24, 0.28))
         draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 18, Color(0.30, 0.10, 0.11), 2.0)
-    _draw_intent(1.0)
+    if _dying <= 0.0:
+        _draw_intent(1.0)
 
 ## Aggro tell: a small chevron ahead of the mob, only while it has a target.
 ## A dot under the feet read as ground clutter next to sprite art.
