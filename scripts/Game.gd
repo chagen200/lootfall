@@ -3550,6 +3550,8 @@ func _award_xp(n: int) -> void:
             if Juice != null:
                 Juice.ring(self, player.global_position, Color(1.0, 0.85, 0.35), 64.0, 0.5)
                 Juice.burst(self, player.global_position, Color(1.0, 0.85, 0.35), 12, 90.0, 0.45)
+                Juice.level_up_fx(self, player.global_position, Color(1.0, 0.9, 0.4))
+                Juice.screen_flash(self, Color(1.0, 0.95, 0.7, 0.22))
             SparkleFX.burst(self, player.global_position + Vector2(0, -10), "fx/levelup", 1.5, 0.7, Color(1.0, 0.92, 0.7), true)
 
 func _rank_line() -> String:
@@ -6514,6 +6516,7 @@ func _selftest() -> void:
     _pack_test()
     _theme_test()
     _bolt_test()
+    _fx_test()
     _selftest_complete = true
     print("=== selftest done ===")
 
@@ -6870,6 +6873,77 @@ func _bolt_test() -> void:
     _check("the swept bolt still lands the hit the point test skipped", probe.hp < before)
     c.queue_free()
     probe.queue_free()
+
+func _fx_test() -> void:
+    var fx_host := Node2D.new()
+    add_child(fx_host)
+    var juice_was := Juice.enabled
+    Juice.enabled = true
+
+    # 1. Enemy normal hit sparks
+    var c0 := fx_host.get_child_count()
+    Juice.hit_sparks(fx_host, Vector2.ZERO, Vector2.RIGHT, Color.YELLOW, 7, 28.0, 0.05)
+    var sparks_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("hit sparks spawn and free", sparks_spawned >= 6)
+
+    # 2. Enemy kill dissolve embers & ground ring
+    c0 = fx_host.get_child_count()
+    Juice.kill_dissolve(fx_host, Vector2.ZERO, Color.ORANGE, true, 10, 0.05)
+    var kill_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("kill embers spawn and free", kill_spawned >= 10)
+
+    # 3. Player dash afterimages and dust
+    c0 = fx_host.get_child_count()
+    Juice.dash_afterimages(fx_host, Vector2.ZERO, Vector2(40, 0), Color.CYAN, 3, 0.05)
+    Juice.dust_puff(fx_host, Vector2.ZERO, 4, 12.0, 0.05)
+    var dash_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("dash afterimages and dust spawn and free", dash_spawned >= 7)
+
+    # 4. Player hurt directional arc
+    c0 = fx_host.get_child_count()
+    Juice.hurt_arc(fx_host, Vector2.ZERO, Vector2.LEFT, 15, Color.RED, 0.05)
+    var hurt_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("hurt arc spawns and frees", hurt_spawned >= 1)
+
+    # 5. Spell casts (nova rings, beam trail, comet tail, blink smoke)
+    c0 = fx_host.get_child_count()
+    Juice.spell_nova_rings(fx_host, Vector2.ZERO, Color.PURPLE, 50.0)
+    Juice.spell_beam_trail(fx_host, Vector2.ZERO, Vector2.RIGHT, 100.0, Color.CYAN)
+    Juice.spell_comet_tail(fx_host, Vector2.ZERO, Color.YELLOW, 2)
+    Juice.spell_blink_smoke(fx_host, Vector2.ZERO, Vector2(50, 0), Color.WHITE)
+    var spells_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("spell cast effects spawn and free", spells_spawned >= 5)
+
+    # 6. Loot pickup fountain and magnet streak
+    c0 = fx_host.get_child_count()
+    Juice.loot_fountain(fx_host, Vector2.ZERO, Color.GOLD, 7)
+    Juice.magnet_streak(fx_host, Vector2.ZERO, Vector2(30, -30), Color.GOLD)
+    var loot_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("loot fountain and magnet streak spawn and free", loot_spawned >= 8)
+
+    # 7. Level-up pillar beam, ring, burst, screen flash
+    c0 = fx_host.get_child_count()
+    Juice.level_up_fx(fx_host, Vector2.ZERO, Color.GOLD)
+    Juice.screen_flash(fx_host, Color(1, 1, 0, 0.3), 0.05)
+    var lvl_spawned := fx_host.get_child_count() - c0
+    for child in fx_host.get_children():
+        child.queue_free()
+    _check("level up fx beam and ring spawn and free", lvl_spawned >= 3)
+
+    Juice.enabled = juice_was
+    fx_host.queue_free()
 # --- selftest helpers: measure a synthesised loop without trusting it ---
 func _seam_stats(w: AudioStreamWAV) -> Array:
     var n: int = w.data.size() / 2
