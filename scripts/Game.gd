@@ -3547,6 +3547,7 @@ func _award_xp(n: int) -> void:
             if Juice != null:
                 Juice.ring(self, player.global_position, Color(1.0, 0.85, 0.35), 64.0, 0.5)
                 Juice.burst(self, player.global_position, Color(1.0, 0.85, 0.35), 12, 90.0, 0.45)
+            SparkleFX.burst(self, player.global_position + Vector2(0, -10), "fx/levelup", 1.5, 0.7, Color(1.0, 0.92, 0.7), true)
 
 func _rank_line() -> String:
     if not is_instance_valid(player):
@@ -4630,6 +4631,8 @@ func _drop_box(pos: Vector2) -> void:
 
 func _on_box_taken(_kind: String, _label: String) -> void:
     _play("chest", -2.0)
+    if is_instance_valid(player):
+        SparkleFX.burst(self, player.global_position + Vector2(0, -10), "fx/boom", 1.0, 0.4, Color(1.0, 0.86, 0.5), true)
     var fnum := 1
     if is_instance_valid(fm):
         fnum = int(fm.floor_num)
@@ -4728,6 +4731,7 @@ func _use_pack_slot(i: int) -> void:
         _tutorial.step("drink")
     if Juice != null:
         Juice.ring(self, player.global_position, Color(c.get("color", Color.WHITE)), 70.0, 0.4, 2.5)
+    SparkleFX.burst(self, player.global_position + Vector2(0, -8), "fx/heal" if effect == "heal" else "fx/cast_ring", 1.3 if effect == "heal" else 1.1, 0.5, Color(c.get("color", Color.WHITE)).lightened(0.25), true)
     if is_instance_valid(hud):
         hud.show_message("%s used" % String(c.get("name", id)), 1.6)
 

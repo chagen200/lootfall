@@ -312,6 +312,7 @@ func _begin_death() -> void:
     _set_anim("death", 0.5)
     if Juice != null and is_inside_tree():
         Juice.death_burst(get_parent(), global_position, Color(0.9, 0.3, 0.3))
+        SparkleFX.burst(get_parent(), global_position + Vector2(0, -10), "fx/boom", 1.2, 0.45, Color(1.0, 0.5, 0.4), true)
 
 ## Fire the current weapon. Returns how many enemies were hit. Respects cooldown.
 ## While a worn form holds, the corpse's own strike lands instead: fast corpses
@@ -355,10 +356,12 @@ func attack() -> int:
             var glow := _weapon_glow()
             if weapon_family == "gun":
                 Juice.burst(get_parent(), global_position + facing * 20.0, glow, 6, 24.0, 0.16)
+                SparkleFX.burst(get_parent(), global_position + facing * 26.0, "fx/impact", 0.5, 0.16, glow.lightened(0.3), true)
             elif weapon_family == "magic":
                 Juice.ring(get_parent(), global_position, glow, 30.0, 0.22, 2.0)
             else:
                 Juice.slash_arc(get_parent(), global_position + facing * 12.0, facing, glow)
+                SparkleFX.burst(get_parent(), global_position + facing * 22.0, "fx/slash", 1.15, 0.24, glow.lightened(0.15), true)
     var fam := "mimic" if mimic_style != "" else weapon_family
     match fam:
         "gun":
@@ -385,7 +388,15 @@ func _volley(dmg: int) -> int:
         var aim: Vector2 = facing.rotated(deg_to_rad(off))
         if Juice != null and is_inside_tree():
             Juice.burst(get_parent(), global_position + aim * 26.0, _weapon_glow(), 3, 44.0, 0.12)
-        hits += _arc_pass(dmg, aim, true).size()
+        var landed: Array = _arc_pass(dmg, aim, true)
+        hits += landed.size()
+        if is_inside_tree():
+            var tip: Vector2 = global_position + aim * 190.0
+            for le in landed:
+                if is_instance_valid(le):
+                    tip = (le as Node2D).global_position + Vector2(0, -12.0)
+                    break
+            SparkleFX.burst(get_parent(), tip, "fx/arrow_hit", 0.75, 0.22, _weapon_glow().lightened(0.4), true)
     _recoil_t = 0.10
     _recoil_dir = -facing
     _recoil_power = float(s.get("recoil", 130.0))
@@ -552,6 +563,7 @@ func dash() -> bool:
     if Juice != null:
         Juice.dash_trail(get_parent(), global_position - _dash_dir * 22.0, global_position + _dash_dir * 44.0, Color(0.55, 0.8, 1.0), 5)
         Juice.burst(get_parent(), global_position, Color(0.55, 0.8, 1.0), 8, 60.0, 0.3)
+        SparkleFX.burst(get_parent(), global_position + Vector2(0, 6), "fx/dust", 0.95, 0.34, Color(0.85, 0.9, 1.0))
     return true
 
 # ---- active kit -------------------------------------------------------
@@ -584,6 +596,8 @@ func cast_class_spell() -> bool:
             Sfx.play("slam", -1.0)
     elif Juice != null and is_inside_tree():
         Juice.cast_glow(get_parent(), global_position, d.get("color", Color.WHITE))
+    if is_inside_tree():
+        SparkleFX.burst(get_parent(), global_position + Vector2(0, -8), "fx/cast_ring", 1.25, 0.42, d.get("color", Color.WHITE).lightened(0.25), true)
     Achievements.note("spells")
     return true
 
@@ -599,6 +613,8 @@ func cast_race_active() -> bool:
     _set_anim("cast", 0.3)
     if Juice != null and is_inside_tree():
         Juice.cast_glow(get_parent(), global_position, d.get("color", Color.WHITE))
+    if is_inside_tree():
+        SparkleFX.burst(get_parent(), global_position + Vector2(0, -8), "fx/cast_ring", 1.25, 0.42, d.get("color", Color.WHITE).lightened(0.25), true)
     Achievements.note("race_acts")
     return true
 

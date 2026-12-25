@@ -22,6 +22,7 @@ var _at: Array[Vector2] = []
 var _t := 0.0
 var _glow: Node2D = null
 var _tex: GradientTexture2D = null
+var _flame: Dictionary = {}
 
 class Glow extends Node2D:
 	var owner_braziers: Node = null
@@ -51,6 +52,17 @@ class Glow extends Node2D:
 			draw_circle(q + Vector2(0.0, -1.5), 5.4 * f, Color(1.0, 0.46, 0.12, 0.26))
 			draw_circle(q + Vector2(0.0, -2.0), 3.2 * f, Color(1.0, 0.68, 0.28, 0.50))
 			draw_circle(q + Vector2(0.0, -2.6), 1.5 * f, Color(1.0, 0.94, 0.74, 0.85))
+			# animated flame strip (tools/gen_fx.py) over the code-drawn core
+			if b.get("_flame") != null:
+				var fl: Dictionary = b.get("_flame")
+				var tot: int = int(fl.cols) * int(fl.rows)
+				var fi: int = int(fmod(t * 1.15 + float(i) * 0.29, 1.0) * float(tot)) % tot
+				var fc: int = fi % int(fl.cols)
+				var fr: int = int(fi / int(fl.cols))
+				var cs: float = float(fl.cell)
+				var sz: float = 34.0
+				draw_texture_rect_region(fl.tex, Rect2(q + Vector2(-sz * 0.5, -sz * 0.75), Vector2(sz, sz)),
+					Rect2(fc * cs, fr * cs, cs, cs), Color(1.0, 0.70, 0.34, 0.90))
 			i += 1
 
 func _ready() -> void:
@@ -69,6 +81,7 @@ func _ready() -> void:
 	gt.width = 128
 	gt.height = 128
 	_tex = gt
+	_flame = SpriteSheets.sheet("fx/flame")
 	_glow = Glow.new()
 	_glow.owner_braziers = self
 	_glow.z_index = -1

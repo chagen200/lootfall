@@ -487,6 +487,8 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
             Juice.burst(get_parent(), global_position, _tell_color(), 6, 70.0, 0.18)
     health = max(0, health - amount)
     _flash = 0.12
+    if is_inside_tree() and amount < 9000:
+        SparkleFX.burst(get_parent(), global_position + Vector2(randf_range(-5.0, 5.0), -16.0), "fx/impact", 0.62, 0.20, _tell_color().lightened(0.45), true)
     if Juice != null and is_inside_tree() and amount < 9000:
         Juice.damage_hit(get_parent(), global_position + Vector2(0, -20), amount, amount >= 22)
     if is_boss and not enraged and health <= int(max_health * 0.4):
@@ -504,6 +506,9 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         if Juice != null and is_inside_tree():
             var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
             Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)
+            SparkleFX.burst(get_parent(), global_position + Vector2(0, -10), "fx/ichor", 1.2 if (is_boss or elite) else 0.85, 0.42, pop.darkened(0.15))
+            if is_boss or elite:
+                SparkleFX.burst(get_parent(), global_position + Vector2(0, -8), "fx/boom", 1.3, 0.45, pop.lightened(0.25), true)
             if (skin if skin != "" else kind).begins_with("mimic"):
                 # the hoard it was guarding spills out: the loot beat a mimic owes you
                 Juice.burst(get_parent(), global_position + Vector2(0, -10), Color(1.0, 0.84, 0.30), 16, 130.0, 0.55)
