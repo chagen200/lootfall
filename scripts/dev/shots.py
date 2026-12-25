@@ -59,6 +59,8 @@ SHOT_ARGS = {
     "29_switchboard": "--pick=human,wretch --floor=2 --demo=switchboard",
     "35_jungle": "--pick=human,warden --floor=3",
     "36_desert": "--pick=human,warden --floor=4",
+    "39_asylum": "--pick=human,warden --floor=5",
+    "40_foundry": "--pick=human,warden --floor=6",
     "30_doors": "--title",
 }
 

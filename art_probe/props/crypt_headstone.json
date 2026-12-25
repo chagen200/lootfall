@@ -1,0 +1,81 @@
+{
+ "caption": "a toppled mossy stone gravestone with a cracked cross, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+ "seed": 101,
+ "steps": 16,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 2,
+ "background": "transparent",
+ "palette": "",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a toppled mossy stone gravestone with a cracked cross, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+    "seed": 101,
+    "batch_size": 2,
+    "background": "transparent",
+    "steps": 16,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": ""
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/crypt_headstone"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "59618382-bd6e-44e3-b93a-ef383ebf13ba",
+ "seconds": 1.98,
+ "vram_peak_mb": 7357,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/props\\crypt_headstone_00.png",
+   "bytes": 2420,
+   "fetch_s": 0.02,
+   "source": "rdlocal/crypt_headstone_00001_.png"
+  },
+  {
+   "index": 1,
+   "path": "art_probe/props\\crypt_headstone_01.png",
+   "bytes": 2333,
+   "fetch_s": 0.01,
+   "source": "rdlocal/crypt_headstone_00002_.png"
+  }
+ ],
+ "mode": "gen"
+}

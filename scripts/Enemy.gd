@@ -131,6 +131,8 @@ var lunge_dir := Vector2.ZERO
 
 func _ready() -> void:
     add_to_group("enemies")
+    if not ghost and (skin if skin != "" else kind).begins_with("mimic"):
+        _make_disguise_sprite()
     _spawn_t = SPAWN_BEAT
     if ghost:
         set_physics_process(false)
@@ -513,6 +515,22 @@ func _become_corpse() -> void:
     _dying = DEATH_BEAT
     queue_redraw()
 
+var _disguise: Sprite2D = null
+
+## The asleep mimic is a real chest prop, drawn as a child sprite so the imported
+## texture renders through the normal sprite path instead of canvas-item draw calls.
+func _make_disguise_sprite() -> void:
+    var lk: String = skin if skin != "" else kind
+    var key: String = String(MIMIC_DISGUISE.get(lk, "chest_loot"))
+    var path: String = "res://assets/sprites/props/" + key + ".png"
+    if not ResourceLoader.exists(path):
+        path = "res://assets/sprites/props/chest_loot.png"
+    _disguise = Sprite2D.new()
+    _disguise.texture = load(path)
+    _disguise.position = Vector2(0.0, -23.0)
+    _disguise.visible = false
+    add_child(_disguise)
+
 func _draw() -> void:
     Ground.contact(self, 15.0 if not is_boss else 24.0, 0.40, 0.32)
     if is_boss:
@@ -562,9 +580,13 @@ func _draw() -> void:
             pool = Color(0.80, 0.35, 1.0, 0.13)
         draw_circle(at + Vector2(0, -6), 26.0, Color(0.95, 0.74, 0.30, 0.10))
         draw_circle(at + Vector2(0, -6), 15.0, Color(pool.r, pool.g, pool.b, pool.a))
-        if not SpriteSheets.draw_prop(self, at, 1.0, key):
-            SpriteSheets.draw_prop(self, at, 1.0, "chest_loot")
+        if _disguise == null:
+            _make_disguise_sprite()
+        if _disguise != null:
+            _disguise.visible = true
         return
+    if _disguise != null:
+        _disguise.visible = false
     # a mimic mid-wind leans into a generated lid-launch bite strip, so the
     # telegraph is the creature actually attacking instead of a flashing box
     var drew_bite := false

@@ -30,6 +30,10 @@ CARDS = [
      "Floors are not one dungeon recoloured. Six places rotate: an overgrown ruin where the stone lost to roots, a drowned city laid out in blocks, and open sand walled by cliffs. Same rules, different ground to fight on."),
     ("36_desert", "The dry", "floors",
      "Sand over the old works, with wind-cut cliff massifs instead of corridors. Big floors are the point - a way down is something you hunt for, not something the map hands you."),
+    ("39_asylum", "The ward", "floors",
+     "Floor five is the asylum: wheelchairs left mid-turn, basins still brimming, dust hanging in the green light. Every floor brings its own furniture, its own weather and its own sound."),
+    ("40_foundry", "The floor that never cooled", "floors",
+     "Floor six is the foundry - anvils on the walk, ingots stacked where the smelter dropped them, embers climbing through the dark."),
     ("01_human", "Floor 1, minute one", "systems",
      "Objective banner, threat radar bottom-right, carried gold, abilities on the left. Nobody has to read a manual."),
     ("37_pack", "Boxes and draughts", "systems",
@@ -291,7 +295,7 @@ def main() -> int:
   </section>
   <footer>
     Every frame captured in-engine at 1280&times;720 &mdash; no mockups, no compositing.<br>
-    Godot 4.8 &middot; audio synthesised at runtime &middot; original IP, built from scratch.
+    Godot 4.8 &middot; original sprite art and a full sound bank &middot; original IP, built from scratch.
   </footer>
 </div>
 <div id="lightbox"><span class="x">CLOSE &times;</span><img src="" alt=""><div class="cap"></div></div>

@@ -1246,11 +1246,47 @@ func _capture_after(sec: float) -> void:
         Juice.number(self, at + Vector2(34, -52), "46!", Color(1.0, 0.85, 0.25), 30)
         Juice.number(self, at + Vector2(-6, -76), "-9", Color(1.0, 0.35, 0.32), 22)
         Juice.number(self, at + Vector2(58, -20), "7", Color(0.95, 0.95, 0.95), 20)
+    if OS.has_environment("LF_HIDE"):
+        for nm in OS.get_environment("LF_HIDE").split(","):
+            for n2 in get_tree().root.find_children(nm, "", true, false):
+                if n2 is CanvasItem:
+                    (n2 as CanvasItem).visible = false
+                    print("HIDE ", n2.get_path())
+        await get_tree().process_frame
+        await get_tree().process_frame
+    if OS.has_environment("LF_DUMP"):
+        _dump_at(Vector2(1090, 570))
     await RenderingServer.frame_post_draw
     var img := get_viewport().get_texture().get_image()
     img.save_png(_shot_path)
     print("SHOT ", _shot_path)
-    get_tree().quit()
+
+
+# QA: print every visible Control / Sprite whose screen rect covers `p`.
+func _dump_at(p: Vector2) -> void:
+    var xt := get_viewport().get_canvas_transform()
+    for n3 in get_tree().root.find_children("*", "Node2D", true, false):
+        var nd := n3 as Node2D
+        if nd == null or not nd.is_visible_in_tree():
+            continue
+        var sp: Vector2 = xt * nd.global_position
+        if sp.distance_to(p) < 95.0:
+            var tt := ""
+            if nd is AnimatedSprite2D and (nd as AnimatedSprite2D).sprite_frames != null:
+                var sf := (nd as AnimatedSprite2D).sprite_frames
+                tt = " anim=" + str((nd as AnimatedSprite2D).animation) + " frames=" + str(sf.get_frame_count((nd as AnimatedSprite2D).animation))
+            if nd is Sprite2D and (nd as Sprite2D).texture != null:
+                tt = " tex=" + (nd as Sprite2D).texture.resource_path
+            var kn := ""
+            for k in nd.get_children():
+                kn += " child:" + k.name + "(" + k.get_class() + ((":" + k.get_script().resource_path) if k.get_script() != null else "") + ((" t=" + k.texture.resource_path) if k is Sprite2D and k.texture != null else "") + ")"
+            if OS.has_environment("LF_HIDE_ENEMY"):
+                nd.visible = false
+                print("ENEMYHID sprung=", nd.get("_sprung"), " skin=", nd.get("skin"), " scale=", nd.get("scale"))
+            print("LOOK ", nd.get("look"), " kind=", nd.get("kind"), " elite=", nd.get("elite"), " boss=", nd.get("is_boss"), " anim=", nd.get("_anim"))
+            print("NEAR ", nd.get_path(), " ", nd.get_class(), " scr=", sp, " mod=", nd.modulate, " script=", nd.get_script().resource_path if nd.get_script() != null else "-", tt, kn)
+    print("DUMP done")
+
 
 class FloorGrid extends Node2D:
     const TILE := 64.0

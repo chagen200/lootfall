@@ -199,7 +199,12 @@ static func draw_prop(ci: CanvasItem, at: Vector2, s: float, key: String) -> boo
 	# block in Godot 4.8 (CompressedTexture2D + scaled rect). Scale the draw transform
 	# instead - draw_texture() honours it and the art comes out intact.
 	ci.draw_set_transform(at, 0.0, Vector2(s, s))
-	ci.draw_texture(tex, Vector2(-32.0, -55.0))
+	if OS.has_environment("LF_PROPREGION"):
+		var w: float = float(tex.get_width())
+		var h: float = float(tex.get_height())
+		ci.draw_texture_rect_region(tex, Rect2(-32.0, -55.0, w, h), Rect2(0.0, 0.0, w, h))
+	else:
+		ci.draw_texture(tex, Vector2(-32.0, -55.0))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 

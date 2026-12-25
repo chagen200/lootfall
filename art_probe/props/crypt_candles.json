@@ -1,0 +1,81 @@
+{
+ "caption": "a bone candelabra with three dripping candles on a skull, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+ "seed": 202,
+ "steps": 16,
+ "guidance": 3.5,
+ "scale": 1,
+ "batch_size": 2,
+ "background": "transparent",
+ "palette": "",
+ "model": "rd-flow-64 (local, ComfyUI)",
+ "graph": {
+  "1": {
+   "class_type": "RDFlow64Loader",
+   "inputs": {
+    "text_device": "auto",
+    "model_device": "auto",
+    "precision": "auto"
+   }
+  },
+  "2": {
+   "class_type": "RDFlow64Generate",
+   "inputs": {
+    "rd_flow_64": [
+     "1",
+     0
+    ],
+    "caption": "a bone candelabra with three dripping candles on a skull, on a plain white background, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, no bloom, no lens effects",
+    "seed": 202,
+    "batch_size": 2,
+    "background": "transparent",
+    "steps": 16,
+    "guidance": 3.5,
+    "scale": 1,
+    "palette": ""
+   }
+  },
+  "3": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "4",
+     0
+    ],
+    "filename_prefix": "rdlocal/crypt_candles"
+   }
+  },
+  "4": {
+   "class_type": "JoinImageWithAlpha",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "alpha": [
+     "2",
+     1
+    ]
+   }
+  }
+ },
+ "prompt_id": "f7112adc-5052-44ef-8344-95b15754e025",
+ "seconds": 7.69,
+ "vram_peak_mb": 7453,
+ "files": [
+  {
+   "index": 0,
+   "path": "art_probe/props\\crypt_candles_00.png",
+   "bytes": 2474,
+   "fetch_s": 0.02,
+   "source": "rdlocal/crypt_candles_00001_.png"
+  },
+  {
+   "index": 1,
+   "path": "art_probe/props\\crypt_candles_01.png",
+   "bytes": 2808,
+   "fetch_s": 0.02,
+   "source": "rdlocal/crypt_candles_00002_.png"
+  }
+ ],
+ "mode": "gen"
+}

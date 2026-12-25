@@ -39,7 +39,7 @@ func _ready() -> void:
         if _floor_tex != null:
             _floor_variants = maxi(1, int(_floor_tex.get_width() / KIT_TILE))
     if ResourceLoader.exists(BLOCK_TOP_PATH):
-        _block_tex = load(BLOCK_TOP_PATH)
+        _block_tex = null if OS.has_environment("LF_NO_BLOCK") else load(BLOCK_TOP_PATH)
     if blocks.is_empty():
         roll(1337)
 
@@ -282,7 +282,12 @@ func _draw_prop(entry: Array, t: Dictionary) -> void:
     draw_set_transform(at + Vector2(2.0, 3.0), 0.0, Vector2(1.0, 0.42))
     draw_circle(Vector2.ZERO, side * 0.34, Color(shadow_col.r, shadow_col.g, shadow_col.b, 0.5))
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-    draw_texture_rect(tex, Rect2(at - Vector2(side * 0.5, side * 0.82), Vector2(side, side)), false)
+    # NOTE: draw_texture_rect() on imported 64px prop textures can paint a flat
+    # white block in Godot 4.8 (scaled rect + CompressedTexture2D). Scale the draw
+    # transform instead and use draw_texture() - same trick as SpriteSheets.draw_prop.
+    draw_set_transform(at - Vector2(side * 0.5, side * 0.82), 0.0, Vector2(side / 64.0, side / 64.0))
+    draw_texture(tex, Vector2.ZERO)
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_block(entry: Array, t: Dictionary) -> void:
