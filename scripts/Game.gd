@@ -6363,6 +6363,7 @@ func _selftest() -> void:
     _crew_test()
     _pack_test()
     _theme_test()
+    _bolt_test()
     _selftest_complete = true
     print("=== selftest done ===")
 
@@ -6674,6 +6675,44 @@ func _gun_reach_test() -> bool:
     var r: bool = g.attack_hits(Vector2(200, 0), 14.0)
     g.queue_free()
     return r
+
+## A body with no brain: the bolt-hit sweep is measured against this so the check
+## proves the collision math, not an enemy's AI.
+class BoltProbe extends Node2D:
+    var hit_radius := 14.0
+    var hp := 100
+    func take_damage(a: int, _from := Vector2.ZERO) -> void:
+        hp -= int(a)
+
+## The fireball-tunnelling fix, pinned. A bolt tests the SEGMENT its head crossed
+## since the last frame, not the point it landed on, so a step long enough to clear
+## a body lands with BOTH endpoints outside the catch band - exactly the case the
+## old point test skipped. This drops a probe through that gap.
+func _bolt_test() -> void:
+    var probe := BoltProbe.new()
+    add_child(probe)
+    probe.global_position = Vector2.ZERO
+    probe.add_to_group("enemies")
+    var c = preload("res://scripts/Cast.gd").new()
+    add_child(c)
+    c.kind = "bolt"
+    c.data = {"speed": 3000.0}
+    c.dmg = 9.0
+    c._pierce = 99        # hit every body in the group so the probe is never skipped
+    c.dir = Vector2.RIGHT
+    ## a synthetic step of 240px: over 4x the real per-frame travel at speed 3000,
+    ## and 9x the probe's ~26px catch band, so both endpoints sit outside it.
+    c._prev = Vector2(-120.0, 0.0)
+    c.global_position = Vector2(120.0, 0.0)
+    var band: float = probe.hit_radius + 12.0
+    _check("both bolt ends are outside the catch band (a point test would miss)",
+        c._prev.distance_to(probe.global_position) > band
+        and c.global_position.distance_to(probe.global_position) > band)
+    var before: int = probe.hp
+    c._bolt_hits()
+    _check("the swept bolt still lands the hit the point test skipped", probe.hp < before)
+    c.queue_free()
+    probe.queue_free()
 # --- selftest helpers: measure a synthesised loop without trusting it ---
 func _seam_stats(w: AudioStreamWAV) -> Array:
     var n: int = w.data.size() / 2
