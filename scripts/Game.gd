@@ -5742,7 +5742,10 @@ func _selftest() -> void:
                 skin_kits += 1
                 for sg in ["", "_f"]:
                     var sp: String = "res://assets/sprites/hero/%s%s/body.png" % [sart, sg]
-                    if not FileAccess.file_exists(sp):
+                    # ResourceLoader.exists, not FileAccess.file_exists: exported packs
+                    # store the imported .ctex and map the png through a remap, which
+                    # FileAccess does not follow - it read every sheet as missing.
+                    if not ResourceLoader.exists(sp):
                         skin_gaps.append(sart + sg)
     _check("every skin has a real sheet for both genders (%d kits x2, gaps: %s)" % [
         skin_kits, str(skin_gaps).substr(0, 160)], skin_gaps.is_empty() and skin_kits >= 60)
