@@ -57,7 +57,7 @@ func _draw() -> void:
     for e in get_tree().get_nodes_in_group("enemies"):
         if not (e is Node2D) or not is_instance_valid(e):
             continue
-        var is_boss: bool = bool(e.get("is_boss"))
+        var is_boss: bool = e.get("is_boss") == true
         if is_boss:
             var at := _to_map(e.global_position)
             var t := _pulse / 1.6
