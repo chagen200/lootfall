@@ -5675,6 +5675,28 @@ func _selftest() -> void:
     _check("the sheet labels the live preview", ls_scr._head.text.contains("preview"))
     ls_scr.queue_free()
 
+    # ---- skins: every race body and class special must be a real sheet on disk
+    # for BOTH genders. hero_layers() silently falls back to the male kit when a
+    # female sheet is missing, so a filesystem probe is the only honest test - a
+    # missing <art>_f kit would render male (or the vector doll) and the cosmetic
+    # would read as frozen, the exact "sprites don't change" bug this table kills.
+    var SK := preload("res://scripts/SkinRegistry.gd")
+    var skin_gaps: Array = []
+    var skin_kits: int = 0
+    for srace in SK.RACE_SKINS.keys():
+        for scls in SK.CLASS_SKINS.keys():
+            for se in SK.skins_for(String(srace), String(scls), null):
+                var sart: String = String(se["art"])
+                if sart == "":
+                    sart = String(srace)
+                skin_kits += 1
+                for sg in ["", "_f"]:
+                    var sp: String = "res://assets/sprites/hero/%s%s/body.png" % [sart, sg]
+                    if not FileAccess.file_exists(sp):
+                        skin_gaps.append(sart + sg)
+    _check("every skin has a real sheet for both genders (%d kits x2, gaps: %s)" % [
+        skin_kits, str(skin_gaps).substr(0, 160)], skin_gaps.is_empty() and skin_kits >= 60)
+
     GameState.look = {"body": 4, "cloak": 3, "accent": 5, "glow": 1}
     GameState.save_game()
     GameState.look = {}

@@ -1868,14 +1868,14 @@
    "seed": 5150,
    "picks": {
     "front": 0,
-    "back": 0
+    "back": 2
    },
    "billing": {
     "source": "local",
     "cost_usd": 0.0,
     "plan": "none"
    },
-   "sha256": "2df60a2b9374ea5bacac2551b3ec8964e7a8fa863f9820529190a6992eb6b31d",
+   "sha256": "dd2a642300aed00538b1af36e3c678c231d4b453d4018370bce6a4ed6c3c9274",
    "note": "wave4 front/back local gen, left mirrored, no walk frames"
   },
   {
@@ -2017,6 +2017,676 @@
    },
    "sha256": "2347800e2ec489bfc89c35b6358a857f95eeb9492850983220a76276a871f46d",
    "note": "wave4 front/back local gen, left mirrored, no walk frames"
+  },
+  {
+   "name": "hero_f/human_f",
+   "tag": "human_f",
+   "prompt": "a female dungeon delver, fitted studded leather cuirass, long copper braid over the shoulder, no helmet, athletic feminine build, short sword in one hand, seen from a high top-down angle, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\human_f.png"
+   ],
+   "request_id": "77a5e1e8-1fd6-4f8c-a885-9f50cbe21a11",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 25
+   },
+   "seconds": 13.5,
+   "created": "2026-12-24T22:56:40"
+  },
+  {
+   "name": "hero_f/human_f",
+   "tag": "human_f",
+   "prompt": "a female dungeon delver, fitted studded leather cuirass over a tunic, long copper braid over one shoulder, no helmet, athletic feminine build, short sword in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\human_f.png"
+   ],
+   "request_id": "a6ffedbc-2908-4603-94f9-d0a7df0369f6",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 25
+   },
+   "seconds": 9.3,
+   "created": "2026-12-24T23:15:23"
+  },
+  {
+   "name": "hero_f/vampire_f",
+   "tag": "vampire_f",
+   "prompt": "a pale gaunt female vampire duelist in a long tattered black coat with a high blood-red collar, thin rapier in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\vampire_f.png"
+   ],
+   "request_id": "679328c4-03e2-4075-8e82-f171bacfb78d",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 25
+   },
+   "seconds": 11.4,
+   "created": "2026-12-24T23:16:16"
+  },
+  {
+   "name": "hero_f/catfolk_f",
+   "tag": "catfolk_f",
+   "prompt": "a lithe female catfolk rogue with tawny striped fur, long tail, short leather jerkin and twin daggers, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\catfolk_f.png"
+   ],
+   "request_id": "b7a6d7f8-94b5-4326-a887-fa4c915d9c12",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 24
+   },
+   "seconds": 9.2,
+   "created": "2026-12-24T23:16:25"
+  },
+  {
+   "name": "hero_f/automaton_f",
+   "tag": "automaton_f",
+   "prompt": "a riveted brass and iron female automaton warrior, slimmer plated frame and rounded shoulder guards, single glowing amber eye slit, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\automaton_f.png"
+   ],
+   "request_id": "ff97b815-8a13-4ec8-83a9-9cd97b4499a8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 24
+   },
+   "seconds": 11.0,
+   "created": "2026-12-24T23:16:36"
+  },
+  {
+   "name": "hero_f/fungal_f",
+   "tag": "fungal_f",
+   "prompt": "a female fungal humanoid with a pale spotted mushroom cap for a head, fibrous mycelium hide and glowing spore sacs, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\fungal_f.png"
+   ],
+   "request_id": "c0731ead-0f25-44be-9dad-c703b6682341",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 24
+   },
+   "seconds": 13.2,
+   "created": "2026-12-24T23:16:50"
+  },
+  {
+   "name": "hero_f/goblin_f",
+   "tag": "goblin_f",
+   "prompt": "a small female green goblin scavenger in a patchwork leather vest, oversized satchel and a rusty cleaver, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\goblin_f.png"
+   ],
+   "request_id": "754cd099-53ab-4792-ad4c-f9db4e63adb7",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 23
+   },
+   "seconds": 11.1,
+   "created": "2026-12-24T23:17:01"
+  },
+  {
+   "name": "hero_f/incubus_f",
+   "tag": "incubus_f",
+   "prompt": "a female demon with small curved horns, dusky crimson skin, a long barbed tail and a clinging dark silk robe, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\incubus_f.png"
+   ],
+   "request_id": "5c6e76d5-a4e9-4550-9dd6-eda1e5e4027f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 23
+   },
+   "seconds": 11.5,
+   "created": "2026-12-24T23:17:12"
+  },
+  {
+   "name": "hero_f/undead_f",
+   "tag": "undead_f",
+   "prompt": "a gaunt female undead revenant with pallid grey skin, tattered burial wraps over a slim frame and hollow glowing eyes, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\undead_f.png"
+   ],
+   "request_id": "cc19634e-ff1f-4e3d-bd32-3002811dec47",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 22
+   },
+   "seconds": 13.3,
+   "created": "2026-12-24T23:17:25"
+  },
+  {
+   "name": "hero_f/mimic_f",
+   "tag": "mimic_f",
+   "prompt": "a female mimic humanoid of dark chitin, a false chest-lid motif plated across the torso and a hinged grinning jaw, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\mimic_f.png"
+   ],
+   "request_id": "fc95d5ec-5a9e-4b0f-9283-47b32c553352",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 22
+   },
+   "seconds": 9.1,
+   "created": "2026-12-24T23:17:35"
+  },
+  {
+   "name": "hero_f/ashen_f",
+   "tag": "ashen_f",
+   "prompt": "a female hero body reduced to pale drifting ash and grey soot, crumbling flaking edges, faint dull embers in the cracks, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\ashen_f.png"
+   ],
+   "request_id": "20316570-fa8b-4621-b56d-e660a4d091f5",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 22
+   },
+   "seconds": 11.3,
+   "created": "2026-12-24T23:21:04"
+  },
+  {
+   "name": "hero_f/ashenblack_f",
+   "tag": "ashenblack_f",
+   "prompt": "a female hero body of charred blackened cinder, deep charcoal cracks glowing faint orange deep inside, smouldering grey ash across the shoulders, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\ashenblack_f.png"
+   ],
+   "request_id": "f0549d3c-d92b-4902-9bcd-3e299cf1b777",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 21
+   },
+   "seconds": 9.1,
+   "created": "2026-12-24T23:21:17"
+  },
+  {
+   "name": "hero_f/gilded_f",
+   "tag": "gilded_f",
+   "prompt": "a female hero body cast in ornate gilded gold filigree armour, gleaming polished plates that catch the light, a jeweled belt, a regal feminine silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\gilded_f.png"
+   ],
+   "request_id": "656f1178-618c-460a-b7c7-78a12a3d7361",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 21
+   },
+   "seconds": 9.1,
+   "created": "2026-12-24T23:21:26"
+  },
+  {
+   "name": "hero_f/spectral_f",
+   "tag": "spectral_f",
+   "prompt": "a translucent female spectral hero of pale blue ghost-light, a tattered floating shroud, hollow glowing eyes, a hem that drifts and fades, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\spectral_f.png"
+   ],
+   "request_id": "dc8b7f41-3459-440a-80d0-3b0564ad05b1",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 21
+   },
+   "seconds": 9.2,
+   "created": "2026-12-24T23:21:35"
+  },
+  {
+   "name": "hero_f/ember_f",
+   "tag": "ember_f",
+   "prompt": "a female hero body of charred black coal cracked open along the seams with dull orange ember light, cinder crust for armour plates, faint smoke curling off the shoulders, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\ember_f.png"
+   ],
+   "request_id": "098827f4-730d-4d5b-9253-3320fdc012a9",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 20
+   },
+   "seconds": 9.1,
+   "created": "2026-12-24T23:21:46"
+  },
+  {
+   "name": "hero_f/rimeglass_f",
+   "tag": "rimeglass_f",
+   "prompt": "a female hero body carved from pale blue glacial ice, faceted glass plates with inner fracture lines, frost furring the joints, faint cold glow in the chest, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\rimeglass_f.png"
+   ],
+   "request_id": "dbdde710-c5b2-4727-bc7c-71675e40da19",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 20
+   },
+   "seconds": 11.2,
+   "created": "2026-12-24T23:21:57"
+  },
+  {
+   "name": "hero_f/bonewrought_f",
+   "tag": "bonewrought_f",
+   "prompt": "a female hero body armoured in lashed-together yellowed bone plates, rib cage pauldrons, a skull mask with hollow sockets, leather cords holding the marrow-worn armour, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\bonewrought_f.png"
+   ],
+   "request_id": "0e49e74a-25ed-45c9-957f-60e038f96a76",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 19
+   },
+   "seconds": 11.6,
+   "created": "2026-12-24T23:22:09"
+  },
+  {
+   "name": "hero_f/colossus_f",
+   "tag": "colossus_f",
+   "prompt": "a hulking female stone colossus hero, cracked slab shoulders, moss in the seams, a tiny head sunk between the shoulders, massive knuckled fists, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\colossus_f.png"
+   ],
+   "request_id": "85420a93-a8cb-45a5-b3db-5c22d929b95f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 19
+   },
+   "seconds": 11.1,
+   "created": "2026-12-24T23:22:20"
+  },
+  {
+   "name": "hero_f/ooze_f",
+   "tag": "ooze_f",
+   "prompt": "a female hero made of living dungeon ooze, a gelatinous humanoid blob with half-digested swords and coins suspended inside, two bright eyes floating in the murk, drips trailing off the arms, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\ooze_f.png"
+   ],
+   "request_id": "94e8a070-055c-4a09-9925-f9ef7cd3d054",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 19
+   },
+   "seconds": 9.2,
+   "created": "2026-12-24T23:22:29"
+  },
+  {
+   "name": "hero_f/tinkerer_f",
+   "tag": "tinkerer_f",
+   "prompt": "a ragged female dungeon tinkerer hero, brass goggles on the forehead, a coil of copper wire over one shoulder, a mismatched plated apron, a smoking sparking tool in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\tinkerer_f.png"
+   ],
+   "request_id": "9e0e9afe-72b2-4c8f-9460-ecd90d5351a8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 18
+   },
+   "seconds": 9.7,
+   "created": "2026-12-24T23:22:39"
+  },
+  {
+   "name": "hero_f/warden_f",
+   "tag": "warden_f",
+   "prompt": "a hulking female dungeon warden in battered plate armour, a tower shield strapped to one arm and a broken halberd in the other, a closed full helm with a narrow eye slit, layered faulds and heavy greaves, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\warden_f.png"
+   ],
+   "request_id": "4b14377a-b08b-4c77-bc78-2c0eeba48d85",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 18
+   },
+   "seconds": 9.0,
+   "created": "2026-12-24T23:22:48"
+  },
+  {
+   "name": "hero_f/revenant_f",
+   "tag": "revenant_f",
+   "prompt": "a tall reanimated female knight in pale grey corroded steel plate, big readable silhouette filling the frame, a torn grey burial shroud hanging from the waist, a skull-faced steel helm with two pale blue-white glowing eye points, a heavy notched iron greatsword held low in one hand, strictly greyscale grey steel with no gold, no brown, no colourful cloth, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\revenant_f.png"
+   ],
+   "request_id": "8333c645-0c7f-4f07-992d-c3b877ec7449",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 18
+   },
+   "seconds": 9.3,
+   "created": "2026-12-24T23:22:57"
+  },
+  {
+   "name": "hero_f/cultist_f",
+   "tag": "cultist_f",
+   "prompt": "a hooded female cultist in heavy layered robes, a smooth porcelain mask over the face, a ritual dagger in one hand and a guttering candle-lantern in the other, a long hem pooling on the floor, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\cultist_f.png"
+   ],
+   "request_id": "c02a0962-da84-472c-b7bb-8c2bbb4d9f64",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 17
+   },
+   "seconds": 11.5,
+   "created": "2026-12-24T23:23:08"
+  },
+  {
+   "name": "hero_f/duelist_f",
+   "tag": "duelist_f",
+   "prompt": "a slim female duelist in a tailored dark coat with a flowing plume, a thin rapier in one hand, off hand raised en garde, a confident feminine silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\duelist_f.png"
+   ],
+   "request_id": "cd378c9a-3594-4f08-96c6-760a0a06a3f9",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 17
+   },
+   "seconds": 9.3,
+   "created": "2026-12-24T23:23:59"
+  },
+  {
+   "name": "hero_f/ranger_f",
+   "tag": "ranger_f",
+   "prompt": "a female dungeon ranger in a hooded leather cloak, a drawn bow in one hand and a quiver at the hip, a lean feminine silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\hero_f\\ranger_f.png"
+   ],
+   "request_id": "1a1d4190-cf35-410a-8b70-42d318695613",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 16
+   },
+   "seconds": 9.1,
+   "created": "2026-12-24T23:24:09"
+  },
+  {
+   "ingested": "ashen_f.png",
+   "as": "ashen_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:04"
+  },
+  {
+   "ingested": "ashenblack_f.png",
+   "as": "ashenblack_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:05"
+  },
+  {
+   "ingested": "bonewrought_f.png",
+   "as": "bonewrought_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:05"
+  },
+  {
+   "ingested": "colossus_f.png",
+   "as": "colossus_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:05"
+  },
+  {
+   "ingested": "cultist_f.png",
+   "as": "cultist_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:06"
+  },
+  {
+   "ingested": "duelist_f.png",
+   "as": "duelist_f",
+   "group": "race",
+   "cell": 64,
+   "tint": "color",
+   "created": "2026-12-24T23:25:06"
+  },
+  {
+   "ingested": "ember_f.png",
+   "as": "ember_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:07"
+  },
+  {
+   "ingested": "gilded_f.png",
+   "as": "gilded_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:07"
+  },
+  {
+   "ingested": "ooze_f.png",
+   "as": "ooze_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:07"
+  },
+  {
+   "ingested": "ranger_f.png",
+   "as": "ranger_f",
+   "group": "race",
+   "cell": 64,
+   "tint": "color",
+   "created": "2026-12-24T23:25:08"
+  },
+  {
+   "ingested": "revenant_f.png",
+   "as": "revenant_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:08"
+  },
+  {
+   "ingested": "rimeglass_f.png",
+   "as": "rimeglass_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:09"
+  },
+  {
+   "ingested": "spectral_f.png",
+   "as": "spectral_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:09"
+  },
+  {
+   "ingested": "tinkerer_f.png",
+   "as": "tinkerer_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:09"
+  },
+  {
+   "ingested": "warden_f.png",
+   "as": "warden_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-24T23:25:10"
   }
  ]
 }
