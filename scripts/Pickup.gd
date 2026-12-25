@@ -61,6 +61,16 @@ func collect() -> void:
 	if _done:
 		return
 	_done = true
+	var col: Color = TINT.get(kind, Color.WHITE)
+	if kind == "draught" and draught_id != "":
+		var it: Dictionary = ITEMS.consumable(draught_id)
+		if it.has("color"):
+			col = it["color"]
+	var p = _nearest_player()
+	if Juice != null:
+		Juice.loot_fountain(get_parent(), global_position, col, 8)
+		if is_instance_valid(p):
+			Juice.magnet_streak(get_parent(), global_position, p.global_position, col)
 	FX.play(get_parent(), global_position, 0.5)
 	taken.emit(kind, label)
 	queue_free()

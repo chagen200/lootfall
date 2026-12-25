@@ -49,8 +49,13 @@ func collect() -> void:
     if _done:
         return
     _done = true
+    var col := Color(1.0, 0.83, 0.28) if value < 8 else (Color(0.4, 0.8, 1.0) if value < 20 else Color(0.9, 0.45, 1.0))
+    var target_pos: Vector2 = _target.global_position if is_instance_valid(_target) else global_position
     if Juice != null:
-        Juice.ring(get_parent(), global_position, Color(1.0, 0.83, 0.28), 30.0, 0.35, 2.0)
+        Juice.ring(get_parent(), global_position, col, 30.0, 0.35, 2.0)
+        Juice.loot_fountain(get_parent(), global_position, col, 7)
+        if is_instance_valid(_target):
+            Juice.magnet_streak(get_parent(), global_position, target_pos, col)
     FX.play(get_parent(), global_position, 0.62)
     collected.emit(value)
     queue_free()

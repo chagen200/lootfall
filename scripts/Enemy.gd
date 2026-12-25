@@ -491,6 +491,8 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
         SparkleFX.burst(get_parent(), global_position + Vector2(randf_range(-5.0, 5.0), -16.0), "fx/impact", 0.62, 0.20, _tell_color().lightened(0.45), true)
     if Juice != null and is_inside_tree() and amount < 9000:
         Juice.damage_hit(get_parent(), global_position + Vector2(0, -20), amount, amount >= 22)
+        var hit_dir := (global_position - from).normalized() if from != Vector2.ZERO and from != global_position else Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized()
+        Juice.hit_sparks(get_parent(), global_position + Vector2(0, -14), hit_dir, Color(1.0, 0.92, 0.5), 7)
     if is_boss and not enraged and health <= int(max_health * 0.4):
         enraged = true
         speed *= 1.3
@@ -505,6 +507,7 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
                 Sfx.play("explode", 0.0)
         if Juice != null and is_inside_tree():
             var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
+            Juice.kill_dissolve(get_parent(), global_position, pop, amount >= 22)
             Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)
             SparkleFX.burst(get_parent(), global_position + Vector2(0, -10), "fx/ichor", 1.2 if (is_boss or elite) else 0.85, 0.42, pop.darkened(0.15))
             if is_boss or elite:

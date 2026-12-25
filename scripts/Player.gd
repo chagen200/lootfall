@@ -575,6 +575,11 @@ func dash() -> bool:
     _dash_dir = facing
     _set_anim("dash", 0.16)
     if Juice != null:
+        var dash_from := global_position
+        var dash_to := global_position + _dash_dir * 44.0
+        Juice.dash_afterimages(get_parent(), dash_from, dash_to, Color(0.55, 0.82, 1.0, 0.45), 3, 0.25)
+        Juice.dust_puff(get_parent(), dash_from, 4, 12.0, 0.28)
+        Juice.dust_puff(get_parent(), dash_to, 4, 12.0, 0.28)
         Juice.dash_trail(get_parent(), global_position - _dash_dir * 22.0, global_position + _dash_dir * 44.0, Color(0.55, 0.8, 1.0), 5)
         Juice.burst(get_parent(), global_position, Color(0.55, 0.8, 1.0), 8, 60.0, 0.3)
         SparkleFX.burst(get_parent(), global_position + Vector2(0, 6), "fx/dust", 0.95, 0.34, Color(0.85, 0.9, 1.0))
@@ -855,6 +860,9 @@ func take_damage(amount: int, _from: Vector2 = Vector2.ZERO, by_name: String = "
         Sfx.play("hurt", 0.0)
     if Juice != null and is_inside_tree():
         Juice.damage_hit(get_parent(), global_position + Vector2(0, -18), amount, false, true)
+        if health > 0 and _from != Vector2.ZERO:
+            var from_dir := -_hit_dir if _hit_dir != Vector2.ZERO else (_from - global_position).normalized()
+            Juice.hurt_arc(get_parent(), global_position, from_dir, amount)
     health_changed.emit(health, max_health)
     if health == 0:
         _begin_death()

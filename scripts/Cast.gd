@@ -54,8 +54,11 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 				caster.heal(int(round(float(caster.max_health) * float(d.get("amount", 0.3)))))
 		"blink":
 			if is_instance_valid(caster):
+				var orig_pos: Vector2 = caster.global_position
 				caster.global_position += dir * float(d.get("dist", 160.0))
 				caster.give_iframes(0.4)
+				if Juice != null and is_inside_tree():
+					Juice.spell_blink_smoke(get_parent(), orig_pos, caster.global_position, color)
 		"buff":
 			if is_instance_valid(caster):
 				caster.add_buff(float(d.get("dmg", 0.4)), float(d.get("speed", 0.3)), float(d.get("time", 5.0)))
@@ -66,6 +69,8 @@ func _physics_process(delta: float) -> void:
 	if kind == "bolt":
 		_prev = global_position
 		position += dir * float(data.get("speed", 600.0)) * delta
+		if Juice != null and is_inside_tree():
+			Juice.spell_comet_tail(get_parent(), global_position, color, 2)
 		_bolt_hits()
 		if _t > 1.5 or _pierce <= 0:
 			queue_free()
@@ -77,6 +82,8 @@ func _physics_process(delta: float) -> void:
 
 # ---- resolutions -----------------------------------------------------
 func _nova() -> void:
+	if Juice != null and is_inside_tree():
+		Juice.spell_nova_rings(get_parent(), global_position, color, radius)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if global_position.distance_to(e.global_position) <= radius + float(e.hit_radius):
 			e.take_damage(int(round(dmg)), global_position)
@@ -87,6 +94,8 @@ func _nova() -> void:
 func _beam() -> void:
 	var length := float(data.get("length", 320.0))
 	var half_w := float(data.get("width", 26.0)) * 0.5
+	if Juice != null and is_inside_tree():
+		Juice.spell_beam_trail(get_parent(), global_position, dir, length, color)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var v: Vector2 = e.global_position - global_position
 		var along := v.dot(dir)
