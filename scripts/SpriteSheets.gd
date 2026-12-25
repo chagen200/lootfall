@@ -82,6 +82,7 @@ static func hero_layers(race: String, gender: String = "male") -> Dictionary:
 					"cols": spec.cols,
 					"rows": spec.rows,
 					"tint": spec.tint,
+					"feet": _feet_rows(tex, spec.cell, spec.rows),
 				}
 			break
 	_cache[key] = layers
@@ -109,7 +110,8 @@ static func sheet(key: String) -> Dictionary:
 			continue
 		var tex = load(path)
 		if tex is Texture2D:
-			got = {"tex": tex, "cell": spec.cell, "cols": spec.cols, "rows": spec.rows}
+			got = {"tex": tex, "cell": spec.cell, "cols": spec.cols, "rows": spec.rows,
+				"feet": _feet_rows(tex, spec.cell, spec.rows)}
 		break
 	_cache[cache_key] = got
 	return got
@@ -119,6 +121,47 @@ static func sheet(key: String) -> Dictionary:
 ## caller pick a coat-specific strip and fall back cleanly when it is not forged.
 static func has_frames(key: String) -> bool:
 	return not sheet(key).is_empty()
+
+
+## Lowest opaque pixel of each facing row, as a fraction of the cell height.
+## Sheets are framed by hand (and by the generator) with uneven bottom margins,
+## so a single FOOT_FRAC guess leaves high-framed art hovering above the ground
+## shadow (which Ground.contact pins to the node origin). Measuring the real feet
+## lets the art sit ON the shadow instead of beside it.
+static func _feet_rows(tex: Texture2D, cell: int, rows: int) -> Array:
+	var out: Array = []
+	out.resize(rows)
+	for i in rows:
+		out[i] = FOOT_FRAC
+	if tex == null or cell <= 0:
+		return out
+	var img: Image = tex.get_image()
+	if img == null:
+		return out
+	if img.is_compressed():
+		img.decompress()
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	if w <= 0 or h <= 0:
+		return out
+	for r in rows:
+		var y0: int = r * cell
+		if y0 >= h:
+			break
+		var ch: int = mini(cell, h - y0)
+		var u: Rect2i = img.get_region(Rect2i(0, y0, w, ch)).get_used_rect()
+		if u.size.y > 0:
+			out[r] = float(u.position.y + u.size.y) / float(cell)
+	return out
+
+
+## Cached feet fraction for one facing row; falls back to FOOT_FRAC when a sheet
+## carries no measurement (e.g. art with no opaque pixels, or a null texture).
+static func _foot_for(sh: Dictionary, row: int) -> float:
+	var f = sh.get("feet")
+	if f is Array and row >= 0 and row < f.size() and float(f[row]) > 0.0:
+		return float(f[row])
+	return FOOT_FRAC
 
 
 ## Paint a mob sprite (enemy/<kind>.png) at the node origin. Returns false when
@@ -132,8 +175,9 @@ static func draw_mob(ci: CanvasItem, at: Vector2, s: float, kind: String, facing
 	ci.draw_set_transform(at + facing * 1.5 * s, 0.0, Vector2(1.0, 0.5))
 	ci.draw_circle(Vector2.ZERO, cell * 0.30, Color(0.0, 0.0, 0.0, 0.32))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
 	var row: int = row_for(facing)
+	var foot: float = _foot_for(sh, row)
+	var dest := Rect2(at - Vector2(cell * 0.5, cell * foot), Vector2(cell, cell))
 	var col: int = int(floor(phase)) % int(sh.cols)
 	var src := Rect2(col * float(sh.cell), row * float(sh.cell), float(sh.cell), float(sh.cell))
 	# mob art ships darker than the hero: lift it so silhouettes read on a
@@ -173,9 +217,10 @@ static func draw_frames(ci: CanvasItem, at: Vector2, s: float, key: String, t: f
 	ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
 	ci.draw_circle(Vector2.ZERO, cell * 0.30, Color(0.0, 0.0, 0.0, 0.32))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
 	var col: int = idx % int(sh.cols)
 	var row: int = int((idx - col) / int(sh.cols))
+	var foot: float = _foot_for(sh, row)
+	var dest := Rect2(at - Vector2(cell * 0.5, cell * foot), Vector2(cell, cell))
 	var src := Rect2(col * float(sh.cell), row * float(sh.cell), float(sh.cell), float(sh.cell))
 	ci.draw_texture_rect_region(sh.tex, dest, src, Color(1.18, 1.18, 1.18))
 	return true
@@ -203,7 +248,7 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 	# full-colour art ignores the slot colour; greyscale masks get tinted
 	var straight: bool = String(first.get("tint", "mask")) == "color"
 	var cell: float = float(first.cell) * s
-	var dest := Rect2(at - Vector2(cell * 0.5, cell * FOOT_FRAC), Vector2(cell, cell))
+	var dest := Rect2(at - Vector2(cell * 0.5, cell * _foot_for(first, row)), Vector2(cell, cell))
 	if decor:
 		# ground cue first, so the art sits on the same shadow as the vector hero
 		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
