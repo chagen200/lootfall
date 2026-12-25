@@ -722,8 +722,10 @@ first-timer learns the verbs somewhere that cannot kill them.
   flagstone plaza). It answers the SAME two questions the house interior does: `room_rect_global()`
   (the player clamps to the plaza) and `hotspot_at()` (what you are standing at). Nine stations:
   TRAINING YARD, LOOT MARKET, BOUNTY BOARD, YOUR HOUSE, THE TAILOR, PERK SHRINE, THE KENNEL,
-  THE SCRAPYARD and THE STAIRS DOWN. A fixed `SurfaceCam`
-  (zoom 0.62, centred on the plaza) frames the whole town in one screen.
+  THE SCRAPYARD and THE STAIRS DOWN. A smoothed **follower** `SurfaceCam`
+  (zoom 1.2, lead -46 on Y, centred on the player and easing behind them) keeps the hub
+  framed as close as the crawl - the player reads bigger than the stalls, while the
+  station labels stay legible around them.
 - **The stations are the systems that already existed** - Floor Zero is a *hub*, not a second
   implementation: the market opens `Shop.gd` in lobby mode (banked credits), the shrine opens the
   Vault, and the house opens a new **`scripts/HousingScreen.gd`** desk that claims and fits the
