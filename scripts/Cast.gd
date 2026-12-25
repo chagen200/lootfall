@@ -3,6 +3,8 @@ extends Node2D
 ## resolve the instant they spawn; heals/buffs/blinks touch the caster.
 ## Everything here is presentation + collision; the numbers live in Spells.gd.
 
+const CAST_SFX := {"bolt": "fireball", "nova": "cast", "beam": "cast", "bite": "cast", "maw": "cast", "heal": "heal", "blink": "portal", "buff": "cast"}
+
 var kind := "nova"
 var data := {}
 var dir := Vector2.RIGHT
@@ -31,6 +33,10 @@ func launch(world: Node, caster, d: Dictionary, aim: Vector2) -> void:
 	dir = aim.normalized() if aim.length() > 0.001 else Vector2.RIGHT
 	_caster = caster
 	world.add_child(self)
+	if Sfx != null:
+		var snd := String(CAST_SFX.get(kind, ""))
+		if snd != "":
+			Sfx.play(snd, -5.0)
 	if is_instance_valid(caster):
 		global_position = caster.global_position
 	_prev = global_position

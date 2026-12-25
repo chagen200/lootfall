@@ -395,6 +395,7 @@ func _buy(i: int) -> void:
 	var it := Items.get_item(id)
 	var cost := _cost(id)
 	if cost > purse:
+		Sfx.play("error", -6.0)
 		_msg = "Not enough gold - %dg short." % (cost - purse)
 		_msg_t = 2.0
 		_refresh()
@@ -434,6 +435,7 @@ func _buy_box(i: int) -> void:
 	var rf := maxi(1, floor_no + int(b["band"]) * 3)
 	var roll: Dictionary = Items.roll_box(rf, seed_v)
 	Sfx.play("buy", -4.0)
+	Sfx.play("shatter", -4.0)
 	if String(roll.get("kind", "")) == "gear":
 		var gid := String(roll.get("id", ""))
 		var git := Items.get_item(gid)

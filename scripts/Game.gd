@@ -4571,6 +4571,7 @@ func _drop_loot(pos: Vector2, value: int) -> void:
     if is_instance_valid(player):
         mult = player.gold_mult
     _spawn_pickup(pos, maxi(1, int(round(float(value) * mult))))
+    _play("loot_drop", -12.0)
 
 func _on_loot_collected(v: int) -> void:
     _purse_gain(v)
@@ -4628,6 +4629,7 @@ func _drop_box(pos: Vector2) -> void:
         Juice.ring(self, p.global_position, Color(1.0, 0.82, 0.36), 60.0, 0.45, 2.5)
 
 func _on_box_taken(_kind: String, _label: String) -> void:
+    _play("chest", -2.0)
     var fnum := 1
     if is_instance_valid(fm):
         fnum = int(fm.floor_num)
@@ -4647,6 +4649,7 @@ func _open_box() -> void:
     if run_boxes <= 0:
         return
     run_boxes -= 1
+    _play("shatter", -3.0)
     var fnum := 1
     if is_instance_valid(fm):
         fnum = int(fm.floor_num)
@@ -4693,6 +4696,7 @@ func _use_pack_slot(i: int) -> void:
     if i < 0 or i >= order.size():
         if is_instance_valid(hud) and not order.is_empty():
             hud.show_message("nothing in slot %d" % (i + 1), 1.2)
+            _play("error", -10.0)
         return
     var id := String(order[i])
     var c: Dictionary = Items.consumable(id)
@@ -4704,6 +4708,7 @@ func _use_pack_slot(i: int) -> void:
             if player.health >= player.max_health:
                 if is_instance_valid(hud):
                     hud.show_message("already whole - save it", 1.4)
+                _play("error", -10.0)
                 return
             player.heal(int(c.get("amount", 30)))
         "speed":
@@ -4714,6 +4719,7 @@ func _use_pack_slot(i: int) -> void:
             player.ward_time = max(player.ward_time, float(c.get("seconds", 9.0)))
         _:
             return
+    _play({"heal": "potion", "speed": "pact", "reveal": "tick", "ward": "block"}.get(effect, "pickup"), -4.0)
     run_pack[id] = int(run_pack.get(id, 1)) - 1
     if int(run_pack[id]) <= 0:
         run_pack.erase(id)

@@ -115,6 +115,7 @@ var pvp_kills := 0
 var _atk_latch := false
 var _dash_latch := false
 var _flash := 0.0
+var _step_beat := 0.0        # footstep cadence while walking
 var _shake := 0.0
 var _cam: Camera2D
 var _cam_lead := Vector2.ZERO
@@ -197,6 +198,11 @@ func _physics_process(delta: float) -> void:
     if dir != Vector2.ZERO:
         anim_phase = fmod(anim_phase + delta * 9.0, 4.0)
         idle_clock = 0.0
+        _step_beat -= delta
+        if _step_beat <= 0.0 and health > 0:
+            _step_beat = (0.30 if snare_time <= 0.0 else 0.46) * (2.0 if _dash_time > 0.0 else 1.0)
+            if Sfx != null:
+                Sfx.play("footstep", -16.0, 0.12)
     else:
         anim_phase = 0.0
         idle_clock += delta
@@ -327,7 +333,14 @@ func attack() -> int:
         _mimic_bolt()
         return 0
     if Sfx != null:
-        Sfx.play("swing", -2.0)
+        if mimic_style != "":
+            Sfx.play("swing", -2.0)
+        elif weapon_family == "gun":
+            Sfx.play("arrow", -3.0)
+        elif weapon_family == "magic":
+            Sfx.play("cast", -4.0)
+        else:
+            Sfx.play("cleave" if randf() < 0.35 else "swing", -2.0)
     _set_anim("attack", 0.22)
     if Juice != null and is_inside_tree():
         if mimic_style == "slam":
@@ -514,8 +527,6 @@ func _mimic_bolt() -> void:
     var c: Color = mimic_attack.get("color", Color(0.6, 0.75, 1.0))
     if Juice != null and is_inside_tree():
         Juice.burst(get_parent(), global_position + facing * 14.0, c, 5, 50.0, 0.25)
-    if Sfx != null:
-        Sfx.play("swing", -3.0)
     var b := CastScript.new()
     b.launch(get_parent(), self, {
         "kind": "bolt",

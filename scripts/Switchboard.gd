@@ -244,6 +244,7 @@ func _deny() -> void:
 	_deny_t = 1.6
 
 func _close() -> void:
+	Sfx.play("back", -10.0)
 	closed.emit()
 	queue_free()
 

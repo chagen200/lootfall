@@ -96,6 +96,7 @@ func _build() -> void:
 ## rows: [[label, value, tone], ...] where tone is "lit" | "gold" | "red" | "dim".
 func open(reason: String, sub: String, rows: Array, ap_earned: int, new_achs: Array) -> void:
 	_open = true
+	Sfx.play("open", -6.0)
 	visible = true
 	if reason == "extract":
 		_title.text = "EXTRACTED"
@@ -135,6 +136,7 @@ func open(reason: String, sub: String, rows: Array, ap_earned: int, new_achs: Ar
 
 func close() -> void:
 	_open = false
+	Sfx.play("back", -10.0)
 	visible = false
 
 func is_open() -> bool:

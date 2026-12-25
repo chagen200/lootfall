@@ -492,6 +492,7 @@ func _open_chat() -> void:
 	if is_instance_valid(_shop) or is_instance_valid(_vault) or is_instance_valid(_bounty) or is_instance_valid(_look_scr):
 		return
 	_chat_open = true
+	Sfx.play("open", -10.0)
 	_chat_box.visible = true
 	_chat_edit.text = ""
 	_render_chat()
@@ -499,6 +500,7 @@ func _open_chat() -> void:
 
 func _close_chat() -> void:
 	_chat_open = false
+	Sfx.play("close", -12.0)
 	if is_instance_valid(_chat_box):
 		_chat_box.visible = false
 	if is_instance_valid(_chat_edit):
@@ -656,6 +658,7 @@ func _open_shop() -> void:
 	_shop.owned = GameState.owned.duplicate()
 	_shop.scope = GameState.equipped.duplicate()
 	add_child(_shop)
+	Sfx.play("open", -8.0)
 	## A lobby draught is not gear: the shop banks it into the stash itself (spent on
 	## the next dive, loaded then cleared in Game). Here we only settle the gold.
 	_shop.bought_consumable.connect(func(_id: String, _cost: int) -> void:
@@ -677,6 +680,7 @@ func _open_shop() -> void:
 	_shop.closed.connect(func() -> void:
 		GameState.credits = _shop.purse
 		GameState.save_game()
+		Sfx.play("back", -10.0)
 		_shop = null
 		_refresh())
 
@@ -687,7 +691,9 @@ func _open_vault() -> void:
 	_vault = VAULT_SCRIPT.new()
 	_vault.name = "VaultScreen"
 	add_child(_vault)
+	Sfx.play("open", -8.0)
 	_vault.closed.connect(func() -> void:
+		Sfx.play("back", -10.0)
 		_vault = null
 		_refresh())
 
@@ -698,7 +704,9 @@ func _open_look() -> void:
 	_look_scr = LOOK_SCRIPT.new()
 	_look_scr.name = "LookScreen"
 	add_child(_look_scr)
+	Sfx.play("open", -8.0)
 	_look_scr.closed.connect(func() -> void:
+		Sfx.play("back", -10.0)
 		_look_scr = null
 		_refresh())
 
@@ -710,7 +718,9 @@ func _open_bounties() -> void:
 	_bounty.name = "BountyBoard"
 	_bounty.depth = maxi(1, GameState.best_floor)
 	add_child(_bounty)
+	Sfx.play("open", -8.0)
 	_bounty.closed.connect(func() -> void:
+		Sfx.play("back", -10.0)
 		_bounty = null
 		_refresh())
 

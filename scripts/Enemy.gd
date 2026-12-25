@@ -47,6 +47,7 @@ const MOB_SCALE := {"wretch": 1.32, "skitter": 1.28, "brute": 1.55,
 ## hero gets close or hits it — the prop art and the creature art are the same
 ## wood-and-iron chest, so the reveal is the eyes and teeth appearing.
 var _sprung := false
+var _growled := false
 var _reveal := 0.0   # 1 -> 0 after the lid launches, so the break has weight
 ## what each mimic coat pretends to be: the disguise is the prop art of its own
 ## tier's chest, so a gold coat sits on a gold chest and the reveal still reads
@@ -134,6 +135,8 @@ func _ready() -> void:
     if not ghost and (skin if skin != "" else kind).begins_with("mimic"):
         _make_disguise_sprite()
     _spawn_t = SPAWN_BEAT
+    if Sfx != null and not ghost:
+        Sfx.play("spawn", -16.0, 0.15)
     if ghost:
         set_physics_process(false)
         return
@@ -211,6 +214,9 @@ func _physics_process(delta: float) -> void:
 
     if not is_instance_valid(_target):
         _target = _find_player()
+        if is_instance_valid(_target) and Sfx != null and not _growled:
+            _growled = true
+            Sfx.play("growl", -10.0, 0.12)
     # spring the chest: proximity or a hit turns the furniture into a monster
     if not _sprung and (skin if skin != "" else kind).begins_with("mimic"):
         if health < max_health:
@@ -287,6 +293,8 @@ func _boss_think(delta: float) -> void:
         1:
             if slam_timer <= 0.0:
                 slam_state = _resolve()
+                if Sfx != null:
+                    Sfx.play("boss_step", -1.0)
                 slam_timer = CHARGE_TIME if slam_state == 3 else _recover()
         2:
             if slam_timer <= 0.0:
@@ -443,6 +451,8 @@ func _find_player() -> Node:
 ## splinters, a lid of dust, the coat's own tint and a camera knock.
 func _spring_fx() -> void:
     _reveal = 1.0
+    if Sfx != null:
+        Sfx.play("trap", -3.0)
     var coat: String = skin if skin != "" else kind
     var tint := Color(0.95, 0.78, 0.35)
     if coat == "mimic_gold":
@@ -489,6 +499,8 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
     if health == 0:
         if Sfx != null:
             Sfx.play("kill", 0.0)
+            if is_boss:
+                Sfx.play("explode", 0.0)
         if Juice != null and is_inside_tree():
             var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
             Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)

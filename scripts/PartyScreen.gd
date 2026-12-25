@@ -203,6 +203,7 @@ func _process(_d: float) -> void:
 	_refresh()
 
 func _close() -> void:
+	Sfx.play("back", -10.0)
 	closed.emit()
 	queue_free()
 

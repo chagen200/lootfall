@@ -169,6 +169,7 @@ func _refresh() -> void:
 		cell.modulate = Color(1, 1, 1, 1) if on else Color(0.9, 0.9, 0.96, 0.82)
 
 func _close() -> void:
+	Sfx.play("back", -10.0)
 	closed.emit()
 	queue_free()
 
