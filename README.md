@@ -21,8 +21,8 @@
 
 - **9 races** — human, vampire, automaton, fungal, goblin, catfolk, incubus, undead, and the new **Mimic**: a chest in the dark wearing a hero shape. Mimicry bites the arc, and prey your teeth finish pays double coin.
 - **9 classes** — warden, gunner, hexer, ravager, wretch, and more.
-- **17 mob faces** with their own silhouettes and aggro tells.
+- **25 enemy species** with their own silhouettes, own sheets, and aggro tells.
 
 ## Built from code
 
-Every sprite, tile, melody, and sound effect is drawn and synthesized by the build itself. What you see is the game, not a mockup.
+Every sprite, tile and VFX strip is drawn by the build itself, and the game carries a full sound bank: 61 sound drops, 11 music cues and 12 animated sprite VFX strips (impacts, ichor, slashes, blooms, dust, smoke, flame, heal, cast rings, level-up, arrow hits) on top of the synthesized beds. What you see is the game, not a mockup.
