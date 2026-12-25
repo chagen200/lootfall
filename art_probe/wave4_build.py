@@ -50,9 +50,9 @@ ROSTER = {
 
 # picked by eye from art_probe/wave4_review.png at 2x (filled after --gen)
 PICKS = {
-    "thrall":   (0, 2),
-    "skeleton": (2, 1),
-    "spider":   (1, 0),
+    "thrall":   (0, 0),
+    "skeleton": (0, 0),
+    "spider":   (0, 0),
     "imp":      (0, 0),
     "troll":    (0, 0),
     "sludge":   (0, 0),

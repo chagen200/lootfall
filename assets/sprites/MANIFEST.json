@@ -1812,14 +1812,14 @@
    "seed": 5150,
    "picks": {
     "front": 0,
-    "back": 2
+    "back": 0
    },
    "billing": {
     "source": "local",
     "cost_usd": 0.0,
     "plan": "none"
    },
-   "sha256": "4cefe48f4182d8ed90bc11deba21667d25912b62f3a5349d3c5278e8feff4706",
+   "sha256": "1fae3f1b1013f649d564e42d7f9b4cfb6bf66ecabdf467a237737d1c7f58c525",
    "note": "wave4 front/back local gen, left mirrored, no walk frames"
   },
   {
@@ -1839,15 +1839,15 @@
    "steps": 8,
    "seed": 5150,
    "picks": {
-    "front": 2,
-    "back": 1
+    "front": 0,
+    "back": 0
    },
    "billing": {
     "source": "local",
     "cost_usd": 0.0,
     "plan": "none"
    },
-   "sha256": "c5a1b689157e62d8100015248b0e35876d5796b4c7985bfa384a9178931d0125",
+   "sha256": "65bd3ffebcbcfabc1040543b1c7b09803cfa93b28dfea370d989cdce034ca221",
    "note": "wave4 front/back local gen, left mirrored, no walk frames"
   },
   {
@@ -1867,7 +1867,7 @@
    "steps": 8,
    "seed": 5150,
    "picks": {
-    "front": 1,
+    "front": 0,
     "back": 0
    },
    "billing": {
@@ -1875,7 +1875,7 @@
     "cost_usd": 0.0,
     "plan": "none"
    },
-   "sha256": "ae18662f7399908302e0483673553fc9285c306896dd1ff70704d9ef5f627ffc",
+   "sha256": "2df60a2b9374ea5bacac2551b3ec8964e7a8fa863f9820529190a6992eb6b31d",
    "note": "wave4 front/back local gen, left mirrored, no walk frames"
   },
   {
