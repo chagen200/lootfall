@@ -1,10 +1,13 @@
 extends CanvasLayer
 ## The Look - cosmetic customization, opened from the lobby with C.
-## Four paintable slots, eight named colours each, live preview painted by the
-## exact same function the hero uses in-world (Looks.draw_hero). Nothing here
-## costs gold or changes a stat: cosmetics are self-expression, never power.
+## Two rows and no disguise: SKIN (the body you wear) and COLOR (the ring you
+## stand on). The body is real finished art - picked whole, never tinted - and the
+## one free colour is the "that's me" marker under your feet. Skins come in sets
+## per race, with achievement bodies and one class special each; nothing here costs
+## gold or changes a stat. Cosmetics are self-expression, never power.
 
 const LooksData := preload("res://scripts/Looks.gd")
+const Skins := preload("res://scripts/SkinRegistry.gd")
 
 signal closed
 
@@ -29,9 +32,15 @@ func _ready() -> void:
 	# earn something while the sheet is open and the swatch row lights up live
 	Achievements.achievement_unlocked.connect(func(_id, _nm, _ap): _on_unlock())
 
-## Achievements the save owns - the gate for locked palette entries.
+## Achievements the save owns - the gate for locked skins and rings.
 func _unlocked() -> Array:
 	return GameState.achievements
+
+func _race() -> String:
+	return GameState.char_race
+
+func _cls() -> String:
+	return GameState.char_cls
 
 func _on_unlock() -> void:
 	_look = LooksData.sanitize(_look, _unlocked())
@@ -70,30 +79,24 @@ func _build() -> void:
 	panel.add_child(_head)
 
 	var sub := _mk(Vector2(26, 60), Vector2(1060, 24), 16, Color(0.55, 0.55, 0.62))
-	sub.text = "Free forever. No stat hides in here - this is what the other players see."
+	sub.text = "Finished art, worn whole. No recolouring - the frontier already painted you."
 	panel.add_child(sub)
 
-	for i in LooksData.SLOTS.size():
-		var slot := String(LooksData.SLOTS[i])
-		var y := 104 + i * 64
+	# two rows: the body, then the flag under your feet
+	var rows := [
+		["SKIN", "the body you wear - a whole finished set, one per theme"],
+		["COLOR", "the ring you stand on - your flag in a crowd"],
+	]
+	for i in rows.size():
+		var y := 112 + i * 76
 		var l := _mk(Vector2(26, y), Vector2(360, 30), 21, Color(0.88, 0.88, 0.92))
 		_rows.append(l)
 		panel.add_child(l)
-		var n := _mk(Vector2(26, y + 32), Vector2(400, 24), 15, Color(0.5, 0.5, 0.58))
-		n.text = String(LooksData.SLOT_HINT[slot])
+		var n := _mk(Vector2(26, y + 30), Vector2(420, 44), 15, Color(0.5, 0.5, 0.58))
+		n.text = String(rows[i][1])
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_names.append(n)
 		panel.add_child(n)
-
-	# the silhouette row sits under the four colours: one more entry in the same
-	# list, so W/S walks straight past it
-	var sy: int = 104 + LooksData.SLOTS.size() * 64
-	var sl := _mk(Vector2(26, sy), Vector2(380, 30), 21, Color(0.88, 0.88, 0.92))
-	_rows.append(sl)
-	panel.add_child(sl)
-	var sn := _mk(Vector2(26, sy + 32), Vector2(420, 24), 15, Color(0.5, 0.5, 0.58))
-	sn.text = "the shape you wear - colour rides on top of it"
-	_names.append(sn)
-	panel.add_child(sn)
 
 	# preview + swatches share one painter
 	_preview = Control.new()
@@ -108,16 +111,16 @@ func _build() -> void:
 	_swatches.draw.connect(_draw_swatches)
 	panel.add_child(_swatches)
 
-	# the earned end of the palette: what is still locked on this slot, and why
+	# the earned end: what is still locked on this row, and what unlocks it
 	_locked_lbl = _mk(Vector2(470, 490), Vector2(618, 28), 15, Color(0.66, 0.58, 0.42))
 	panel.add_child(_locked_lbl)
 
 	_scale_box = Control.new()
-	_scale_box.position = Vector2(26, 420)
+	_scale_box.position = Vector2(26, 300)
 	_scale_box.size = Vector2(420, 86)
 	_scale_box.draw.connect(_draw_scale)
 	panel.add_child(_scale_box)
-	var sc_lbl := _mk(Vector2(232, 442), Vector2(200, 60), 15, Color(0.52, 0.52, 0.60))
+	var sc_lbl := _mk(Vector2(232, 322), Vector2(200, 60), 15, Color(0.52, 0.52, 0.60))
 	sc_lbl.text = "1:1 in the dungeon -\nyou fill about a third\nof a tile."
 	panel.add_child(sc_lbl)
 
@@ -131,7 +134,7 @@ func _build() -> void:
 	panel.add_child(_detail)
 
 	var hint := _mk(Vector2(26, 574), Vector2(1060, 26), 15, Color(0.5, 0.5, 0.58))
-	hint.text = "W/S pick a slot   A/D change colour   ENTER lock it in   ESC close   (C opens this from the lobby)"
+	hint.text = "W/S pick a row   A/D change it   ENTER lock it in   ESC close   (C opens this from the lobby)"
 	panel.add_child(hint)
 
 func _mk(pos: Vector2, size: Vector2, px: int, col: Color) -> Label:
@@ -157,16 +160,16 @@ func _draw_preview() -> void:
 	# slow turn so the cloak offset and eyes read in motion
 	var t := float(Time.get_ticks_msec()) / 1000.0
 	var facing := Vector2.RIGHT.rotated(sin(t * 0.9) * 0.5)
-	# sparkle ring in the accent colour - the sheet should feel like a ritual
+	# sparkle ring in your chosen indicator colour - the sheet should feel like a ritual
 	var t2 := float(Time.get_ticks_msec()) / 1000.0
-	var acc: Color = LooksData.color_of(_look, "accent")
+	var acc: Color = LooksData.ring_at(_look)
 	var mid := Vector2(r.size.x * 0.5, floor_y - 72.0)
 	for i in 12:
 		var a := t2 * 0.6 + TAU * float(i) / 12.0
 		var p: Vector2 = mid + Vector2(cos(a), sin(a) * 0.42) * 108.0
 		var pulse := 0.35 + 0.35 * sin(t2 * 2.4 + float(i))
 		_preview.draw_circle(p, 2.0, Color(acc.r, acc.g, acc.b, pulse))
-	LooksData.draw_hero(_preview, mid, 5.4, _look, facing)
+	LooksData.draw_hero(_preview, mid, 5.4, _look, facing, _race(), 0.0, GameState.char_gender, true)
 	_preview.queue_redraw()
 
 func _draw_scale() -> void:
@@ -178,55 +181,37 @@ func _draw_scale() -> void:
 		var rect := Rect2(Vector2(i * tile, y), Vector2(tile, tile))
 		_scale_box.draw_rect(rect, Color(0.085, 0.09, 0.105) if i % 2 == 0 else Color(0.10, 0.105, 0.125), true)
 		_scale_box.draw_rect(rect, Color(0.20, 0.20, 0.25), false, 1.0)
-	LooksData.draw_hero(_scale_box, Vector2(tile * 1.5, y + tile * 0.5), 1.0, _look, Vector2.RIGHT)
+	LooksData.draw_hero(_scale_box, Vector2(tile * 1.5, y + tile * 0.5), 1.0, _look, Vector2.RIGHT, _race(), 0.0, GameState.char_gender, true)
 
 func _draw_swatches() -> void:
 	if not is_instance_valid(_swatches):
 		return
 	if _is_style_row():
-		_draw_style_chips()
+		_draw_skin_chips()
 		return
-	var slot := String(LooksData.SLOTS[_sel])
-	var pal: Array = LooksData.PALETTE[slot]
-	var unl: Array = _unlocked()
-	var x := 0.0
-	for i in pal.size():
-		var col: Color = pal[i][1]
-		var open := LooksData.is_open(slot, i, unl)
-		var rect := Rect2(Vector2(x, 6), Vector2(58, 34))
-		if open:
-			_swatches.draw_rect(rect, col, true)
-		else:
-			# a tease, not a lie: you can see the hue you're missing, dead and pale
-			_swatches.draw_rect(rect, Color(0.045, 0.048, 0.06), true)
-			_swatches.draw_rect(rect, Color(col.r, col.g, col.b, 0.22), true)
-			_draw_padlock(Vector2(x + 29.0, 6.0 + 17.0))
-		var picked := open and i == int(_look.get(slot, 0))
-		var edge := Color(1.0, 0.92, 0.5) if picked else (Color(0.16, 0.16, 0.20) if open else Color(0.34, 0.28, 0.16))
-		_swatches.draw_rect(rect, edge, false, 3.0 if picked else 1.0)
-		x += 66.0
+	_draw_ring_swatches()
 
-## True when the cursor sits on the silhouette row (one past the colour slots).
+## True when the cursor sits on the skin row (row 0).
 func _is_style_row() -> bool:
-	return _sel >= LooksData.SLOTS.size()
+	return _sel == 0
 
-## The silhouette row: one chip per body, name written on it. Locked shapes show
-## the same dead-pale treatment the palette uses, so nothing looks purchasable.
-func _draw_style_chips() -> void:
+## The skin row: one chip per body this hero can wear, name written on it. Locked
+## bodies get the same dead-pale treatment, so nothing looks purchasable.
+func _draw_skin_chips() -> void:
 	var cur: String = LooksData.style_of(_look)
 	var unl: Array = _unlocked()
-	var rows: Array = LooksData.STYLES
+	var rows: Array = Skins.skins_for(_race(), _cls(), unl)
 	var font: Font = ThemeDB.fallback_font
 	var x := 0.0
-	for row in rows:
-		var id := String(row[0])
-		var label := String(row[1])
-		var open := LooksData.style_open(id, unl)
+	for e in rows:
+		var art := String(e["art"])
+		var label := String(e["label"])
+		var open: bool = e["open"] == true
 		var rect := Rect2(Vector2(x, 4), Vector2(140, 38))
 		_swatches.draw_rect(rect, Color(0.10, 0.11, 0.14) if open else Color(0.045, 0.048, 0.06), true)
 		if not open:
 			_draw_padlock(Vector2(x + 70.0, 4.0 + 19.0))
-		var picked := open and id == cur
+		var picked: bool = open and art == cur
 		var ink: Color = Color(0.90, 0.90, 0.94) if open else Color(0.42, 0.38, 0.28)
 		if picked:
 			ink = Color(1.0, 0.92, 0.55)
@@ -235,6 +220,29 @@ func _draw_style_chips() -> void:
 		if open:
 			_swatches.draw_string(font, Vector2(x + 10.0, 4.0 + 25.0), label, HORIZONTAL_ALIGNMENT_LEFT, 120.0, 15, ink)
 		x += 148.0
+
+## The ring row: the eight indicator colours under the hero. Only the marker
+## changes colour - the body art is never touched.
+func _draw_ring_swatches() -> void:
+	var pal: Array = LooksData.RING
+	var unl: Array = _unlocked()
+	var cur: int = LooksData.ring_of(_look)
+	var x := 0.0
+	for i in pal.size():
+		var col: Color = pal[i][1]
+		var open: bool = LooksData.ring_open(i, unl)
+		var rect := Rect2(Vector2(x, 6), Vector2(58, 34))
+		if open:
+			_swatches.draw_rect(rect, col, true)
+		else:
+			# a tease, not a lie: you can see the hue you're missing, dead and pale
+			_swatches.draw_rect(rect, Color(0.045, 0.048, 0.06), true)
+			_swatches.draw_rect(rect, Color(col.r, col.g, col.b, 0.22), true)
+			_draw_padlock(Vector2(x + 29.0, 6.0 + 17.0))
+		var picked: bool = open and i == cur
+		var edge := Color(1.0, 0.92, 0.5) if picked else (Color(0.16, 0.16, 0.20) if open else Color(0.34, 0.28, 0.16))
+		_swatches.draw_rect(rect, edge, false, 3.0 if picked else 1.0)
+		x += 66.0
 
 ## Small padlock centred on a swatch - reads at a glance, no font needed.
 func _draw_padlock(c: Vector2) -> void:
@@ -246,85 +254,58 @@ func _draw_padlock(c: Vector2) -> void:
 	_swatches.draw_rect(Rect2(c + Vector2(-1.5, 2), Vector2(3, 5)), ink, true)
 
 func _refresh() -> void:
+	var skin_label: String = Skins.label_for(_race(), _cls(), LooksData.style_of(_look))
 	if _is_style_row():
-		_refresh_style()
-		return
-	var slot := String(LooksData.SLOTS[_sel])
-	_head.text = "preview - %s" % String(LooksData.name_of(_look, slot)).to_lower()
-	for i in _rows.size():
-		if i >= LooksData.SLOTS.size():
-			var mark2 := ">" if i == _sel else " "
-			_rows[i].text = "%s %s  %s" % [mark2, _pad("SILHOUETTE", 12), String(LooksData.style_name(LooksData.style_of(_look)))]
-			var col2 := Color(0.88, 0.88, 0.92)
-			if i == _sel:
-				col2 = Color(1.0, 0.92, 0.55)
-			_rows[i].add_theme_color_override("font_color", col2)
-			continue
-		var s2 := String(LooksData.SLOTS[i])
-		var mark := ">" if i == _sel else " "
-		_rows[i].text = "%s %s  %s" % [mark, _pad(String(LooksData.SLOT_NAMES[s2]), 12), String(LooksData.name_of(_look, s2))]
-		var col := Color(0.88, 0.88, 0.92)
-		if i == _sel:
-			col = Color(1.0, 0.92, 0.55)
-		_rows[i].add_theme_color_override("font_color", col)
-	_detail.text = "%s: %s  A/D cycles the palette, one lap back to the start." % [
-		String(LooksData.SLOT_NAMES[slot]), String(LooksData.SLOT_HINT[slot])]
-	var locked: Array = LooksData.locked_in(slot, _unlocked())
+		_head.text = "preview - skin: %s" % skin_label.to_lower()
+		_rows[0].text = "> SKIN  %s" % skin_label
+		_rows[0].add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+		_rows[1].text = "  COLOR  %s" % String(LooksData.ring_name(LooksData.ring_of(_look)))
+		_rows[1].add_theme_color_override("font_color", Color(0.88, 0.88, 0.92))
+		_detail.text = "SKIN: the body you walk around in - one whole finished set. %d of %d are open for the %s %s." % [
+			Skins.open_count_for(_race(), _cls(), _unlocked()), Skins.count_for(_race(), _cls()), _race(), _cls()]
+		_lock_line_skins()
+	else:
+		_head.text = "preview - ring: %s" % String(LooksData.ring_name(LooksData.ring_of(_look))).to_lower()
+		_rows[0].text = "  SKIN  %s" % skin_label
+		_rows[0].add_theme_color_override("font_color", Color(0.88, 0.88, 0.92))
+		_rows[1].text = "> COLOR  %s" % String(LooksData.ring_name(LooksData.ring_of(_look)))
+		_rows[1].add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+		_detail.text = "COLOR: the ring under your feet - the one thing that is purely 'that's me'. It cannot hurt or help you."
+		_lock_line_rings()
+	if is_instance_valid(_preview):
+		_preview.queue_redraw()
+	if is_instance_valid(_swatches):
+		_swatches.queue_redraw()
+	if is_instance_valid(_scale_box):
+		_scale_box.queue_redraw()
+
+func _lock_line_skins() -> void:
+	var locked: Array = Skins.locked_in(_race(), _cls(), _unlocked())
 	if locked.is_empty():
-		_locked_lbl.text = "every colour on this slot is yours"
+		_locked_lbl.text = "every body in this line is yours - wear any of them"
 		_locked_lbl.add_theme_color_override("font_color", Color(0.45, 0.62, 0.42))
-	else:
-		var bits: Array[String] = []
-		for row in locked:
-			var ad: Dictionary = Achievements.def_of(String(row[2]))
-			bits.append("%s - %s" % [String(row[1]), String(ad.get("name", row[2]))])
-		_locked_lbl.text = "locked here: " + "   /   ".join(bits)
-		_locked_lbl.add_theme_color_override("font_color", Color(0.72, 0.60, 0.38))
-	if is_instance_valid(_preview):
-		_preview.queue_redraw()
-	if is_instance_valid(_swatches):
-		_swatches.queue_redraw()
-	if is_instance_valid(_scale_box):
-		_scale_box.queue_redraw()
-
-## Row state for the silhouette line - same three text fields the colour rows use.
-func _refresh_style() -> void:
-	var cur: String = LooksData.style_of(_look)
-	_head.text = "preview - %s" % LooksData.style_name(cur).to_lower()
-	for i in _rows.size():
-		var mark := ">" if i == _sel else " "
-		if i >= LooksData.SLOTS.size():
-			_rows[i].text = "%s %s  %s" % [mark, _pad("SILHOUETTE", 12), LooksData.style_name(cur)]
-		else:
-			var s2 := String(LooksData.SLOTS[i])
-			_rows[i].text = "%s %s  %s" % [mark, _pad(String(LooksData.SLOT_NAMES[s2]), 12), String(LooksData.name_of(_look, s2))]
-		_rows[i].add_theme_color_override("font_color", Color(1.0, 0.92, 0.55) if i == _sel else Color(0.88, 0.88, 0.92))
-	_detail.text = "SILHOUETTE: swaps the body you walk around in. Your colours, cloak and glow come with you."
+		return
 	var bits: Array[String] = []
-	for row in LooksData.STYLES:
-		var id := String(row[0])
-		if LooksData.style_open(id, _unlocked()):
-			continue
-		var lid: String = LooksData.style_lock(id)
+	for row in locked:
+		var lid := String(row[1])
 		var ad: Dictionary = Achievements.def_of(lid)
-		bits.append("%s - %s" % [String(row[1]), String(ad.get("name", lid))])
-	if bits.is_empty():
-		_locked_lbl.text = "every silhouette is yours"
-		_locked_lbl.add_theme_color_override("font_color", Color(0.45, 0.62, 0.42))
-	else:
-		_locked_lbl.text = "locked here: " + "   /   ".join(bits)
-		_locked_lbl.add_theme_color_override("font_color", Color(0.72, 0.60, 0.38))
-	if is_instance_valid(_preview):
-		_preview.queue_redraw()
-	if is_instance_valid(_swatches):
-		_swatches.queue_redraw()
-	if is_instance_valid(_scale_box):
-		_scale_box.queue_redraw()
+		bits.append("%s - %s" % [String(row[0]), String(ad.get("name", lid))])
+	_locked_lbl.text = "locked here: " + "   /   ".join(bits)
+	_locked_lbl.add_theme_color_override("font_color", Color(0.72, 0.60, 0.38))
 
-func _pad(s: String, n: int) -> String:
-	while s.length() < n:
-		s += " "
-	return s
+func _lock_line_rings() -> void:
+	var locked: Array = LooksData.ring_locked_in(_unlocked())
+	if locked.is_empty():
+		_locked_lbl.text = "every ring is yours"
+		_locked_lbl.add_theme_color_override("font_color", Color(0.45, 0.62, 0.42))
+		return
+	var bits: Array[String] = []
+	for row in locked:
+		var lid := String(row[1])
+		var ad: Dictionary = Achievements.def_of(lid)
+		bits.append("%s - %s" % [String(row[0]), String(ad.get("name", lid))])
+	_locked_lbl.text = "locked here: " + "   /   ".join(bits)
+	_locked_lbl.add_theme_color_override("font_color", Color(0.72, 0.60, 0.38))
 
 ## Every change is saved immediately - there is no currency in here, so there is
 ## nothing to lose by walking out mid-thought.
@@ -334,9 +315,9 @@ func _commit() -> void:
 
 func _cycle(dir: int) -> void:
 	if _is_style_row():
-		_look = LooksData.cycle_style(_look, dir, _unlocked())
+		_look = Skins.cycle_skin(_look, _race(), _cls(), dir, _unlocked())
 	else:
-		_look = LooksData.cycle(_look, String(LooksData.SLOTS[_sel]), dir, _unlocked())
+		_look = LooksData.cycle_ring(_look, dir, _unlocked())
 	_commit()
 	Achievements.note("look_changes")
 	_refresh()
@@ -346,10 +327,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if k != 0:
 		match k:
 			KEY_W, KEY_UP:
-				_sel = wrapi(_sel - 1, 0, LooksData.SLOTS.size() + 1)
+				_sel = wrapi(_sel - 1, 0, 2)
 				_refresh()
 			KEY_S, KEY_DOWN:
-				_sel = wrapi(_sel + 1, 0, LooksData.SLOTS.size() + 1)
+				_sel = wrapi(_sel + 1, 0, 2)
 				_refresh()
 			KEY_A, KEY_LEFT:
 				_cycle(-1)

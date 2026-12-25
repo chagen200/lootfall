@@ -150,7 +150,7 @@ func _draw_preview() -> void:
 		_preview.draw_circle(hero_pos + Vector2(0, 26.0), 66.0, Color(c.r, c.g, c.b, 0.12 * lit))
 
 	var facing := Vector2.RIGHT.rotated(sin(t * 0.9) * 0.35)
-	LooksData.draw_hero(_preview, hero_pos, 5.4, GameState.look, facing)
+	LooksData.draw_hero(_preview, hero_pos, 5.4, GameState.look, facing, GameState.char_race, 0.0, GameState.char_gender, false)
 
 	if id == "":
 		# walk alone: a quiet marker where a body would stand

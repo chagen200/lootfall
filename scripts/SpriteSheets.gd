@@ -240,7 +240,7 @@ static func _region(layer: Dictionary, row: int, phase: float) -> Rect2:
 ## Looks.resolve(). Returns false when there is no art for this race.
 ## `decor` draws the ground shadow and the footing ring - menu cards turn it off
 ## so a 92px portrait is not wrapped in a hula hoop.
-static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary, facing: Vector2, layers: Dictionary, phase: float, decor := true) -> void:
+static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary, facing: Vector2, layers: Dictionary, phase: float, decor := true, ring: Color = Color(0.45, 0.85, 1.0, 0.42)) -> void:
 	if layers.is_empty():
 		return
 	var row: int = row_for(facing)
@@ -254,7 +254,7 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
 		ci.draw_circle(Vector2.ZERO, 12.4 * s, Color(0.0, 0.0, 0.0, 0.34))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		ci.draw_arc(at, 15.2 * s, 0.0, TAU, 36, Color(0.45, 0.85, 1.0, 0.42), 1.6)
+		ci.draw_arc(at, 15.2 * s, 0.0, TAU, 36, ring, 1.6)
 	for slot in SLOTS:
 		if not layers.has(slot):
 			continue

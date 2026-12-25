@@ -678,6 +678,34 @@ func _demo_scene() -> void:
         # on the right; two rows read better than sixteen squeezed shoulder to shoulder
         lineup.global_position = lp.global_position + Vector2(40, 44)
         return
+    if _demo == "skinrack":
+        ## one race's whole wardrobe side by side: the free base body, the race's
+        ## themed skins, then the class special -- the family shot, so a pick on
+        ## the look sheet can be judged against the kit it belongs to
+        var sp: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            sp = n
+            break
+        if sp == null:
+            return
+        var Skins = preload("res://scripts/SkinRegistry.gd")
+        var rows: Array = Skins.skins_for(race_id, class_id, null)
+        var arts: Array = []
+        var caps: Array = []
+        for e in rows:
+            arts.append(String(e["art"]))     # "" means "wear the race body"
+            caps.append(String(e["label"]))
+        var rack = preload("res://scripts/StyleLineup.gd").new()
+        rack.styles = arts
+        rack.labels = caps
+        rack.race = race_id                   # the body every skin here hangs on
+        rack.hero_scale = 2.4
+        rack.spacing = 92.0
+        rack.row_gap = 128.0
+        rack.per_row = 4 if arts.size() > 5 else 0
+        add_child(rack)
+        rack.global_position = sp.global_position + Vector2(0, 44)
+        return
     if _demo == "coats":
         ## the mimic's four coats side by side: same creature, same threat,
         ## different treasure it decided to look like
@@ -5625,7 +5653,7 @@ func _selftest() -> void:
     _check("body colours are distinct", LooksData.color_of({"body": 0}, "body") != LooksData.color_of({"body": 6}, "body"))
     var junk: Dictionary = LooksData.sanitize({"body": 99, "cloak": "red", "hat": 3})
     _check("junk looks are clamped onto the palette (%d/%d, %d slots)" % [int(junk["body"]), int(junk["cloak"]), junk.size()],
-        int(junk["body"]) == 7 and int(junk["cloak"]) == 0 and junk.size() == 5 and not junk.has("hat"))
+        int(junk["body"]) == 7 and int(junk["cloak"]) == 0 and junk.size() == 6 and not junk.has("hat"))
     _check("a look carries a silhouette slot, empty = the default body (%s)" % String(junk.get("style", "?")),
         junk.has("style") and String(junk["style"]) == "" and String(LooksData.style_name("")) != "")
     _check("colour names read back for the sheet", String(LooksData.name_of({"glow": 2}, "glow")) == "Cyan")
@@ -5634,17 +5662,16 @@ func _selftest() -> void:
 
     var ls_scr = preload("res://scripts/LookScreen.gd").new()
     add_child(ls_scr)
-    _check("cosmetic sheet opens with a slot per row plus the silhouette row (%d)" % ls_scr._rows.size(), ls_scr._rows.size() == 5)
+    _check("cosmetic sheet opens with a skin row and a colour row (%d)" % ls_scr._rows.size(), ls_scr._rows.size() == 2)
     ls_scr._sel = 0
-    var ls_colour_row: bool = not ls_scr._is_style_row()
-    ls_scr._sel = ls_scr._rows.size() - 1
-    _check("the silhouette row sits past the colours", ls_colour_row and ls_scr._is_style_row())
-    ls_scr._sel = 2
-    var acc0: int = int(ls_scr._look["accent"])
+    var ls_skin_row: bool = ls_scr._is_style_row()
+    ls_scr._sel = 1
+    _check("the colour row sits under the skin row", ls_skin_row and not ls_scr._is_style_row())
+    var lr0: int = int(ls_scr._look["ring"])
     ls_scr._cycle(1)
-    var acc_want: int = int(LooksData.cycle({"accent": acc0}, "accent", 1, GameState.achievements)["accent"])
-    _check("A/D repaints the slot and banks it (accent %d -> %d)" % [acc0, int(GameState.look["accent"])],
-        int(GameState.look["accent"]) == acc_want and int(ls_scr._look["accent"]) == acc_want and acc_want != acc0)
+    var lr_want: int = int(LooksData.cycle_ring({"ring": lr0}, 1, GameState.achievements)["ring"])
+    _check("A/D repaints the ring and banks it (ring %d -> %d)" % [lr0, int(GameState.look["ring"])],
+        int(GameState.look["ring"]) == lr_want and int(ls_scr._look["ring"]) == lr_want)
     _check("the sheet labels the live preview", ls_scr._head.text.contains("preview"))
     ls_scr.queue_free()
 

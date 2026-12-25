@@ -14,6 +14,8 @@ var per_row := 0             # 0 = one long row; set it to wrap a big catalogue
 var hero_scale := 2.0
 var facing := Vector2(0, 1)
 var caption := true
+var race := "human"          # the body the lineup is built on (skins are race-locked)
+var labels: Array = []       # optional captions, parallel to `styles` (else style_name)
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
@@ -35,9 +37,9 @@ func _draw() -> void:
 		var in_row: int = mini(cols, n - rowi * cols)
 		var x0: float = -spacing * float(in_row - 1) * 0.5
 		var at := Vector2(x0 + spacing * float(col), row_gap * float(rowi))
-		LooksData.draw_hero(self, at, hero_scale, look, facing, "human", 0.0, "male", false)
+		LooksData.draw_hero(self, at, hero_scale, look, facing, race, 0.0, "male", false)
 		if caption:
-			var label: String = LooksData.style_name(id)
+			var label: String = String(labels[i]) if (i < labels.size() and String(labels[i]) != "") else LooksData.style_name(id)
 			var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			draw_string(font, at + Vector2(-w * 0.5, 30.0), label,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.72, 0.84, 1.0, 0.9))

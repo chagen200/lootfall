@@ -77,6 +77,20 @@ const LOCKS := {
 	"glow": {3: "bosses_10", 4: "race_acts_50"},
 }
 
+## The indicator ring under the hero's feet - the ONE colour that is purely about
+## "which one is me". It never tints the art; it is the marker you stand on, so a
+## full-colour skin stays exactly as it was painted. [label, colour, gate (""=free)]
+const RING := [
+	["Azure", Color(0.45, 0.85, 1.0), ""],
+	["Ember", Color(1.0, 0.55, 0.20), "kills_100"],
+	["Verdant", Color(0.40, 0.92, 0.50), "extracts_10"],
+	["Violet", Color(0.68, 0.42, 0.92), "spells_100"],
+	["Gold", Color(0.95, 0.83, 0.35), "bosses_3"],
+	["Blood", Color(0.95, 0.25, 0.28), "no_blood"],
+	["Frost", Color(0.70, 0.92, 1.0), "depth_8"],
+	["Void", Color(0.34, 0.24, 0.52), "floor_10"],
+]
+
 ## Alternate silhouettes. Each id (after the first) is a folder under
 ## assets/sprites/hero/<id>/ with its own body sheet; "" means "wear the body
 ## your race gave you". A style changes the shape on screen, never a stat, and
@@ -105,7 +119,7 @@ const STYLES := [
 
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.
 static func default() -> Dictionary:
-	return {"body": 0, "cloak": 0, "accent": 0, "glow": 0, "style": ""}
+	return {"body": 0, "cloak": 0, "accent": 0, "glow": 0, "style": "", "ring": 0}
 
 ## Every silhouette id, in catalogue order.
 static func style_ids() -> Array:
@@ -252,6 +266,8 @@ static func sanitize(raw, unlocked = null) -> Dictionary:
 			out[slot] = i if is_open(slot, i, unlocked) else first_open(slot, unlocked)
 	var st: String = String(raw.get("style", ""))
 	out["style"] = st if (st != "" and style_open(st, unlocked)) else ""
+	var rr = raw.get("ring", 0)
+	out["ring"] = clampi(int(rr), 0, RING.size() - 1) if (typeof(rr) == TYPE_INT or typeof(rr) == TYPE_FLOAT) else 0
 	return out
 
 ## Everything a renderer needs, resolved to colours in one call.
@@ -264,10 +280,59 @@ static func resolve(look: Dictionary) -> Dictionary:
 		"glow": color_of(l, "glow"),
 	}
 
+## ---- indicator ring (the "that's me" marker) ----
+static func ring_count() -> int:
+	return RING.size()
+static func ring_name(i: int) -> String:
+	return String(RING[clampi(i, 0, RING.size() - 1)][0])
+static func ring_color(i: int) -> Color:
+	return RING[clampi(i, 0, RING.size() - 1)][1]
+static func ring_lock(i: int) -> String:
+	return String(RING[clampi(i, 0, RING.size() - 1)][2])
+static func ring_open(i: int, unlocked = null) -> bool:
+	var lid: String = ring_lock(i)
+	if lid == "" or unlocked == null:
+		return true
+	return (unlocked as Array).has(lid)
+static func ring_of(look: Dictionary) -> int:
+	return clampi(int(look.get("ring", 0)), 0, RING.size() - 1)
+static func ring_at(look: Dictionary) -> Color:
+	return ring_color(ring_of(look))
+static func first_ring_open(unlocked = null) -> int:
+	for i in RING.size():
+		if ring_open(i, unlocked):
+			return i
+	return 0
+static func open_ring_count(unlocked = null) -> int:
+	var n := 0
+	for i in RING.size():
+		if ring_open(i, unlocked):
+			n += 1
+	return n
+static func ring_locked_in(unlocked = null) -> Array:
+	var out: Array = []
+	for i in RING.size():
+		if not ring_open(i, unlocked):
+			out.append([ring_name(i), ring_lock(i)])
+	return out
+static func cycle_ring(look: Dictionary, dir: int, unlocked = null) -> Dictionary:
+	var out: Dictionary = look.duplicate()
+	var n: int = RING.size()
+	var step: int = -1 if dir < 0 else 1
+	var i: int = ring_of(out)
+	for _k in n:
+		i = posmod(i + step, n)
+		if ring_open(i, unlocked):
+			out["ring"] = i
+			return out
+	out["ring"] = first_ring_open(unlocked)
+	return out
+
 ## Paint a hero at `at`, scaled by `s`. Both the live player and the preview
 ## sheet call this, so the sheet can never lie about what you get.
 static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male", decor := true) -> void:
 	var c: Dictionary = resolve(look)
+	var rc: Color = ring_color(ring_of(look))
 	# real art wins over the vector doll: layered greyscale masks tinted per slot.
 	# a worn silhouette replaces the race body outright; the palette still tints it
 	var st: String = style_of(look)
@@ -275,7 +340,7 @@ static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, f
 	if art != "":
 		var layers: Dictionary = SpriteSheets.hero_layers(art, gender)
 		if not layers.is_empty():
-			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor)
+			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor, rc)
 			return
 	var side: Vector2 = facing.orthogonal()
 	# ground cue: a soft shadow plus a thin footing ring so the hero never gets lost
@@ -283,7 +348,7 @@ static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, f
 		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
 		ci.draw_circle(Vector2.ZERO, 12.4 * s, Color(0.0, 0.0, 0.0, 0.34))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		ci.draw_arc(at, 15.2 * s, 0.0, TAU, 36, Color(0.45, 0.85, 1.0, 0.42), 1.6)
+		ci.draw_arc(at, 15.2 * s, 0.0, TAU, 36, Color(rc.r, rc.g, rc.b, 0.42), 1.6)
 	# cloak: an ellipse of cloth trailing behind the shoulders
 	var back: Vector2 = at - facing * 2.6 * s
 	ci.draw_set_transform(back, 0.0, Vector2(1.0, 1.25))
