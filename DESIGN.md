@@ -786,3 +786,34 @@ send-home and swap, the adoption counter and its bell, the GO ALONE row, a refus
 save naming a retired body scrubbing clean). Shot: `-- --pick=human,wretch --surface-shot
 --shot=shots/35_floor_zero.png` (screenshot-verified).
 
+## Menus go graphical (Chase's call, 2026-12-25 - PLANNED, not built)
+
+Chase, verbatim: *we have tons of new graphics, what about menus and such? I like
+graphical menus and shops and trading.*
+
+**State at the call (screenshot-checked).** The art is ahead of the chrome. The Shop is a
+flat list: six full-width text rows, each with one small icon at the left, on a black panel.
+The Options sheet is plain text rows with no art. The sheets for the safehouse, vault, forge,
+bounty board, tailor, kennel and looks are drawn the same way. Intake, the Muster and the
+Switchboard are already graphical.
+
+**Direction.**
+
+- **A shop is a stall, not a list.** Wares sit in a grid of item cards: a large icon, the
+  name, a price chip, a tier and slot tag, and an OWNED or EQUIPPED stamp. The highlighted
+  card gets a detail strip under the grid. The purse is a coin count in the header.
+- **Both sides of a trade look the same.** Buying shows the stall's cards; selling shows your
+  own pack as the same cards with SPARE prices, so the comparison is a glance.
+- **One shared card piece.** A card grid lives once in `Chrome.gd`. Every sheet reuses it,
+  with toggle rows that show a visible switch, so all menus speak one language.
+- **No blank gaps.** An item without an icon gets a drawn glyph from `Chrome.gd` until
+  real art lands for it.
+- **Nothing is lost in the swap.** Keyboard, gamepad and touch navigation keep working:
+  direction keys move the highlight, ENTER buys or flips a switch, TAB changes page.
+
+**Order.** Shop first, because that is where trading happens. Then the Options sheet.
+Then the remaining sheets as the shared card piece proves out.
+
+**Done means.** Before and after shots of the Shop in both tabs on `gallery/`, the
+selftest still green with checks for card selection and buying, and the touch pad still
+reaching every card.
