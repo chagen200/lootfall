@@ -143,6 +143,13 @@ var _race_latch := false
 
 func _ready() -> void:
     add_to_group("player")
+    collision_layer = 1
+    collision_mask = 2                      # walls only: the hero walks through mobs and crew
+    var wall_shape := CollisionShape2D.new()
+    var wall_circle := CircleShape2D.new()
+    wall_circle.radius = 13.0
+    wall_shape.shape = wall_circle
+    add_child(wall_shape)
     if is_bot:
         return                      # the crew borrows the human's camera
     _cam = Camera2D.new()

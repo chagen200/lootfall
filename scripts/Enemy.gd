@@ -1,4 +1,6 @@
 extends CharacterBody2D
+const FLOOR_ART_SCRIPT := preload("res://scripts/FloorArt.gd")
+const WALL_LOOK := 84.0       # how far ahead a mob checks for a wall before steering
 ## Trash enemy: chases the player, touches for damage, takes knockback, dies.
 ## Deliberately EASY (gradient: only elites, bosses and other players threaten).
 ## Lives in the "enemies" group so the player's attack resolves against it.
@@ -132,6 +134,13 @@ var lunge_dir := Vector2.ZERO
 
 func _ready() -> void:
     add_to_group("enemies")
+    collision_layer = 1
+    collision_mask = 2   # walls only: bodies pass through each other
+    var wall_shape := CollisionShape2D.new()
+    var wall_circle := CircleShape2D.new()
+    wall_circle.radius = 13.0
+    wall_shape.shape = wall_circle
+    add_child(wall_shape)
     if not ghost and (skin if skin != "" else kind).begins_with("mimic"):
         _make_disguise_sprite()
     _spawn_t = SPAWN_BEAT
@@ -184,6 +193,31 @@ func apply_wire(d: Dictionary) -> void:
     if tint.size() == 3:
         boss_color = Color(float(tint[0]), float(tint[1]), float(tint[2]))
     queue_redraw()
+
+var _floor_walls: Node = null     # the floor's art: cached so a mob can walk around walls
+
+
+## Walls steer a mob, they do not stop it. Straight-line brains walk into a wall and
+## hang there; this turns the push aside (34 degrees at a time) until the lane ahead
+## is clear. Pockets are shallow, so a few turns always find the way round.
+func _wall_steer(push: Vector2) -> Vector2:
+    if push.length() < 1.0:
+        return push
+    if not is_instance_valid(_floor_walls):
+        var found := get_tree().get_nodes_in_group("floor_art")
+        _floor_walls = found[0] if found.size() > 0 else null
+    if not is_instance_valid(_floor_walls) or not _floor_walls.has_method("point_in_wall"):
+        return push
+    var want := push.normalized()
+    if not _floor_walls.point_in_wall(global_position + want * WALL_LOOK, 16.0):
+        return push
+    for ang in [0.6, -0.6, 1.25, -1.25, 1.9, -1.9, PI]:
+        var d: Vector2 = want.rotated(float(ang))
+        if not _floor_walls.point_in_wall(global_position + d * WALL_LOOK, 16.0) \
+                and not _floor_walls.point_in_wall(global_position + d * 56.0, 14.0):
+            return d * push.length()
+    return push
+
 
 func _physics_process(delta: float) -> void:
     if ghost:
@@ -248,7 +282,7 @@ func _physics_process(delta: float) -> void:
                     if off.length() < 1.0:
                         off = Vector2.RIGHT.rotated(float(get_instance_id() % 628) / 100.0)
                     push = off.normalized() * speed * 1.35
-    velocity = push + _kb
+    velocity = _wall_steer(push) + _kb
     if not rooted:
         _try_touch()
     move_and_slide()

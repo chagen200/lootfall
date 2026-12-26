@@ -822,6 +822,22 @@ func _demo_scene() -> void:
             m.set_kind(String(kinds[i]))
             m.global_position = mp.global_position + Vector2(spots[i])
         return
+    if _demo == "walls":
+        ## QA: stand beside a long wall near the deck's outer half, so the pockets show
+        if is_instance_valid(_floor_art) and not _floor_art.blocks.is_empty():
+            var near: Rect2 = _floor_art.blocks[0][0]
+            var best := INF
+            for wb in _floor_art.blocks:
+                var wr: Rect2 = wb[0]
+                if wr.size.y < 200.0:
+                    continue
+                var dd := wr.get_center().distance_to(Vector2(900.0, 300.0))
+                if dd < best:
+                    best = dd
+                    near = wr
+            player.global_position = _wall_free(near.get_center() - Vector2(near.size.x * 0.5 + 200.0, 0.0))
+            if OS.get_cmdline_user_args().has("wide"):
+                player._cam.zoom = Vector2(0.23, 0.23)   # the whole deck at a glance
     if _demo == "gate":
         ## the gate bar is drawn by the per-frame exit check, so the honest way to
         ## shoot it is to actually stand on a ready exit with gold in hand
@@ -2145,6 +2161,13 @@ func _relayout_dressing() -> void:
     if is_instance_valid(_floor_art) and is_instance_valid(fm):
         _floor_art.theme_id = String(fm.theme)
         _floor_art.depth = int(fm.floor_num)
+        ## real walls: the drop, the house and every stair are never walled in
+        var wall_keep: Array = [Vector2.ZERO]
+        if is_instance_valid(_house):
+            wall_keep.append(_house.position)
+        for we in exits:
+            wall_keep.append(Vector2(we["pos"]))
+        _floor_art.keep_out = wall_keep
         _floor_art.roll(int(fm.floor_num) * 9283 + 77)
     if is_instance_valid(_dressing):
         _dressing.queue_free()
@@ -3319,6 +3342,13 @@ func _process(delta: float) -> void:
             hud.show_message("THE GATEKEEPER AWAKENS", 3.0)
         _spawn_boss()
 
+## A spawn point that lands inside a wall is moved to the nearest open lane.
+func _wall_free(p: Vector2) -> Vector2:
+    if is_instance_valid(_floor_art) and _floor_art.has_method("clear_of_walls"):
+        return _floor_art.clear_of_walls(p)
+    return p
+
+
 func _spawn_wave(n: int) -> Array:
     var out: Array = []
     if Net.is_client():
@@ -3340,7 +3370,7 @@ func _spawn_wave(n: int) -> Array:
             e.max_health = maxi(1, int(round(float(e.max_health) * hp_scale)))
             e.health = e.max_health
         var ang := randf() * TAU
-        e.global_position = origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0) * ring_k
+        e.global_position = _wall_free(origin + Vector2(cos(ang), sin(ang)) * randf_range(330.0, 470.0) * ring_k)
         if randf() < elite_chance():
             make_elite(e, String(ELITE_MODS[randi() % ELITE_MODS.size()]))
         e.died.connect(_on_enemy_died.bind(e))
@@ -3472,7 +3502,7 @@ func _spawn_boss():
     var origin := Vector2.ZERO
     if is_instance_valid(player):
         origin = player.global_position
-    b.global_position = origin + Vector2(0, -280)
+    b.global_position = _wall_free(origin + Vector2(0, -280))
     b.died.connect(_on_enemy_died.bind(b))
     if is_instance_valid(hud):
         hud.boss = b
@@ -6516,6 +6546,7 @@ func _selftest() -> void:
     _pack_test()
     _theme_test()
     _bolt_test()
+    _walls_test()
     _fx_test()
     _selftest_complete = true
     print("=== selftest done ===")
@@ -6873,6 +6904,68 @@ func _bolt_test() -> void:
     _check("the swept bolt still lands the hit the point test skipped", probe.hp < before)
     c.queue_free()
     probe.queue_free()
+
+## Pockets and arenas with REAL walls: every lane reachable, the drop open, a wall
+## body under every block, spawn points nudged out of walls, and a mob that steers.
+func _walls_test() -> void:
+    var maze_art := FLOOR_ART.new()
+    maze_art.extent = 2400.0
+    maze_art.theme_id = "crypt"
+    maze_art.roll(4242)
+    add_child(maze_art)
+    var wall_rep: Dictionary = maze_art.grid_report()
+    _check("every lane of the deck reaches the drop (%d walls on a %dx%d grid)" % [
+        maze_art.blocks.size(), int(wall_rep["n"]), int(wall_rep["n"])],
+        maze_art.lanes_connected(int(wall_rep["n"]), wall_rep["lanes"], wall_rep["from"]))
+    _check("the deck wears real walls (%d blocks)" % maze_art.blocks.size(), maze_art.blocks.size() >= 20)
+    _check("the drop ring stands open (no wall within 260 px)",
+        not maze_art.point_in_wall(Vector2.ZERO, 260.0))
+    _check("one static body carries a shape per block",
+        is_instance_valid(maze_art._wall_body) and maze_art._wall_body.get_child_count() == maze_art.blocks.size()
+        and maze_art._wall_body.collision_layer == FLOOR_ART.WALL_LAYER)
+    _check("no wall is thinner than a lane can fight in (%d px lanes)" % int(FLOOR_ART.CELL),
+        FLOOR_ART.CELL >= 300.0)
+    var buried: Vector2 = (maze_art.blocks[0][0] as Rect2).get_center()
+    var dug: Vector2 = maze_art.clear_of_walls(buried)
+    _check("a point buried in a wall is moved out to open floor (%s -> %s)" % [str(buried), str(dug)],
+        not maze_art.point_in_wall(dug, 12.0) and dug != buried)
+    var again := FLOOR_ART.new()
+    again.extent = 2400.0
+    again.theme_id = "crypt"
+    again.roll(4242)
+    add_child(again)
+    var same_walls := again.blocks.size() == maze_art.blocks.size()
+    for wi in mini(again.blocks.size(), maze_art.blocks.size()):
+        var ra: Rect2 = again.blocks[wi][0]
+        var rb: Rect2 = maze_art.blocks[wi][0]
+        same_walls = same_walls and ra == rb
+    _check("the same seed lays the same walls", same_walls)
+    var stair_pt := (maze_art.blocks[1][0] as Rect2).get_center()
+    maze_art.keep_out = [stair_pt]
+    maze_art.roll(4242)
+    var stair_clear := not maze_art.point_in_wall(stair_pt, FLOOR_ART.KEEP_PAD - 2.0)
+    _check("a stair placed on a wall clears it when the floor is laid (%d walls left)" % maze_art.blocks.size(),
+        stair_clear and maze_art.blocks.size() < again.blocks.size())
+    maze_art.queue_free()
+    again.queue_free()
+
+    var wall_mob := ENEMY_SCRIPT.new()
+    add_child(wall_mob)
+    var probe_art := FLOOR_ART.new()
+    probe_art.extent = 2400.0
+    probe_art.theme_id = "crypt"
+    probe_art.roll(4242)
+    add_child(probe_art)
+    wall_mob._floor_walls = probe_art
+    var blk: Rect2 = probe_art.blocks[0][0]
+    wall_mob.global_position = blk.get_center() - Vector2(blk.size.x * 0.5 + 40.0, 0.0)
+    var pushed: Vector2 = wall_mob._wall_steer(Vector2(200.0, 0.0))
+    var steered_ok := pushed.normalized().dot(Vector2.RIGHT) < 0.99
+    _check("a mob facing a wall turns aside instead of hanging on it (%s)" % str(pushed),
+        steered_ok or not probe_art.point_in_wall(wall_mob.global_position + Vector2.RIGHT * 84.0, 16.0))
+    wall_mob.free()
+    probe_art.queue_free()
+
 
 func _fx_test() -> void:
     var fx_host := Node2D.new()

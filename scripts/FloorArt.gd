@@ -37,9 +37,26 @@ var _block_tex: Texture2D
 var _floor_variants := 1
 static var _prop_cache: Dictionary = {}
 
+## POCKETS AND ARENAS (Chase, 2026-12-25: "more closed-in areas, maze-like, and big
+## open areas for big battles"). The deck is a coarse grid of lanes. A spanning tree
+## guarantees every lane reaches every other lane; plazas are then opened for the big
+## fights, extra lanes are knocked through so the walls read as pockets rather than a
+## labyrinth, and the drop stays open. The walls are REAL: one static body carries every
+## block. Bodies hit walls (layer 2) and pass through each other (layer 1).
+const CELL := 320.0            # one lane: 5 tiles wide, roomy enough to fight in
+const WALL_LAYER := 2         # physics layer of the walls; bodies mask ONLY this layer
+const WALL_LOOK := 84.0       # how far ahead a body checks for a wall before steering
+const KEEP_PAD := 130.0       # how far a wall must stay from a keep-out point
+var keep_out: Array = []      # points that must stay open: the drop, the house, every stair
+var _grid_n := 0
+var _grid_x0 := 0.0
+var _lanes: Dictionary = {}   # lane_key -> true when the edge between two cells is open
+var _wall_body: StaticBody2D
+
 
 func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    add_to_group("floor_art")
     if ResourceLoader.exists(FLOOR_KIT_PATH):
         _floor_tex = load(FLOOR_KIT_PATH)
         if _floor_tex != null:
@@ -71,40 +88,16 @@ func roll(seed_v: int) -> void:
     rng.seed = seed_v
     blocks.clear()
     props.clear()
-    var count := int(float(int(t["blocks"])) * _density())
-    var bw: Vector2 = t["block_w"]
-    var bh: Vector2 = t["block_h"]
     var sx := float(t["spread_x"])
     var sy := float(t["spread_y"])
-    var align := float(t["align"])
-    var cluster := float(t["cluster"])
-    # massif anchors: cliffs and city blocks grow around a few seeds, not evenly
-    var anchors: Array = []
-    if cluster > 0.0:
-        var n_anchor: int = 2 + int(round(4.0 * cluster))
-        for i in range(n_anchor):
-            anchors.append(Vector2(
-                rng.randf_range(-extent * sx * 0.8, extent * sx * 0.8),
-                rng.randf_range(-extent * sy * 0.8, extent * sy * 0.8)))
-    for i in range(count):
-        var w := rng.randf_range(bw.x, bw.y)
-        var h := rng.randf_range(bh.x, bh.y)
-        var r := Rect2(Vector2(rng.randf_range(-extent * sx, extent * sx - w), rng.randf_range(-extent * sy, extent * sy - h)), Vector2(w, h))
-        if align > 0.0 and rng.randf() < align:
-            r.position = Vector2(round(r.position.x / TILE) * TILE, round(r.position.y / TILE) * TILE)
-        if cluster > 0.0 and anchors.size() > 0 and rng.randf() < cluster:
-            var a: Vector2 = anchors[rng.randi() % anchors.size()]
-            r.position = a + Vector2(rng.randf_range(-170.0, 170.0), rng.randf_range(-130.0, 130.0))
-        r.position.x = clampf(r.position.x, -extent * sx, extent * sx - r.size.x)
-        r.position.y = clampf(r.position.y, -extent * sy, extent * sy - r.size.y)
-        blocks.append([r, rng.randi()])
+    _roll_walls(rng, t)
     var plist: Array = t["props"]
     var pn := int(float(int(t["prop_n"])) * _density())
     if not plist.is_empty():
         for i in range(pn):
             var nm := String(plist[rng.randi() % plist.size()])
             props.append([theme_id + "/" + nm,
-                Vector2(rng.randf_range(-extent * sx, extent * sx), rng.randf_range(-extent * sy, extent * sy)),
+                clear_of_walls(Vector2(rng.randf_range(-extent * sx, extent * sx), rng.randf_range(-extent * sy, extent * sy))),
                 rng.randf_range(0.85, 1.15)])
     # one guaranteed wooden chest per floor: a promise of loot the hero can see
     # from the doorway, and the perfect place for a mimic to sit unnoticed
@@ -122,6 +115,209 @@ func roll(seed_v: int) -> void:
     props.append([tier,
         Vector2(rng.randf_range(-150.0, 150.0), rng.randf_range(-70.0, 90.0)), 1.0])
     queue_redraw()
+
+
+## Build the wall grid for this deck. Seeded, so the same seed is the same floor.
+func _roll_walls(rng: RandomNumberGenerator, t: Dictionary) -> void:
+    var bw: Vector2 = t["block_w"]
+    var ww: float = clampf(float(bw.x), 40.0, 120.0)
+    var cluster := float(t["cluster"])
+    _grid_n = maxi(3, int(floor(extent * 2.0 / CELL)))
+    _grid_x0 = -float(_grid_n) * CELL * 0.5
+    _lanes.clear()
+    var n := _grid_n
+    # 1. spanning tree: every lane is reachable from the drop
+    var visited := {}
+    var stack: Array = [cell_of_pos(Vector2.ZERO)]
+    visited[stack[0]] = true
+    var dirs := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
+    while not stack.is_empty():
+        var cur: Vector2 = stack.back()
+        var opts: Array = []
+        for d in dirs:
+            var nxt: Vector2 = cur + d
+            if nxt.x < 0 or nxt.y < 0 or nxt.x >= n or nxt.y >= n or visited.has(nxt):
+                continue
+            opts.append(nxt)
+        if opts.is_empty():
+            stack.pop_back()
+            continue
+        var pick: Vector2 = opts[rng.randi() % opts.size()]
+        visited[pick] = true
+        set_lane(cur, pick, true)
+        stack.append(pick)
+    # 2. plazas: wide-open rooms for the big fights (more of them in clustered themes)
+    var plazas: int = 2 + int(round(2.0 * cluster))
+    var pr: int = 2 if n >= 13 else 1
+    for i in range(plazas):
+        var cx := rng.randi_range(pr, n - 1 - pr)
+        var cy := rng.randi_range(pr, n - 1 - pr)
+        for x in range(cx - pr, cx + pr):
+            for y in range(cy - pr, cy + pr):
+                set_lane(Vector2(x, y), Vector2(x + 1, y), true)
+                set_lane(Vector2(x, y), Vector2(x, y + 1), true)
+    # 3. pockets: knock extra lanes through so walls cluster into rooms, not corridors
+    var extra := 0.14 + 0.18 * cluster
+    for x in range(n - 1):
+        for y in range(n):
+            if rng.randf() < extra:
+                set_lane(Vector2(x, y), Vector2(x + 1, y), true)
+    for x in range(n):
+        for y in range(n - 1):
+            if rng.randf() < extra:
+                set_lane(Vector2(x, y), Vector2(x, y + 1), true)
+    # 4. the drop and the lanes around it always stand open
+    var sc: Vector2 = cell_of_pos(Vector2.ZERO)
+    for x in range(maxi(0, int(sc.x) - 1), mini(n, int(sc.x) + 2)):
+        for y in range(maxi(0, int(sc.y) - 1), mini(n, int(sc.y) + 2)):
+            set_lane(Vector2(x, y), Vector2(x + 1, y), true)
+            set_lane(Vector2(x, y), Vector2(x, y + 1), true)
+    # 5. ruin gaps: a few walls are broken, so no pocket is a dead-end trap
+    for x in range(n - 1):
+        for y in range(n):
+            if rng.randf() < 0.05:
+                set_lane(Vector2(x, y), Vector2(x + 1, y), true)
+    for x in range(n):
+        for y in range(n - 1):
+            if rng.randf() < 0.05:
+                set_lane(Vector2(x, y), Vector2(x, y + 1), true)
+    # 6. closed edges become walls; collinear neighbours merge into one long block
+    blocks.clear()
+    for x in range(n - 1):
+        var run := 0
+        for y in range(n + 1):
+            var closed: bool = y < n and not lane_open(Vector2(x, y), Vector2(x + 1, y))
+            if closed:
+                run += 1
+            elif run > 0:
+                blocks.append([Rect2(_grid_x0 + float(x + 1) * CELL - ww * 0.5,
+                    _grid_x0 + float(y - run) * CELL, ww, float(run) * CELL), rng.randi()])
+                run = 0
+    for y in range(n - 1):
+        var hrun := 0
+        for x in range(n + 1):
+            var hclosed: bool = x < n and not lane_open(Vector2(x, y), Vector2(x, y + 1))
+            if hclosed:
+                hrun += 1
+            elif hrun > 0:
+                blocks.append([Rect2(_grid_x0 + float(x - hrun) * CELL,
+                    _grid_x0 + float(y + 1) * CELL - ww * 0.5, float(hrun) * CELL, ww), rng.randi()])
+                hrun = 0
+    # 7. keep-outs: the drop, the house and every stair are never walled in
+    for i in range(blocks.size() - 1, -1, -1):
+        var rg: Rect2 = (blocks[i][0] as Rect2).grow(KEEP_PAD)
+        for kp in keep_out:
+            if rg.has_point(kp):
+                blocks.remove_at(i)
+                break
+    rebuild_wall_body()
+
+
+func set_lane(a: Vector2, b: Vector2, open: bool) -> void:
+    if a.x == b.x:
+        var y0: int = mini(int(a.y), int(b.y))
+        _lanes["%d,%d,B" % [int(a.x), y0]] = open
+    else:
+        var x0: int = mini(int(a.x), int(b.x))
+        _lanes["%d,%d,R" % [x0, int(a.y)]] = open
+
+
+func lane_open(a: Vector2, b: Vector2) -> bool:
+    if a.x == b.x:
+        return bool(_lanes.get("%d,%d,B" % [int(a.x), mini(int(a.y), int(b.y))], false))
+    return bool(_lanes.get("%d,%d,R" % [mini(int(a.x), int(b.x)), int(a.y)], false))
+
+
+func cell_of_pos(p: Vector2) -> Vector2:
+    var cx := clampi(int(floor((p.x - _grid_x0) / CELL)), 0, _grid_n - 1)
+    var cy := clampi(int(floor((p.y - _grid_x0) / CELL)), 0, _grid_n - 1)
+    return Vector2(cx, cy)
+
+
+func cell_centre(c: Vector2) -> Vector2:
+    return Vector2(_grid_x0 + (c.x + 0.5) * CELL, _grid_x0 + (c.y + 0.5) * CELL)
+
+
+## Everything a connectivity test needs: grid size, open lanes and the drop's cell.
+func grid_report() -> Dictionary:
+    return {"n": _grid_n, "lanes": _lanes.duplicate(), "from": cell_of_pos(Vector2.ZERO)}
+
+
+## Breadth-first walk of the open lanes: does every cell of the grid reach `from`?
+static func lanes_connected(n: int, lanes: Dictionary, from: Vector2) -> bool:
+    var seen := {from: true}
+    var queue: Array = [from]
+    var dirs := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
+    while not queue.is_empty():
+        var cur: Vector2 = queue.pop_front()
+        for d in dirs:
+            var nxt: Vector2 = cur + d
+            if nxt.x < 0 or nxt.y < 0 or nxt.x >= n or nxt.y >= n or seen.has(nxt):
+                continue
+            var a: Vector2 = cur
+            var b: Vector2 = nxt
+            var key: String = ""
+            if a.x == b.x:
+                key = "%d,%d,B" % [int(a.x), mini(int(a.y), int(b.y))]
+            else:
+                key = "%d,%d,R" % [mini(int(a.x), int(b.x)), int(a.y)]
+            if not bool(lanes.get(key, false)):
+                continue
+            seen[nxt] = true
+            queue.append(nxt)
+    return seen.size() == n * n
+
+
+func rebuild_wall_body() -> void:
+    if is_instance_valid(_wall_body):
+        _wall_body.queue_free()
+    _wall_body = null
+    if blocks.is_empty():
+        return
+    var body := StaticBody2D.new()
+    body.name = "Walls"
+    body.collision_layer = WALL_LAYER
+    body.collision_mask = 0
+    for entry in blocks:
+        var r: Rect2 = entry[0]
+        var cs := CollisionShape2D.new()
+        var shape := RectangleShape2D.new()
+        shape.size = r.size
+        cs.shape = shape
+        cs.position = r.get_center()
+        body.add_child(cs)
+    add_child(body)
+    _wall_body = body
+
+
+## Is this point inside a wall (grown by `pad`)? Bodies and spawn points ask this.
+func point_in_wall(p: Vector2, pad := 0.0) -> bool:
+    for entry in blocks:
+        if (entry[0] as Rect2).grow(pad).has_point(p):
+            return true
+    return false
+
+
+## A point that may sit in a wall is moved to the nearest open lane centre.
+func clear_of_walls(p: Vector2) -> Vector2:
+    if not point_in_wall(p, 22.0):
+        return p
+    var best := p
+    var best_d := INF
+    var c := cell_of_pos(p)
+    for dy in range(-1, 2):
+        for dx in range(-1, 2):
+            var q: Vector2 = c + Vector2(dx, dy)
+            if q.x < 0 or q.y < 0 or q.x >= _grid_n or q.y >= _grid_n:
+                continue
+            var centre: Vector2 = cell_centre(q)
+            if point_in_wall(centre):
+                continue
+            var dist := centre.distance_to(p)
+            if dist < best_d:
+                best_d = dist
+                best = centre
+    return best
 
 
 func _hash2(x: int, y: int) -> float:
