@@ -295,6 +295,7 @@ func _slam() -> bool:
         Sfx.play("slam", 2.0)
     if Juice != null:
         Juice.shake_for(0.9)
+        SparkleFX.burst(get_parent(), global_position, "fx/shockwave", 1.6, 0.45, Color(1.0, 0.8, 0.55), true)
     for p in get_tree().get_nodes_in_group("player"):
         if not is_instance_valid(p):
             continue
@@ -543,6 +544,11 @@ func take_damage(amount: int, from: Vector2 = Vector2.ZERO) -> void:
             var pop: Color = boss_color if is_boss else (ELITE_TINTS.get(elite_mod, Color(0.95, 0.55, 0.3)) if elite else Color(0.9, 0.5, 0.35))
             Juice.kill_dissolve(get_parent(), global_position, pop, amount >= 22)
             Juice.burst(get_parent(), global_position, pop, 14 if (is_boss or elite) else 9, 120.0, 0.5)
+            # themed kill strips: wings shed feathers, bone and timber shed splinters
+            if kind in ["bat", "sporeling", "wisp"]:
+                SparkleFX.burst(get_parent(), global_position + Vector2(0, -14), "fx/feather", 1.0, 0.6, Color.WHITE, false, 16, -12.0)
+            elif kind in ["skeleton", "thrall", "mimic"]:
+                SparkleFX.burst(get_parent(), global_position + Vector2(0, -12), "fx/splinter", 0.9, 0.45, Color.WHITE)
             SparkleFX.burst(get_parent(), global_position + Vector2(0, -10), "fx/ichor", 1.2 if (is_boss or elite) else 0.85, 0.42, pop.darkened(0.15))
             if is_boss or elite:
                 SparkleFX.burst(get_parent(), global_position + Vector2(0, -8), "fx/boom", 1.3, 0.45, pop.lightened(0.25), true)

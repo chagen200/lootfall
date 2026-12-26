@@ -2687,6 +2687,290 @@
    "cell": 48,
    "tint": "color",
    "created": "2026-12-24T23:25:10"
+  },
+  {
+   "name": "hero/fallen",
+   "tag": "fallen",
+   "prompt": "a fallen angel hero, dark battered plate on a hooded figure, clipped ragged black wings folded behind the shoulders, one crooked cracked golden halo floating above the hood, a broken sword in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\fallen.png"
+   ],
+   "request_id": "34f54411-29a6-4572-9e79-2509d9388d4e",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 16
+   },
+   "seconds": 11.2,
+   "created": "2026-12-26T08:07:56"
+  },
+  {
+   "name": "hero_f/fallen_f",
+   "tag": "fallen_f",
+   "prompt": "a female fallen angel hero, dark battered plate on a hooded woman's silhouette, clipped ragged black wings folded behind the shoulders, one crooked cracked golden halo floating above the hood, a broken sword in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\fallen_f.png"
+   ],
+   "request_id": "e2e4ea0d-95b7-4aa2-a955-53d53882c4cc",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 16
+   },
+   "seconds": 9.1,
+   "created": "2026-12-26T08:08:05"
+  },
+  {
+   "name": "hero/plague",
+   "tag": "plague",
+   "prompt": "a plague doctor hero, a long stained leather coat, a wide-brimmed physician's hat, a long beaked leather mask with round glass eyes, a satchel of vials on the hip, a smoking censer in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\plague.png"
+   ],
+   "request_id": "346adcf5-eadc-46a8-9141-5c619bb61482",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 15
+   },
+   "seconds": 15.2,
+   "created": "2026-12-26T08:08:20"
+  },
+  {
+   "name": "hero_f/plague_f",
+   "tag": "plague_f",
+   "prompt": "a female plague doctor hero, a long stained leather coat, a wide-brimmed physician's hat, a long beaked leather mask with round glass eyes, a satchel of vials on the hip, a smoking censer in one hand, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\plague_f.png"
+   ],
+   "request_id": "a70f3b30-667d-4ef9-a7d9-60f702cdeb4f",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 15
+   },
+   "seconds": 13.2,
+   "created": "2026-12-26T08:08:33"
+  },
+  {
+   "name": "hero/jester",
+   "tag": "jester",
+   "prompt": "a sinister court jester hero, a three-pointed cap with curled horns and small bells, a jagged grinning half-mask, slashed two-colour motley with a ruff collar, a short sceptre with a carved fool's head in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\jester.png"
+   ],
+   "request_id": "d5eae66b-615b-4e46-ae1c-38ceae0eed91",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 15
+   },
+   "seconds": 9.1,
+   "created": "2026-12-26T08:08:42"
+  },
+  {
+   "name": "hero_f/jester_f",
+   "tag": "jester_f",
+   "prompt": "a female sinister court jester hero, a three-pointed cap with curled horns and small bells, a jagged grinning half-mask, slashed two-colour motley with a ruff collar, a short sceptre with a carved fool's head in one hand, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\jester_f.png"
+   ],
+   "request_id": "11bbe94f-0bcc-4998-87c4-aa570185b482",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 14
+   },
+   "seconds": 9.1,
+   "created": "2026-12-26T08:08:51"
+  },
+  {
+   "name": "hero/marionette",
+   "tag": "marionette",
+   "prompt": "a wooden marionette hero, a jointed puppet body with visible round ball joints, a painted smiling face, hairline cracks along the varnished limbs, a brass wind-up key in its back, hanging on thin control strings from a wooden crossbar above its head, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\marionette.png"
+   ],
+   "request_id": "e19fe926-c758-47f8-8d61-0de32efcb88b",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 14
+   },
+   "seconds": 11.2,
+   "created": "2026-12-26T08:09:02"
+  },
+  {
+   "name": "hero_f/marionette_f",
+   "tag": "marionette_f",
+   "prompt": "a female wooden marionette hero, a jointed puppet body with visible round ball joints, a painted smiling face, hairline cracks along the varnished limbs, a brass wind-up key in its back, hanging on thin control strings from a wooden crossbar above its head, a woman's silhouette, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\marionette_f.png"
+   ],
+   "request_id": "6f46cc52-168a-46a1-a4f8-9acf4b7eb40a",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 13
+   },
+   "seconds": 7.0,
+   "created": "2026-12-26T08:09:09"
+  },
+  {
+   "name": "hero/nutcracker",
+   "tag": "nutcracker",
+   "prompt": "a nutcracker soldier hero, a carved and painted wooden toy soldier fully clothed, a tall black military hat with a red band and brass badge, painted white eyes and a black painted moustache, a gold-trimmed crimson uniform jacket with epaulettes, black trousers and polished boots, a brass wind-up key turning in its back, a sword held upright in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\nutcracker.png"
+   ],
+   "request_id": "d59194ac-09f3-4bbd-8638-92962db09093",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 13
+   },
+   "seconds": 9.1,
+   "created": "2026-12-26T08:09:48"
+  },
+  {
+   "name": "hero_f/nutcracker_f",
+   "tag": "nutcracker_f",
+   "prompt": "a female nutcracker soldier hero, a carved and painted wooden toy soldier fully clothed, a woman's silhouette, a tall black military hat with a red band and brass badge, painted white eyes and red painted lips, a gold-trimmed crimson uniform jacket with epaulettes, a knee-length crimson uniform skirt, black stockings and polished boots, a brass wind-up key turning in its back, a sword held upright in one hand, seen from a high top-down angle, standing on an empty transparent background, no platform, no pedestal, no stone base, no ground tile under the feet, 32-bit era pixel art, crisp pixels, hard near-black outline, warm rim light on the upper-left edge, strong value contrast so the silhouette reads on dark stone, grim muted palette, same ground line for every frame, no bloom, no lens effects",
+   "style": "rd_animation__four_angle_walking_idle",
+   "size": 48,
+   "files": [
+    "assets\\sprites\\rd\\skinwave\\nutcracker_f.png"
+   ],
+   "request_id": "622340d7-4ac1-4ac8-bd72-5eefeb46c7b8",
+   "model": "rd_plus",
+   "billing": {
+    "source": "plan",
+    "balance_left": 0.0,
+    "plan_job_limit": 2,
+    "balance_charged": 0.0,
+    "plan_jobs_running": 1,
+    "plan_usage_left_pct": 13
+   },
+   "seconds": 13.3,
+   "created": "2026-12-26T08:10:01"
+  },
+  {
+   "ingested": "fallen.png",
+   "as": "fallen",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:33"
+  },
+  {
+   "ingested": "fallen_f.png",
+   "as": "fallen_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:37"
+  },
+  {
+   "ingested": "plague.png",
+   "as": "plague",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:38"
+  },
+  {
+   "ingested": "plague_f.png",
+   "as": "plague_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:38"
+  },
+  {
+   "ingested": "jester.png",
+   "as": "jester",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:38"
+  },
+  {
+   "ingested": "jester_f.png",
+   "as": "jester_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:39"
+  },
+  {
+   "ingested": "nutcracker.png",
+   "as": "nutcracker",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:39"
+  },
+  {
+   "ingested": "nutcracker_f.png",
+   "as": "nutcracker_f",
+   "group": "race",
+   "cell": 48,
+   "tint": "color",
+   "created": "2026-12-26T08:10:40"
   }
  ]
 }

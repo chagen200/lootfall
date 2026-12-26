@@ -729,6 +729,36 @@ func _demo_scene() -> void:
         add_child(rack)
         rack.global_position = sp.global_position + Vector2(0, 44)
         return
+    if _demo == "unlockables":
+        ## wave two of the unlockable wardrobe: the four newest looks, each worn by
+        ## both forms - the top row captions the look, the row under it is the same
+        ## kit on the other form
+        var up: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            n.visible = false  # the racks stand in for the party in this shot
+            up = n
+        if up == null:
+            return
+        var arts: Array = ["fallen", "nutcracker", "plague", "jester"]
+        var caps: Array = ["FALLEN", "TOY SOLDIER", "PLAGUE DOCTOR", "JESTER"]
+        var top = preload("res://scripts/StyleLineup.gd").new()
+        top.styles = arts
+        top.labels = caps
+        top.race = race_id
+        top.hero_scale = 2.4
+        top.spacing = 92.0
+        top.global_position = up.global_position + Vector2(0, -22)
+        add_child(top)
+        var under = preload("res://scripts/StyleLineup.gd").new()
+        under.styles = arts
+        under.race = race_id
+        under.gender = "female"
+        under.caption = false
+        under.hero_scale = 2.4
+        under.spacing = 92.0
+        under.global_position = up.global_position + Vector2(0, 106)
+        add_child(under)
+        return
     if _demo == "coats":
         ## the mimic's four coats side by side: same creature, same threat,
         ## different treasure it decided to look like
@@ -3847,6 +3877,7 @@ func _on_boss_died(b: Node) -> void:
         Juice.ring(self, bpos, Color(1.0, 0.45, 0.3), 130.0, 0.7, 4.0)
         Juice.ring(self, bpos, Color(1.0, 0.8, 0.4), 80.0, 0.55, 3.0)
         Juice.burst(self, bpos, Color(1.0, 0.55, 0.3), 22, 150.0, 0.6)
+        SparkleFX.burst(self, bpos + Vector2(0, -20), "fx/confetti", 1.5, 0.9, Color.WHITE, false, 16, -60.0)
         Juice.shake_for(0.85)
     _drop_loot(bpos, _loot_value(true))
     _drop_box(bpos)
@@ -4148,6 +4179,9 @@ func _advance_floor() -> void:
     for e in get_tree().get_nodes_in_group("enemies"):
         e.queue_free()
     fm.generate_floor(next)
+    # the stair swallows you: a cold portal swirl marks the descent
+    if is_instance_valid(player):
+        SparkleFX.burst(self, player.global_position + Vector2(0, -8), "fx/portal", 1.6, 0.6, Color(0.75, 0.85, 1.0), true)
     var s = get_node_or_null("/root/Sfx")
     if s != null:
         s.ambience(next)

@@ -18,6 +18,7 @@ const RACE_SKINS := {
 		["gilded", "CRIMSON COURT", "bosses_10"],
 		["revenant", "NOSFERATU", "floor_10"],
 		["undead", "GRAVE THRALL", "kills_100"],
+		["fallen", "FALLEN", "death50"],          # die fifty times: the dungeon keeps your wings
 	],
 	"catfolk": [
 		["ranger", "NIGHTSTALKER", ""],
@@ -34,6 +35,7 @@ const RACE_SKINS := {
 		["gilded", "COPPER GUARD", "extracts_10"],
 		["rimeglass", "CHRONO FRAME", "floor_10"],
 		["bonewrought", "BONE-CHASSIS", "no_blood"],
+		["nutcracker", "TOY SOLDIER", "depth_8"],       # a wind-up soldier for the eighth floor down
 	],
 	"fungal": [
 		["ooze", "ROOTBLOOM", ""],
@@ -42,6 +44,7 @@ const RACE_SKINS := {
 		["cultist", "BLIGHT ROSE", "no_blood"],
 		["revenant", "DEATHCAP", "floor_10"],
 		["spectral", "SPORE WRAITH", "race_acts_50"],
+		["plague", "PLAGUE DOCTOR", "loot_250"],       # scoop 250 drops: nothing left behind
 	],
 	"goblin": [
 		["mimic", "SCRAPPER", ""],
@@ -50,6 +53,7 @@ const RACE_SKINS := {
 		["cultist", "SABOTEUR", "kills_100"],
 		["ooze", "SLUDGE", "no_blood"],
 		["ashenblack", "NIGHT GOBLIN", "floor_10"],
+		["jester", "JESTER", "shops_10"],              # the peddler's favourite customer
 	],
 	"human": [
 		["duelist", "MILITIA", ""],

@@ -116,6 +116,11 @@ const STYLES := [
 	["colossus", "COLOSSUS", "kills_250"],
 	["ooze", "OOZE", "extracts_10"],
 	["tinkerer", "TINKERER", "shops_10"],
+	["nutcracker", "TOY SOLDIER", "depth_8"],
+	["jester", "JESTER", "shops_10"],
+	["plague", "PLAGUE DOCTOR", "loot_250"],
+	["fallen", "FALLEN", "death50"],
+	# wave 2 (12-26): four more unlockables, one per race in SkinRegistry.RACE_SKINS.
 ]
 
 ## A fresh look: neutral body, oxblood cloak, gold trim, white steel.

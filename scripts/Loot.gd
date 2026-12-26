@@ -56,7 +56,7 @@ func collect() -> void:
         Juice.loot_fountain(get_parent(), global_position, col, 7)
         if is_instance_valid(_target):
             Juice.magnet_streak(get_parent(), global_position, target_pos, col)
-    FX.play(get_parent(), global_position, 0.62)
+    FX.burst(get_parent(), global_position, "fx/coins", 0.8, 0.4, Color.WHITE)
     collected.emit(value)
     queue_free()
 

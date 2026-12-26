@@ -28,6 +28,8 @@ CARDS = [
      "Nine races down one column, nine trades down the other, and a stat line that tells you exactly what you're walking into. Pick the body, pick the trade, press GO IN - the lift does the rest."),
     ("45_hints_on", "The keys, in one line", "systems",
      "A small card in the corner counts your potions and, under it, spells out every verb in small type: shop, safehouse, descend, extract, forge, pact, party, options, keys, sound. New players get it for their first two dives, so nobody opens a manual to find the stair down."),
+    ("47_unlockables", "Earned, never bought", "systems",
+     "Four more looks for the dive, and every one of them is unlockable: the Toy Soldier for reaching the eighth floor, the Plague Doctor for scooping two hundred fifty drops, the Jester for opening ten floor shops, and the Fallen for dying fifty times. Each kit comes in both forms. Nothing here is for sale - the dungeon hands them over when you have earned them, and never before."),
     ("46_hints_off", "Then it steps aside", "systems",
      "After the second dive the line goes quiet on its own and the card shrinks back to the potion count. F2 calls the keys back mid-dive, and the options sheet keeps whichever way you left it."),
     ("35_jungle", "The growth", "floors",

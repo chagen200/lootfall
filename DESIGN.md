@@ -143,6 +143,8 @@ This keeps 20–30 min floor timers (correct pacing) WITHOUT a 5-hour commitment
 
 Four slots - **body, cloak, accent (eyes/sigils), weapon glow** - eight colours each, cycled with A/D on the intake sheet (C). Every choice is pure paint: `scripts/Looks.gd` holds the palettes and one shared painter, `draw_hero()`, that both the live player and the preview call, so the sheet cannot lie about what you get. Cosmetics never pay for power; the shop hangs on that rule. The sheet also shows the hero at 1:1 on a tile grid so nobody mistakes the blown-up preview for in-world size.
 
+**Unlockable looks (built 2026-12-26).** The wardrobe is not all on the counter at the start. `scripts/SkinRegistry.gd` lists **58 looks - 9 free, 49 earned**, and every earned one is tied to an achievement in `scripts/Achievements.gd`, so a look opens the moment its feat is recorded and never before: a kill count, a floor reached, a boss felled, a purse emptied. Nothing is bought - a look is the dungeon's receipt for something you did. Each look ships in **both forms** (male and female sheets), and the gallery card *Earned, never bought* shows the second wave - **Fallen** (vampire, die fifty times), **Toy Soldier** (automaton, reach floor 8), **Plague Doctor** (fungal, scoop 250 drops), **Jester** (goblin, open ten floor shops) - each worn by both forms. Race-locked looks hang on their own race only, so a look reads as that race's story, not a costume swapped onto anyone.
+
 ## The Muster (P)
 
 The party sheet. Press **P** anywhere in a run and a layer-27 overlay lists every crawler

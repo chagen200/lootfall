@@ -64,6 +64,7 @@ SHOT_ARGS = {
     "36_desert": "--pick=human,warden --floor=4",
     "39_asylum": "--pick=human,warden --floor=5",
     "40_foundry": "--pick=human,warden --floor=6",
+    "47_unlockables": "--pick=vampire,warden --floor=1 --demo=unlockables",
     "30_doors": "--title",
 }
 
