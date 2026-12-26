@@ -65,7 +65,7 @@ CARDS = [
     ("41_descent", "The way down opens", "economy",
      "Every floor is a 20-minute clock and the last 5:00 is the gamble: the stairs unlock, a bell rings the descent, and the collapse at zero takes anything still down there. Bank it or go deeper - the dying is permanent."),
     ("14_shop", "The black market, first floor", "economy",
-     "Six rolled items, explicit numbers, CARRIED: 0g. Everything on the shelf is a reason to go one floor deeper."),
+     "Six rolled items on drawn cards, each with its sprite and price. CARRIED 0g. Everything on the shelf is a reason to go one floor deeper."),
     ("23_shop_rich", "The black market, flush", "economy",
      "Same shelf at depth with gold in pocket. Spend it here and extraction risk resets the math."),
     ("16_vault", "The vault", "economy",

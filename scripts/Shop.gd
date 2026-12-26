@@ -45,8 +45,19 @@ var _msg_t := 0.0
 
 var _root: Control
 var _purse_lbl: Label
-var _rows: Array[Label] = []
-var _rowbgs: Array[ColorRect] = []
+## The stall is a grid of cards, not a text list: a 3x2 window onto however many
+## lines the page has, counted down each column and on to the next, so DOWN is
+## always the next line and a long buy-back list scrolls instead of being cut off.
+const CARD_COLS := 3
+const CARD_ROWS := 2
+const CARDS := CARD_COLS * CARD_ROWS
+var _first := 0                 # page line shown in the top-left card
+var _cards: Array[Panel] = []
+var _tab_lbls: Array[Label] = []
+var _card_name: Array[Label] = []
+var _card_tag: Array[Label] = []
+var _card_chip: Array[Label] = []
+var _card_glyph: Array[Polygon2D] = []
 var _detail: Label
 var _sub_lbl: Label
 var _sub_base := ""
@@ -99,7 +110,7 @@ func _build() -> void:
 	head.text = "%s  -  Floor %d" % [title, floor_no]
 	panel.add_child(head)
 	Chrome.glyph(panel, "coin", Vector2(30, 38), Color(0.95, 0.85, 0.45, 0.9), 1.2)
-	Chrome.rule(panel, Vector2(26, 92), 1060.0, Color(0.35, 0.27, 0.12, 1.0), 2.0)
+	Chrome.rule(panel, Vector2(26, 130), 1060.0, Color(0.35, 0.27, 0.12, 1.0), 2.0)
 
 	_purse_lbl = _mk(Vector2(720, 24), Vector2(366, 32), 22, Color(0.6, 0.85, 0.6))
 	_purse_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -111,32 +122,64 @@ func _build() -> void:
 	_sub_lbl.text = _sub_base
 	panel.add_child(_sub_lbl)
 
-	for i in 6:
-		var rb := ColorRect.new()
-		rb.position = Vector2(20, 104 + i * 62)
-		rb.size = Vector2(1072, 58)
-		rb.color = Color(0.075, 0.075, 0.095, 1.0)
-		panel.add_child(rb)
-		_rowbgs.append(rb)
-		# item icon (assets/art/icons/<item id>.png) - a missing icon just leaves the gap
+	# Page tabs: the page you are on is lit, the others wait. TAB, a side-flick and
+	# a click on a tab all walk the same ring.
+	var tx := 26.0
+	for pg in _pages_shown():
+		var t := _mk(Vector2(tx, 96), Vector2(150, 30), 15, Color(0.62, 0.62, 0.7))
+		t.text = String(["WARES", "DRAUGHTS", "SELL", "MYSTERY"][pg])
+		t.text = String(["WARES", "DRAUGHTS", "SELL", "MYSTERY"][pg])
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.mouse_filter = Control.MOUSE_FILTER_STOP
+		t.gui_input.connect(_tab_input.bind(int(pg)))
+		panel.add_child(t)
+		_tab_lbls.append(t)
+		tx += 162
+
+	# Six card slots, built once: _refresh only repaints and refills them. The icon
+	# box is a clean 2x on the 64px icon art.
+	for i in CARDS:
+		var c := Panel.new()
+		c.position = Vector2(24 + (i / CARD_ROWS) * 364, 142 + (i % CARD_ROWS) * 172)
+		c.size = Vector2(Chrome.CARD_W, Chrome.CARD_H)
+		c.mouse_filter = Control.MOUSE_FILTER_STOP
+		c.gui_input.connect(_card_input.bind(i))
+		Chrome.card_paint(c, 0)
+		panel.add_child(c)
+		_cards.append(c)
 		var ic := TextureRect.new()
-		ic.position = Vector2(24, 104 + i * 62 + 3)
-		ic.size = Vector2(52, 52)
+		ic.position = Vector2(14, 14)
+		ic.size = Vector2(128, 128)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(ic)
+		c.add_child(ic)
 		_icons.append(ic)
-		var l := _mk(Vector2(86, 108 + i * 62), Vector2(1000, 56), 20, Color(0.88, 0.88, 0.92))
-		_rows.append(l)
-		panel.add_child(l)
+		# A drawn mark for anything without icon art yet, centred in the icon box.
+		_card_glyph.append(Chrome.glyph(c, "spark", Vector2(78, 78), Color(0.45, 0.45, 0.55, 0.9), 4.0))
+		var nm := _mk(Vector2(156, 12), Vector2(176, 46), 18, Color(0.9, 0.9, 0.94))
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.add_child(nm)
+		_card_name.append(nm)
+		var tg := _mk(Vector2(156, 62), Vector2(176, 20), 13, Color(0.6, 0.55, 0.42))
+		c.add_child(tg)
+		_card_tag.append(tg)
+		var ch := _mk(Vector2(156, 112), Vector2.ZERO, 15, Color(0.95, 0.85, 0.45))
+		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(ch)
+		_card_chip.append(ch)
 
-	_detail = _mk(Vector2(26, 512), Vector2(1060, 52), 18, Color(0.72, 0.72, 0.8))
+	_detail = _mk(Vector2(26, 488), Vector2(1060, 84), 18, Color(0.72, 0.72, 0.8))
+	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint = _mk(Vector2(26, 588), Vector2(1060, 30), 16, Color(0.5, 0.5, 0.58))
-	var tabs := "wares/draughts/sell" if mode == "lobby" else "wares/draughts"
-	_hint.text = "W/S select   ENTER buy/equip   %sB or ESC close" % (
-		("TAB or side-flick: " + tabs + "   ") if shelf.size() > 0 else "")
+	## the hint names the tabs this shop actually shows, read off the tab buttons
+	var names: Array[String] = []
+	for pg in _pages_shown():
+			names.append(String(["WARES", "DRAUGHTS", "SELL", "MYSTERY"][int(pg)]).to_lower())
+	var tabs := "/".join(names)
+	_hint.text = "W/S select   ENTER buy/equip   click: pick a card, click again to buy   %sB or ESC close" % (
+		("TAB, side-flick or the tabs: " + tabs + "   ") if shelf.size() > 0 else "")
 	panel.add_child(_detail)
 	panel.add_child(_hint)
 
@@ -160,6 +203,164 @@ func _pad(s: String, n: int) -> String:
 	while s.length() < n:
 		s += " "
 	return s
+
+## The pages that get a tab: with no draught shelf there is no shelf page to walk to.
+func _pages_shown() -> Array:
+	if shelf.size() > 0:
+		return _pages()
+	return [0, 2] if mode == "lobby" else [0]   # untyped: a ternary of literals
+
+## The name on the lit tab - what a gate reads instead of the old purse caption.
+func tab_label() -> String:
+	var pages := _pages_shown()
+	var at := pages.find(page)
+	return String(_tab_lbls[at].text) if (at != -1 and at < _tab_lbls.size()) else ""
+
+## Keep the chosen line inside the 3x2 window; the window only ever moves by a
+## column at a time, so cards never swap places under the pointer.
+func _ensure_visible() -> void:
+	if _sel < _first:
+		_first = _sel - (_sel % CARD_ROWS)
+	elif _sel >= _first + CARDS:
+		_first = _sel - (_sel % CARD_ROWS) - (CARDS - CARD_ROWS)
+	_first = maxi(0, _first)
+
+func _tab_input(ev: InputEvent, pg: int) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		if page != pg:
+			page = pg
+			_sel = 0
+			_first = 0
+			_refresh()
+
+## Click once to pick a card, click the picked card to buy it - the same two steps
+## the keys take, so a phone reaches every card and every deal.
+func _card_input(ev: InputEvent, i: int) -> void:
+	if not (ev is InputEventMouseButton) or not ev.pressed:
+		return
+	if ev.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if _first + i != _sel:
+		_sel = _first + i
+		_refresh()
+	elif _sel < _total():
+		_buy(_sel)
+
+## One card slot, every page: gear, draughts, the buy-back counter, the mystery boxes
+## and the locked-draught teasers all pass through here, so they share one look.
+## price: -3 locked teaser, -2 equipped, -1 owned (a free re-equip), 0+ costs gold.
+func _paint_card(i: int, teasers: Array) -> void:
+	var idx := _first + i
+	var p := _cards[i]
+	var id := ""
+	var nm := ""
+	var tg := ""
+	var hint := ""
+	var price := -3
+	var dim := false
+	var state := 0
+	if idx < _total():
+		id = String(_ids()[idx])
+		state = 1
+		hint = String(Items.get_item(id).get("slot", "")) if page == 0 or (page == 2 and _sell_kind(id) == "gear") else ""
+		if page == 3:
+			var b: Dictionary = BOXES[idx]
+			nm = String(b["name"])
+			tg = "MYSTERY BOX"
+			hint = "box"
+			price = int(b["cost"])
+			dim = price > purse
+		elif page == 2 and _sell_kind(id) == "draught":
+			nm = Items.consumable_name(id)
+			tg = "DRAUGHT  x%d" % int(GameState.stash.get(id, 0))
+			hint = "draught"
+			price = Items.draught_pawn_value(id)
+		elif page == 2:
+			var git := Items.get_item(id)
+			nm = String(git.get("name", id))
+			tg = "%s  T%d  SPARE" % [String(git.get("slot", "")).to_upper(), int(git.get("tier", 1))]
+			price = Items.pawn_value(id)
+		elif page == 1:
+			var c := Items.consumable(id)
+			nm = String(c.get("name", id))
+			tg = "DRAUGHT"
+			hint = "draught"
+			price = Items.consumable_price(id, floor_no)
+			dim = price > purse
+		else:
+			var it := Items.get_item(id)
+			var slot := String(it.get("slot", ""))
+			nm = String(it.get("name", id))
+			tg = "%s  T%d" % [slot.to_upper(), int(it.get("tier", 1))]
+			if _equipped(id, slot):
+				price = -2
+			elif _owns(id):
+				price = -1
+			else:
+				price = _cost(id)
+				dim = price > purse
+		if idx == _sel:
+			state = 2
+		elif dim:
+			state = 3
+	elif page == 1 and idx - _total() < teasers.size():
+		## Draughts that are not for sale yet get a dim teaser card, so a shallow
+		## shelf reads as "more later" instead of broken.
+		id = String(teasers[idx - _total()])
+		var tc := Items.consumable(id)
+		nm = String(tc.get("name", ""))
+		hint = "draught"
+		state = 4
+	Chrome.card_paint(p, state)
+	p.visible = state != 0
+	_card_name[i].text = nm
+	_card_name[i].add_theme_color_override("font_color",
+		Color(1.0, 0.92, 0.55) if state == 2 else (Color(0.42, 0.42, 0.5) if state >= 3 else Color(0.9, 0.9, 0.94)))
+	_card_tag[i].text = tg
+	_card_tag[i].visible = tg != ""
+	_card_tag[i].add_theme_color_override("font_color",
+		Color(0.72, 0.64, 0.44) if state == 2 else Color(0.6, 0.55, 0.42))
+	var tx := _icon(id) if id != "" else null
+	_icons[i].texture = tx
+	_icons[i].visible = tx != null
+	_icons[i].modulate = (Color(1, 1, 1, 1) if state == 2
+		else (Color(0.5, 0.5, 0.58, 0.55) if state >= 3 else Color(0.82, 0.82, 0.88, 1)))
+	var g := _card_glyph[i]
+	g.visible = tx == null and state != 0
+	if g.visible:
+		g.polygon = Chrome.glyph_points(Chrome.glyph_for(id, hint), 4.0)
+		g.color = (Color(0.95, 0.85, 0.45, 0.95) if state == 2
+			else (Color(0.4, 0.4, 0.48, 0.5) if state >= 3 else Color(0.45, 0.45, 0.55, 0.9)))
+	var chip := _card_chip[i]
+	chip.visible = state != 0
+	match price:
+		-3:
+			chip.text = "LOCKED - FLOOR %d" % Items.shelf_unlock(id)
+			Chrome.chip(chip, Color(0.42, 0.42, 0.5), Color(0.2, 0.2, 0.25))
+		-2:
+			chip.text = "EQUIPPED"
+			Chrome.chip(chip, Color(0.6, 0.88, 0.72), Color(0.3, 0.5, 0.4))
+		-1:
+			chip.text = "OWNED"
+			Chrome.chip(chip, Color(0.6, 0.8, 0.9), Color(0.3, 0.45, 0.5))
+		_:
+			chip.text = "+%dg" % price if page == 2 else "%dg" % price
+			if dim:
+				Chrome.chip(chip, Color(0.9, 0.5, 0.45), Color(0.45, 0.2, 0.18))
+			else:
+				Chrome.chip(chip, Color(0.95, 0.85, 0.45) if page != 2 else Color(0.6, 0.8, 0.9), Color(0.5, 0.4, 0.15))
+
+## The flavour line for whatever is chosen - the cards carry the facts, the strip
+## under the grid carries the story and the deal.
+func _blurb(i: int) -> String:
+	if i < 0 or i >= _total():
+		return ""
+	if page == 3:
+		return String(BOXES[i].get("blurb", ""))
+	var id: String = _ids()[i]
+	if page == 1 or (page == 2 and _sell_kind(id) == "draught"):
+		return String(Items.consumable(id).get("blurb", ""))
+	return String(Items.get_item(id).get("blurb", ""))
 
 ## Owner reports the scope after a purchase (or on open) so the tags stay honest.
 func sync(owned_ids: Array, equipped_map: Dictionary) -> void:
@@ -220,11 +421,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				if shelf.size() > 0:
 					page = _next_page()
 					_sel = 0
+					_first = 0
 					_refresh()
 			KEY_LEFT:
 				if shelf.size() > 0:
 					page = _prev_page()
 					_sel = 0
+					_first = 0
 					_refresh()
 			KEY_W, KEY_UP:
 				if _total() > 0:
@@ -277,8 +480,11 @@ func _line(i: int) -> String:
 func _refresh() -> void:
 	if not is_instance_valid(_purse_lbl):
 		return
-	_purse_lbl.text = "%s: %dg   [%s]" % ["CARRIED" if mode == "run" else "BANKED", purse,
-		["WARES", "DRAUGHTS", "SELL", "MYSTERY"][clampi(page, 0, 3)]]
+	_ensure_visible()
+	_purse_lbl.text = "%s  %dg" % ["CARRIED" if mode == "run" else "BANKED", purse]
+	var pages := _pages_shown()
+	for i in _tab_lbls.size():
+		Chrome.tab_paint(_tab_lbls[i], i < pages.size() and int(pages[i]) == page)
 	## In the lobby the tag also counts what is already bought and waiting, so a
 	## player can see the stash they are building toward the next dive.
 	## The subtitle carries the stash count in the lobby: what is bought, paid for
@@ -294,43 +500,8 @@ func _refresh() -> void:
 	if page == 1:
 		for lid in Items.shelf_locked(floor_no):
 			teasers.append(String(lid))
-	for i in _rows.size():
-		var l := _rows[i]
-		if i < _rowbgs.size():
-			var rb: ColorRect = _rowbgs[i]
-			if i >= _total():
-				rb.color = Color(0, 0, 0, 0)
-			elif i == _sel:
-				rb.color = Color(0.14, 0.115, 0.05, 1.0)
-			else:
-				rb.color = Color(0.075, 0.075, 0.095, 1.0)
-		if i >= _total():
-			var t := i - _total()
-			if t < teasers.size():
-				var tc := Items.consumable(teasers[t])
-				l.text = "   %-14s  LOCKED - reach floor %d" % [
-					String(tc.get("name", "")).to_upper(), Items.shelf_unlock(teasers[t])]
-				l.add_theme_color_override("font_color", Color(0.40, 0.40, 0.47))
-			else:
-				l.text = ""
-			if i < _icons.size():
-				_icons[i].texture = null
-			continue
-		l.text = _line(i)
-		var id: String = _ids()[i]
-		if i < _icons.size():
-			_icons[i].texture = _icon(id)
-			_icons[i].modulate = Color(1, 1, 1, 1) if (i == _sel or _owns(id)) else Color(0.82, 0.82, 0.88, 1)
-		var col := Color(0.88, 0.88, 0.92)
-		if i == _sel:
-			col = Color(1.0, 0.92, 0.55)
-		elif page == 1 and Items.consumable_price(id, floor_no) > purse:
-			col = Color(0.55, 0.4, 0.4)
-		elif page == 0 and not _owns(id) and _cost(id) > purse:
-			col = Color(0.55, 0.4, 0.4)
-		elif page == 3 and int(BOXES[i]["cost"]) > purse:
-			col = Color(0.55, 0.4, 0.4)
-		l.add_theme_color_override("font_color", col)
+	for i in CARDS:
+		_paint_card(i, teasers)
 	if _msg != "":
 		_detail.text = _msg
 		_detail.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45))
@@ -364,6 +535,15 @@ func _refresh() -> void:
 		else:
 			_detail.text = "ENTER buys and equips %s for %dg." % [String(it["name"]), _cost(id2)]
 		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
+	if _msg == "" and _total() == 0:
+		## an empty page says why it is empty instead of showing a blank board
+		_detail.text = "Nothing to sell right now - spare gear and draughts show up here." \
+			if page == 2 else "Nothing on this shelf right now - come back on a later floor."
+		_detail.add_theme_color_override("font_color", Color(0.72, 0.72, 0.8))
+	elif _msg == "" and _sel < _total():
+		var bl := _blurb(_sel)
+		if bl != "":
+			_detail.text = "%s  %s" % [bl, _detail.text]
 
 func _buy(i: int) -> void:
 	if page == 2:

@@ -791,16 +791,16 @@ send-home and swap, the adoption counter and its bell, the GO ALONE row, a refus
 save naming a retired body scrubbing clean). Shot: `-- --pick=human,wretch --surface-shot
 --shot=shots/35_floor_zero.png` (screenshot-verified).
 
-## Menus go graphical (Chase's call, 2026-12-25 - PLANNED, not built)
+## Menus go graphical (Chase's call, 2026-12-25)
 
 Chase, verbatim: *we have tons of new graphics, what about menus and such? I like
 graphical menus and shops and trading.*
 
-**State at the call (screenshot-checked).** The art is ahead of the chrome. The Shop is a
+**State at the call (screenshot-checked).** The art was ahead of the chrome. The Shop was a
 flat list: six full-width text rows, each with one small icon at the left, on a black panel.
 The Options sheet is plain text rows with no art. The sheets for the safehouse, vault, forge,
 bounty board, tailor, kennel and looks are drawn the same way. Intake, the Muster and the
-Switchboard are already graphical.
+Switchboard were already graphical.
 
 **Direction.**
 
@@ -819,6 +819,21 @@ Switchboard are already graphical.
 **Order.** Shop first, because that is where trading happens. Then the Options sheet.
 Then the remaining sheets as the shared card piece proves out.
 
-**Done means.** Before and after shots of the Shop in both tabs on `gallery/`, the
-selftest still green with checks for card selection and buying, and the touch pad still
-reaching every card.
+### Built so far (2026-12-26)
+
+- **Shop: done.** `Shop.gd` draws the stall: a header with the coin purse, tab buttons
+  (WARES, DRAUGHTS, SELL, MYSTERY - only the pages a given stall has), a grid of item
+  cards with the item's 64 px icon, a detail strip, and a hint line that names the tabs
+  the stall actually shows. The SELL page shows your pack as the same cards, and an empty
+  pack shows a line saying so instead of a blank panel.
+- **Shared pieces live in `Chrome.gd`:** `card_paint` (card by state: plain, picked, owned,
+  locked), `tab_paint`, `chip` (price and stamp chips) and `glyph_for` (the fallback shape
+  for an item with no icon file).
+- **Gate:** `--shopgate` in headless console, 26 checks over the stall's pages, card
+  selection, buying and the purse. `--selftest` and `--stashgate` stay green.
+- **Not yet checked:** a finger tap on every card on the Android build. The gate is
+  headless and reads the stall's state, not touch input.
+- **Art gap:** the draughts have no icon files in `assets/art/icons/`, so they show the
+  drawn glyph. Every ware shown in the gallery's shop cards has its own icon.
+
+**Next.** The Options sheet, then the remaining sheets on the shared card piece.

@@ -1678,7 +1678,7 @@ func _pawnplay() -> void:
         ids.has("greater_potion") and ids.has("heal_potion") and ids.has("scrap_blade"))
     say.call("the sell page never offers worn gear (%s)" % str(ids),
         not ids.has("warcleaver") and not ids.has("padded_vest"))
-    say.call("the purse line names the counter", String(lobby._purse_lbl.text).contains("SELL"))
+    say.call("the purse line names the counter", lobby.tab_label() == "SELL")
     var harow: int = ids.find("heal_potion")
     var sarow: int = ids.find("scrap_blade")
     say.call("a draught row shows its stack and what it pays",
@@ -1785,7 +1785,7 @@ func _boxplay() -> void:
 
     say.call("the mystery page lists the peddler's boxes (%d)" % ped._total(),
         ped._total() == ped.box_count() and ped.box_count() >= 2)
-    say.call("the purse line names the page MYSTERY", String(ped._purse_lbl.text).contains("MYSTERY"))
+    say.call("the purse line names the page MYSTERY", ped.tab_label() == "MYSTERY")
     say.call("a box row names itself and its price",
         String(ped._line(0)).contains("CRATE") and String(ped._line(0)).contains("g"))
     say.call("the detail warns that what is inside is inside",
@@ -1914,7 +1914,20 @@ func _shopgate() -> void:
         say.call("RIGHT turns forward again", s.page == 1)
         say.call("a draught row names itself and its price",
             String(s._line(0)).contains("DRAUGHT") and String(s._line(0)).contains("g"))
-        say.call("the purse line shows the page", String(s._purse_lbl.text).contains("DRAUGHTS"))
+        say.call("the purse line counts the gold (%s)" % s._purse_lbl.text,
+            s._purse_lbl.text.ends_with("g") and s._purse_lbl.text.contains(str(carried)))
+        say.call("the lit tab is the page you are on (%s)" % s.tab_label(), s.tab_label() == "DRAUGHTS")
+        s._unhandled_input(_gate_key(KEY_UP))
+        say.call("UP off the top wraps to the last card (%d of %d)" % [s._sel, s._total()],
+            s._sel == s._total() - 1)
+        var seen := {}
+        for _n in s._total():
+            seen[s._sel] = true
+            s._unhandled_input(_gate_key(KEY_DOWN))
+        say.call("DOWN alone reaches every card (%d of %d)" % [seen.size(), s._total()],
+            seen.size() == s._total())
+        say.call("a card on the board names the draught (%s)" % s._card_name[0].text,
+            s._cards[0].visible and String(s._card_name[0].text).length() > 0)
         var before := carried
         s._sel = 0
         s._buy(0)

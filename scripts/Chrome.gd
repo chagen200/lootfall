@@ -98,3 +98,81 @@ static func glyph(parent: Node, kind: String, pos: Vector2, color: Color, s := 1
 	g.polygon = glyph_points(kind, s)
 	parent.add_child(g)
 	return g
+
+
+## ---- cards, tabs and stamps (the stall grid, 2026-12-26) ----------------------
+## One card look for every shop page, and for any later screen that shows a rack of
+## things: a panel that changes clothes by state, a tab that lights when it is the
+## page you are on, and a chip that carries a price or an OWNED-style stamp.
+
+const CARD_W := 344
+const CARD_H := 158
+
+## 0 empty, 1 on sale, 2 chosen, 3 too dear right now, 4 locked teaser.
+static func card_paint(p: Panel, state: int) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(6)
+	sb.bg_color = Color(0.075, 0.075, 0.095, 1.0)
+	sb.border_color = Color(0.2, 0.18, 0.13, 1.0)
+	sb.set_border_width_all(1)
+	match state:
+		2:
+			sb.bg_color = Color(0.14, 0.115, 0.05, 1.0)
+			sb.border_color = Color(0.95, 0.85, 0.45, 1.0)
+			sb.set_border_width_all(2)
+		3:
+			sb.bg_color = Color(0.05, 0.05, 0.07, 1.0)
+			sb.border_color = Color(0.28, 0.14, 0.12, 1.0)
+		4:
+			sb.bg_color = Color(0.045, 0.045, 0.06, 1.0)
+			sb.border_color = Color(0.14, 0.14, 0.18, 1.0)
+	p.add_theme_stylebox_override("panel", sb)
+
+static func tab_paint(l: Label, lit: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(3.0)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.set_border_width_all(1)
+	if lit:
+		sb.bg_color = Color(0.14, 0.115, 0.05, 1.0)
+		sb.border_color = Color(0.95, 0.85, 0.45, 1.0)
+		l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	else:
+		sb.bg_color = Color(0.04, 0.04, 0.06, 1.0)
+		sb.border_color = Color(0.2, 0.18, 0.13, 1.0)
+		l.add_theme_color_override("font_color", Color(0.62, 0.62, 0.7))
+	l.add_theme_stylebox_override("normal", sb)
+
+## A price or a stamp on a card: the label sizes itself to its text.
+static func chip(l: Label, fg: Color, border: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.04, 0.06, 0.9)
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(3.0)
+	sb.content_margin_left = 9.0
+	sb.content_margin_right = 9.0
+	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_color_override("font_color", fg)
+
+## Gear with no icon yet still gets a mark on its card: the slot picks the shape.
+static func glyph_for(id: String, hint: String) -> String:
+	var s := id.to_lower()
+	if s.contains("gun") or s.contains("pistol"):
+		return "gun"
+	match hint:
+		"weapon":
+			return "blade"
+		"armor":
+			return "chevron"
+		"trinket":
+			return "diamond"
+		"draught":
+			return "orb"
+		"box":
+			return "house"
+		_:
+			return "spark"
