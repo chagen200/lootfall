@@ -506,6 +506,15 @@ upload. Not a tuning problem -- a "you cannot send everyone everything" problem.
 4. **Dedicated headless server.** `godot --headless` as the authority, so no player's
    machine is also simulating 120 enemies and 64 clients. Keep the player-host path
    for friends-on-Tailscale; add the dedicated path for real crawls.
+   **Saves belong to the server (decided 2026-12-26).** As in most online games, a player's
+   save is held by the server that hosts the crawl, not only by their own install. The host
+   keeps one ledger row per player (`user://server_saves.json`), keyed by each install's
+   permanent player id (`user://player_id.json`, which a wipe never resets); the newest
+   stamp wins. On joining, a player's save is reconciled against that row (a newer server
+   copy restores the crawl, an older one never rolls it back), and a client's later saves
+   are pushed to the host. A dedicated server is the same host code with no local player,
+   so it inherits the ledger unchanged. Leaning, not yet final: official servers only, with
+   no promise of player-hosted games.
 5. **Simulation budget, not just bandwidth.** Enemy AI is per-frame today. At 120+
    bodies, run AI on a fixed 10-20 Hz tick with LOD (far/out-of-AOI enemies tick at
    5 Hz and do not path at all), and keep hit resolution on the host only. Profile
