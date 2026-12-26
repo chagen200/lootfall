@@ -63,6 +63,17 @@ var sanctuary_pos := Vector2.ZERO
 var sanctuary_ward := 0.0
 var _rest_acc := 0.0
 var use_mouse_aim := true
+## Who steers the aim right now. The pointer takes it the moment it moves or clicks;
+## a fresh key, button or stick push from a keyboard or a pad hands it back to the
+## feet. Without this a player who walks and attacks on keys or a pad keeps swinging
+## toward wherever the mouse pointer happened to be parked.
+var aim_by_mouse := true
+## Seconds the pointer may sit untouched before a key or pad push is allowed to take the
+## aim: long enough that a mouse player holding the cursor on a target while strafing
+## keeps the aim, short enough that a key or pad player is never left aiming at the spot
+## where they last clicked a menu.
+const POINTER_IDLE_SEC := 1.5
+var _pointer_idle := 999.0
 
 # ---- build (race + class) hooks, filled in by Defs.build_player ----
 var dmg_mult := 1.0
@@ -165,8 +176,36 @@ func _ready() -> void:
     _cam.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
     _cam.make_current()
 
+## Classifies one input event: 1 = the pointer steered (moved or clicked), 0 = a hand
+## device spoke (key, pad button, stick), -1 = nothing that should change the aim.
+## A touch-emulated click is -1: the thumbpad owns the aim while touch is live.
+static func aim_source_of(event: InputEvent) -> int:
+    if event is InputEventMouse:
+        if event.device == InputEvent.DEVICE_ID_EMULATION:
+            return -1
+        if event is InputEventMouseMotion:
+            return 1 if (event as InputEventMouseMotion).relative.length_squared() > 9.0 else -1
+        return 1 if event.is_pressed() else -1
+    if event is InputEventJoypadMotion:
+        return 0 if absf((event as InputEventJoypadMotion).axis_value) > 0.3 else -1
+    if event is InputEventKey or event is InputEventJoypadButton:
+        return 0 if event.is_pressed() else -1
+    return -1
+
+func _input(event: InputEvent) -> void:
+    if is_bot or not use_mouse_aim:
+        return
+    match aim_source_of(event):
+        1:
+            aim_by_mouse = true
+            _pointer_idle = 0.0
+        0:
+            if _pointer_idle >= POINTER_IDLE_SEC:
+                aim_by_mouse = false
+
 func _physics_process(delta: float) -> void:
     _attack_cd = max(0.0, _attack_cd - delta)
+    _pointer_idle += delta
     _dash_cd = max(0.0, _dash_cd - delta)
     _iframes = max(0.0, _iframes - delta)
     invuln = _iframes > 0.0
@@ -198,7 +237,7 @@ func _physics_process(delta: float) -> void:
     if reveal_time > 0.0:
         reveal_time = max(0.0, reveal_time - delta)
 
-    if use_mouse_aim and not is_bot and not Pad.touch_active:
+    if use_mouse_aim and aim_by_mouse and not is_bot and not Pad.touch_active:
         var to_mouse := get_global_mouse_position() - global_position
         if to_mouse.length() > 8.0:
             facing = to_mouse.normalized()
@@ -206,7 +245,7 @@ func _physics_process(delta: float) -> void:
     # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
     # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
     var dir: Vector2 = ai.dir if is_bot else Pad.move_vec()
-    if dir != Vector2.ZERO and (not use_mouse_aim or Pad.touch_active):
+    if dir != Vector2.ZERO and (not use_mouse_aim or not aim_by_mouse or Pad.touch_active):
         facing = ai.face if is_bot else dir.normalized()
     if dir != Vector2.ZERO:
         anim_phase = fmod(anim_phase + delta * 9.0, 4.0)

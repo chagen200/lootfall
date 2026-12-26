@@ -5088,6 +5088,53 @@ func _selftest() -> void:
     e._physics_process(0.25)
     _check("the corpse beat frees the body when it runs out", e.is_queued_for_deletion())
 
+    # Aim follows the last thing that moved. The pointer is parked up-left in this room
+    # (headless never moves it): a key push must hand the aim to the feet, or a hero who
+    # walks and attacks on keys or a pad swings toward wherever the mouse was left.
+    var aim0: Vector2 = p.facing
+    var aim_mouse0: bool = p.use_mouse_aim
+    p.use_mouse_aim = true
+    p.facing = Vector2.DOWN
+    var d_key := InputEventKey.new()
+    d_key.keycode = KEY_D
+    d_key.physical_keycode = KEY_D
+    d_key.pressed = true
+    Input.parse_input_event(d_key)
+    Input.flush_buffered_events()
+    p._physics_process(0.016)
+    var key_facing: Vector2 = p.facing
+    d_key = InputEventKey.new()
+    d_key.keycode = KEY_D
+    d_key.physical_keycode = KEY_D
+    Input.parse_input_event(d_key)
+    Input.flush_buffered_events()
+    p.use_mouse_aim = aim_mouse0
+    p.facing = aim0
+    _check("a key push turns the aim to the feet: a hero who walks and attacks on keys or a pad does not swing toward the parked pointer (facing %s)" % str(key_facing),
+        key_facing.x > 0.7)
+    var aim_m := InputEventMouseMotion.new()
+    aim_m.relative = Vector2(8, 0)
+    p.use_mouse_aim = true
+    Input.parse_input_event(aim_m)
+    Input.flush_buffered_events()
+    p.facing = Vector2.DOWN
+    p._physics_process(0.016)
+    var mouse_facing: Vector2 = p.facing
+    p.use_mouse_aim = aim_mouse0
+    p.facing = aim0
+    var want_mouse: Vector2 = (p.get_global_mouse_position() - p.global_position).normalized()
+    var pad_btn := InputEventJoypadButton.new()
+    pad_btn.button_index = JOY_BUTTON_A
+    pad_btn.pressed = true
+    var finger := InputEventMouseButton.new()
+    finger.button_index = MOUSE_BUTTON_LEFT
+    finger.pressed = true
+    finger.device = InputEvent.DEVICE_ID_EMULATION
+    _check("a pointer steer takes the aim back for a mouse player (facing %s)" % str(mouse_facing),
+        mouse_facing.dot(want_mouse) > 0.95)
+    _check("aim source classes: pad button is a hand device, a touch-emulated click is neither (%d %d)" % [PLAYER_SCRIPT.aim_source_of(pad_btn), PLAYER_SCRIPT.aim_source_of(finger)],
+        PLAYER_SCRIPT.aim_source_of(pad_btn) == 0 and PLAYER_SCRIPT.aim_source_of(finger) == -1)
+
     var mid_swing: bool = p.dash()
     _check("a swing locks the dash it would cancel", mid_swing == false)
     p._commit = 0.0

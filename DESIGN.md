@@ -761,6 +761,11 @@ first-timer learns the verbs somewhere that cannot kill them.
 - **Training yard.** `E` arms three straw dummies; `tick_train()` counts a real swing through
   `Player.attack_hits()`, the same facing-arc query live combat uses, so a swing that would miss a
   monster misses straw too. A downed dummy feeds the board's TRAIN counter.
+- **Who steers the aim.** The pointer aims while it is being moved or clicked. A key or pad push
+  takes the aim over once the pointer has sat idle for 1.5 s (`Player.POINTER_IDLE_SEC`), and the
+  next pointer move takes it straight back. A hero who walks and attacks on keys or a pad thus
+  swings where they walk, not toward wherever the mouse was last parked; the thumbpad owns the
+  aim outright while touch is live. Classifier `Player.aim_source_of`, state `aim_by_mouse`.
 - **The tutorial is the board, reused.** `Tutorial.gd` gained a `surface` mode - the same five-step
   board (move / train / look around / find the stairs / descend) with surface copy, so there is one
   onboarding UI, not two.
