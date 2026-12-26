@@ -4325,8 +4325,11 @@ func _start_net() -> void:
     if _party_test in ["host", "pvp-host", "pvp-block"]:
         if _party_test == "pvp-host":
             Net.drop_mode = "solo"          # a solo drop: every crawler lands alone, so all are rivals
+            Rules.apply_event("hunter_games", false)   # hunts are open only while hunter games are seated
         elif _party_test == "pvp-block":
-            Net.drop_mode = "teams"         # one fireteam holding both peers: a grudge must be refused
+            Net.drop_mode = "teams"         # one fireteam of two holding both peers: a grudge must be refused
+            Net.set_fire_team(2)             # a fireteam of two, so the peers land as one team
+            Rules.apply_event("hunter_games", false)   # the gate is open here, so the fireteam alone must refuse the grudge
         Net.floor_num = int(fm.floor_num)
         Net.peer_joined.connect(func(id): print("PARTY JOINED id=%d" % id))
         if Net.host():
