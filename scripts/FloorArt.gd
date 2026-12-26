@@ -35,6 +35,12 @@ var _seed_v := 1337
 var _floor_tex: Texture2D
 var _block_tex: Texture2D
 var _floor_variants := 1
+## QA LIGHT PREVIEW (no effect unless the env is set): LF_FLOOR_TINT=r,g,b and
+## LF_WALL_K=<0..2> retint the floor and the wall mass so a lighting look can be
+## compared shot for shot without a theme edit.
+var _floor_tint_ov := Color(0.0, 0.0, 0.0, 0.0)
+var _wall_k := 1.0
+
 static var _prop_cache: Dictionary = {}
 
 ## POCKETS AND ARENAS (Chase, 2026-12-25: "more closed-in areas, maze-like, and big
@@ -56,6 +62,12 @@ var _wall_body: StaticBody2D
 
 func _ready() -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    if OS.has_environment("LF_FLOOR_TINT"):
+        var p := String(OS.get_environment("LF_FLOOR_TINT")).split(",")
+        if p.size() >= 3:
+            _floor_tint_ov = Color(float(p[0]), float(p[1]), float(p[2]), 1.0)
+    if OS.has_environment("LF_WALL_K"):
+        _wall_k = clampf(float(OS.get_environment("LF_WALL_K")), 0.05, 2.0)
     add_to_group("floor_art")
     if ResourceLoader.exists(FLOOR_KIT_PATH):
         _floor_tex = load(FLOOR_KIT_PATH)
@@ -353,8 +365,15 @@ func _draw() -> void:
     draw_rect(Rect2(-extent, -extent, extent * 2.0, extent * 2.0), t["edge"], false, 1.5)
 
 
+## Wall colour scaled by the QA knob; alpha untouched (a scaled alpha fades walls).
+func _sh(c: Color) -> Color:
+    return Color(c.r * _wall_k, c.g * _wall_k, c.b * _wall_k, c.a)
+
+
 func _draw_tiles(t: Dictionary) -> void:
     var tint: Color = t["floor_tint"]
+    if _floor_tint_ov.a > 0.0:
+        tint = _floor_tint_ov
     var n: int = int(extent / TILE) + 1
     for ty in range(-n, n + 1):
         for tx in range(-n, n + 1):
@@ -504,7 +523,7 @@ func _draw_block(entry: Array, t: Dictionary) -> void:
     Ground.ao_band(self, r, 0.13, 11.0)
     # side face
     var face := Rect2(r.position, r.size + Vector2(0.0, lift))
-    draw_rect(face, t["wall_face"], true)
+    draw_rect(face, _sh(t["wall_face"]), true)
     var lip: Color = t["wall_lip"]
     lip.a = 0.85
     draw_rect(face, lip, false, 1.5)
@@ -528,14 +547,14 @@ func _draw_block(entry: Array, t: Dictionary) -> void:
 ## we lay actual courses of stone by hand: jittered per-stone tone, grout on both axes,
 ## the odd chipped corner. Same masonry language as the floor, zero extra art.
 func _draw_stone_face(r: Rect2, t: Dictionary) -> void:
-    var top: Color = t["wall_top"]
+    var top: Color = _sh(t["wall_top"])
     var lip: Color = t["wall_lip"]
     if _block_tex != null:
         ## Block tops sat ~40% brighter than the floor, so every pillar read as a lit
         ## slab floating over the room. Pulled down so height comes from the side face
         ## and the cast shadow instead of a value jump.
         var bt: Color = t["block_tint"]
-        bt = Color(bt.r * 0.84, bt.g * 0.84, bt.b * 0.86)
+        bt = _sh(Color(bt.r * 0.84, bt.g * 0.84, bt.b * 0.86))
         draw_texture_rect(_block_tex, Rect2(r.position, r.size), true, bt)
         top = bt
     else:

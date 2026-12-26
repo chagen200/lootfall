@@ -11,12 +11,14 @@ extends Node2D
 ## hero, never fight the y-sort and never need collision.
 
 var PER_FLOOR := 5
-const MIN_GAP := 380.0
+const MIN_GAP := 400.0          # pools stay separate: lit ground and unlit ground
+const SPACING := 440.0           # one bowl per stretch of wall this long
 
 var blocks: Array = []           # FloorArt.blocks: [Rect2, ...]
 var seed_value := 0
 var tint := Color(1.0, 0.70, 0.40)
 var radius := 215.0
+var glow_alpha := 0.34     # QA: LF_BRAZIER_ALPHA
 
 var _at: Array[Vector2] = []
 var _t := 0.0
@@ -45,7 +47,7 @@ class Glow extends Node2D:
 			var flick: float = 1.0 + 0.10 * sin(t * 3.1 + ph) + 0.05 * sin(t * 7.7 + ph * 2.0)
 			var rr: float = r * flick
 			draw_texture_rect(tex, Rect2((p as Vector2) - Vector2(rr, rr * 0.9), Vector2(rr * 2.0, rr * 1.8)),
-				false, Color(col.r, col.g, col.b, 0.34))
+				false, Color(col.r, col.g, col.b, float(b.get("glow_alpha"))))
 			# flame on top of its own light, so it reads as the source
 			var f: float = 1.0 + 0.16 * sin(t * 5.3 + ph) + 0.07 * sin(t * 11.0 + ph * 1.6)
 			var q := p as Vector2
@@ -82,9 +84,15 @@ func _ready() -> void:
 	gt.height = 128
 	_tex = gt
 	_flame = SpriteSheets.sheet("fx/flame")
+	if OS.has_environment("LF_BRAZIERS_N"):
+		PER_FLOOR = maxi(1, int(OS.get_environment("LF_BRAZIERS_N")))
+	if OS.has_environment("LF_BRAZIER_RADIUS"):
+		radius = float(OS.get_environment("LF_BRAZIER_RADIUS"))
+	if OS.has_environment("LF_BRAZIER_ALPHA"):
+		glow_alpha = clampf(float(OS.get_environment("LF_BRAZIER_ALPHA")), 0.0, 1.0)
 	_glow = Glow.new()
 	_glow.owner_braziers = self
-	_glow.z_index = -1
+	_glow.z_index = 0             # relative: lands on -12, strictly over the dusk (-13)
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow.material = mat
@@ -92,16 +100,28 @@ func _ready() -> void:
 	place()
 
 ## Deterministic per seed: a floor always looks the same when you come back to it.
+## Every wall run is a candidate: the bowl sits on the centre of the run (a long run
+## carries more, one per SPACING). The maze walls are 44px thin, so the old "slab at
+## least 52px" filter rejected every block and a floor shipped with no torches at all.
 func place() -> void:
 	_at.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var cands: Array[Vector2] = []
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
 	for entry in blocks:
 		var r: Rect2 = entry[0]
-		if r.size.x < 52.0 or r.size.y < 52.0:
-			continue            # a bowl needs a slab to stand on
-		cands.append(r.get_center() + Vector2(0.0, -6.0))
+		lo = Vector2(minf(lo.x, r.position.x), minf(lo.y, r.position.y))
+		hi = Vector2(maxf(hi.x, r.end.x), maxf(hi.y, r.end.y))
+		var across := r.size.x if r.size.x >= r.size.y else r.size.y
+		var n := maxi(1, int(across / SPACING))
+		for i in n:
+			var f := (float(i) + 0.5) / float(n)
+			if r.size.x >= r.size.y:
+				cands.append(Vector2(r.position.x + r.size.x * f, r.get_center().y - 6.0))
+			else:
+				cands.append(Vector2(r.get_center().x, r.position.y + r.size.y * f - 6.0))
 	if cands.is_empty():
 		return
 	## shuffle with the floor seed, then greedily keep the ones that are far apart
@@ -110,8 +130,14 @@ func place() -> void:
 		var tmp := cands[i]
 		cands[i] = cands[j]
 		cands[j] = tmp
+	## The theme count is a "this floor is lit" flag: the real number follows the
+	## size of the floor so a big crypt and a small one read at the same density.
+	## LF_BRAZIERS_N pins the count for a shot-for-shot lighting comparison.
+	var cap := PER_FLOOR
+	if not OS.has_environment("LF_BRAZIERS_N") and PER_FLOOR > 0:
+		cap = maxi(PER_FLOOR, int((hi.x - lo.x) / SPACING) * maxi(1, int((hi.y - lo.y) / SPACING)))
 	for c in cands:
-		if _at.size() >= PER_FLOOR:
+		if _at.size() >= cap:
 			break
 		var ok := true
 		for a in _at:
@@ -120,6 +146,8 @@ func place() -> void:
 				break
 		if ok:
 			_at.append(c)
+	if OS.has_environment("LOOT_LIGHTDBG"):
+		print("LIGHTDBG braziers placed=", _at.size(), " cands=", cands.size(), " cap=", cap)
 	queue_redraw()
 	if _glow != null:
 		_glow.queue_redraw()

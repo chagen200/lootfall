@@ -33,6 +33,7 @@ SHOT_ARGS = {
     "31_incubus": "--pick=incubus,warden --floor=1",
     "32_mimic": "--pick=mimic,warden --floor=1",
     "33_crew": "--pick=human,warden --floor=1 --demo=crew",
+    "40_arms": "--pick=human,warden --floor=1 --demo=arms",
     "34_house_interior": "--pick=human,warden --floor=1 --house-shot",
     "35_floor_zero": "--pick=human,wretch --surface-shot",
     "07_warden": "--pick=human,warden --floor=2",

@@ -12,12 +12,30 @@ var hero_radius := 330.0
 var _tex: GradientTexture2D = null
 var _t := 0.0
 
+## QA LIGHT PREVIEW (no effect unless the env is set): LF_HERO_RADIUS, LF_HERO_ALPHA
+## and LF_DUSK retune the lantern so a lighting look can be compared shot for shot.
+func _qa_knobs() -> void:
+	if OS.has_environment("LF_HERO_RADIUS"):
+		hero_radius = float(OS.get_environment("LF_HERO_RADIUS"))
+	if OS.has_environment("LF_HERO_ALPHA"):
+		hero_alpha = float(OS.get_environment("LF_HERO_ALPHA"))
+	if OS.has_environment("LF_DUSK"):
+		dusk_alpha = float(OS.get_environment("LF_DUSK"))
+	if OS.has_environment("LF_AMBIENT"):
+		ambient = float(OS.get_environment("LF_AMBIENT"))
+
+
 ## The dark half of a lantern: a cool multiplicative dusk that deepens away from the
 ## hero. Additive light alone leaves the far floor exactly as bright as the near floor,
 ## which is what makes a top-down room read flat. Subtract blending is the cheapest way
 ## to get real falloff without a lighting pass.
-var dusk_alpha := 0.42
+var dusk_alpha := 0.40
 var dusk_radius_k := 2.45
+
+## Ambient darkness: how much the unlit floor gives up everywhere, hero or not.
+## The lantern and the wall torches add it back where they reach, so a room reads
+## as dark stone with warm pockets instead of one evenly lit sheet.
+var ambient := 0.26
 
 class Dusk extends Node2D:
 	var tex: GradientTexture2D = null
@@ -25,6 +43,8 @@ class Dusk extends Node2D:
 	var _t := 0.0
 
 	func _ready() -> void:
+		if pool != null:
+			(pool as Node).call("_qa_knobs")
 		z_as_relative = false
 		z_index = -13            # over the additive pool (-14), still under every body
 		var g := Gradient.new()
@@ -54,6 +74,9 @@ class Dusk extends Node2D:
 		var h: Variant = pool.get("hero")
 		if not (h is Node2D) or not is_instance_valid(h):
 			return
+		var amb: float = float(pool.get("ambient"))
+		if amb > 0.0:
+			draw_rect(Rect2(-4000.0, -4000.0, 8000.0, 8000.0), Color(amb, amb, amb, 1.0), true)
 		var r: float = float(pool.get("hero_radius")) * float(pool.get("dusk_radius_k"))
 		var at: Vector2 = to_local((h as Node2D).global_position) + Vector2(0.0, 8.0)
 		var flick: float = 1.0 + 0.05 * sin(_t * 2.7) + 0.03 * sin(_t * 6.1)
