@@ -1,6 +1,9 @@
 # Godot
 .godot/
 *.import
+# audio import settings are load-bearing: the SFX selftest expects 16-bit PCM, not the default QOA compress
+!assets/audio/*.import
+!assets/audio/**/*.import
 export_presets.cfg
 
 # Tool binaries (Godot editor/downloads — do NOT commit)
