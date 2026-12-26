@@ -33,6 +33,7 @@ signal pvp_hit_received(dmg: int, from_team: int, from_id: int, fx: float, fy: f
 signal spoils_received(gold: int, xp: int, victim: String)
 ## A rival spoke: the crawl has a voice, not just a scoreboard.
 signal chat_in(pid: int, text: String)
+signal save_synced(verdict: String)      # server-bound save settled: fresh / sent / took
 
 const PORT := 7777
 const TICK := 0.05
@@ -98,6 +99,7 @@ func host(port: int = PORT) -> bool:
 	peers.clear()
 	# the host is peer 1 in Godot's high-level API
 	peers[1] = local_state
+	_load_ledger()      # the host IS the save server: its ledger is the record
 	return true
 
 func join(ip: String, port: int = PORT) -> bool:
@@ -113,6 +115,10 @@ func join(ip: String, port: int = PORT) -> bool:
 	return true
 
 func leave() -> void:
+	# a save still waiting in the queue goes out before the line closes (best effort)
+	if mode == "client" and connected and not _save_queued.is_empty():
+		rpc_id(1, "give_save", _save_queued)
+		_save_queued = {}
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
@@ -189,6 +195,11 @@ func state_of(pos: Vector2, facing: Vector2, look: Dictionary, hp: int, max_hp: 
 	}
 
 func _process(delta: float) -> void:
+	_save_hold = max(0.0, _save_hold - delta)
+	if _save_hold <= 0.0 and not _save_queued.is_empty() and mode == "client" and connected:
+		_save_hold = SAVE_EVERY
+		rpc_id(1, "give_save", _save_queued)
+		_save_queued = {}
 	if mode == "solo":
 		return
 	_eacc += delta
@@ -682,6 +693,7 @@ func _on_connected() -> void:
 	mode = "client"
 	connected = true
 	last_error = ""
+	ask_save.rpc_id(1, GameState.identity())     # the line is up: ask the host for my save
 
 func _on_failed() -> void:
 	last_error = "connection failed"
@@ -694,6 +706,91 @@ func _on_server_gone() -> void:
 	connected = false
 	peers.clear()
 
+
+## SERVER-BOUND SAVES. Every install carries a permanent player id (GameState.identity).
+## A crawler on a client hands its whole save to the host, at most every SAVE_EVERY seconds
+## (the latest copy waits and wins), and the host keeps one row per player id in
+## user://server_saves.json on ITS disk. On every join the client asks for its row back and
+## the newer copy wins either way: a host row younger than the local file is applied here,
+## anything else re-sends the local copy so the server holds it. Trust note: the row is
+## keyed by the id a client claims, which is fine for friends on a peer host and is what a
+## dedicated server with accounts must replace before strangers play.
+const LEDGER_PATH := "user://server_saves.json"
+const SAVE_EVERY := 3.0
+const SAVE_MAX := 262144               # bytes; a save is a few KB, this is a sanity fence
+var ledger: Dictionary = {}            # host truth: player_id -> {at, save}
+var _save_queued: Dictionary = {}
+var _save_hold := 0.0
+
+func _load_ledger() -> void:
+	ledger = {}
+	if not FileAccess.file_exists(LEDGER_PATH):
+		return
+	var f := FileAccess.open(LEDGER_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(d) == TYPE_DICTIONARY:
+		ledger = d
+
+func _write_ledger() -> void:
+	var f := FileAccess.open(LEDGER_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(ledger))
+		f.close()
+
+## Client -> host. Throttled: a copy inside the window waits in the queue.
+func push_save(d: Dictionary) -> void:
+	if mode != "client" or not connected:
+		return
+	if _save_hold > 0.0:
+		_save_queued = d
+		return
+	_save_hold = SAVE_EVERY
+	rpc_id(1, "give_save", d)
+
+@rpc("any_peer", "call_remote", "reliable")
+func give_save(d: Dictionary) -> void:
+	if mode == "host":
+		store_save(multiplayer.get_remote_sender_id(), d, true)
+
+## Host truth. A copy replaces the row only when it is not OLDER than the one there,
+## so a late packet cannot roll a crawler back. Returns whether the row changed.
+func store_save(_peer_id: int, d: Dictionary, write: bool = true) -> bool:
+	if typeof(d) != TYPE_DICTIONARY or String(d.get("pid", "")) == "":
+		return false
+	if JSON.stringify(d).length() > SAVE_MAX:
+		return false
+	var pid := String(d.get("pid", ""))
+	var at := float(d.get("saved_at", 0.0))
+	var row: Dictionary = ledger.get(pid, {})
+	if not row.is_empty() and at < float(row.get("at", 0.0)):
+		return false
+	var fresh := row.is_empty()
+	ledger[pid] = {"at": at, "save": d}
+	if write:
+		_write_ledger()
+		if fresh:
+			print("PARTY SAVE host now holds a row for a new crawler")
+	return true
+
+func row_of(pid: String) -> Dictionary:
+	return ledger.get(pid, {})
+
+## Client -> host on connect: here is my id, send back what you hold for it.
+@rpc("any_peer", "call_remote", "reliable")
+func ask_save(pid: String) -> void:
+	if mode == "host":
+		recv_save.rpc_id(multiplayer.get_remote_sender_id(), row_of(pid).get("save", {}))
+
+@rpc("authority", "call_remote", "reliable")
+func recv_save(d: Dictionary) -> void:
+	if mode != "client":
+		return
+	var verdict := GameState.reconcile_save(d if typeof(d) == TYPE_DICTIONARY else {})
+	print("PARTY SAVE client ", verdict)
+	save_synced.emit(verdict)
 
 ## Party helpers. The host owns the pot, the floor seed and the peer table;
 ## clients only mirror what they are told.

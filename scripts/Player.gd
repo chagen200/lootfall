@@ -236,17 +236,19 @@ func _physics_process(delta: float) -> void:
         ward_time = max(0.0, ward_time - delta)
     if reveal_time > 0.0:
         reveal_time = max(0.0, reveal_time - delta)
+    _aim_hold = max(0.0, _aim_hold - delta)
 
     if use_mouse_aim and aim_by_mouse and not is_bot and not Pad.touch_active:
         var to_mouse := get_global_mouse_position() - global_position
-        if to_mouse.length() > 8.0:
+        if to_mouse.length() > 8.0 and _aim_hold <= 0.0:
             facing = to_mouse.normalized()
 
     # Actions, not keycodes: the same names carry WASD, the arrow keys, a left stick
     # and a d-pad, so a pad and the on-screen overlay feed this with no extra branches.
     var dir: Vector2 = ai.dir if is_bot else Pad.move_vec()
     if dir != Vector2.ZERO and (not use_mouse_aim or not aim_by_mouse or Pad.touch_active):
-        facing = ai.face if is_bot else dir.normalized()
+        if is_bot or _aim_hold <= 0.0:
+            facing = ai.face if is_bot else dir.normalized()
     if dir != Vector2.ZERO:
         anim_phase = fmod(anim_phase + delta * 9.0, 4.0)
         idle_clock = 0.0
@@ -375,6 +377,39 @@ func _begin_death() -> void:
         SparkleFX.burst(get_parent(), global_position + Vector2(0, -10), "fx/boom", 1.2, 0.45, Color(1.0, 0.5, 0.4), true)
 
 ## Fire the current weapon. Returns how many enemies were hit. Respects cooldown.
+## AUTO-TARGET. A strike starts on the nearest live body that is ALREADY in reach
+## instead of exactly where the thumb pointed. The assist cone widens with the input:
+## pointer aim 50 degrees, a stick 100, the touch pad the whole circle (nearest body in
+## reach, any bearing). It never reaches farther than the weapon does, bots are skipped
+## (they aim for themselves), and Options > AUTO-TARGET turns it off.
+var _aim_hold := 0.0
+
+func _assist(reach: float) -> void:
+    _aim_hold = 0.0
+    if is_bot or not GameState.setting("autoaim"):
+        return
+    var cone := 360.0 if Pad.touch_active else (100.0 if not (use_mouse_aim and aim_by_mouse) else 50.0)
+    var best_to := Vector2.ZERO
+    var best_d := INF
+    for body in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("party_hero"):
+        if not is_instance_valid(body):
+            continue
+        var to: Vector2 = body.global_position - global_position
+        var radius: float = float(body.hit_radius) if "hit_radius" in body else 14.0
+        if to.length() > reach + radius or to.length() > best_d:
+            continue
+        if int(body.health if "health" in body else body.hp) <= 0:
+            continue
+        if cone < 360.0 and absf(facing.angle_to(to)) > deg_to_rad(cone * 0.5):
+            continue
+        best_d = to.length()
+        best_to = to
+    if best_to != Vector2.ZERO:
+        facing = best_to.normalized()
+        # Only a stick or the pad holds the line between strikes; a pointer keeps the aim.
+        if not (use_mouse_aim and aim_by_mouse) or Pad.touch_active:
+            _aim_hold = 0.45
+
 ## While a worn form holds, the corpse's own strike lands instead: fast corpses
 ## flurry, heavy ones slam, casters spit bolts.
 func attack() -> int:
@@ -390,6 +425,10 @@ func attack() -> int:
         var s: Dictionary = FAMILY_STATS[weapon_family]
         _attack_cd = float(s["cooldown"]) * cooldown_mult
         dmg = int(round(float(s["damage"]) * dmg_mult * float(weapon_mult.get(weapon_family, 1.0))))
+    if mimic_style != "":
+        _assist(200.0 if mimic_style == "bolt" else 90.0)
+    else:
+        _assist(float(FAMILY_STATS[weapon_family].get("range", 70.0)))
     if mimic_style == "bolt":
         _mimic_bolt()
         return 0
@@ -647,6 +686,7 @@ func cast_class_spell() -> bool:
     var d := Spells.class_cast(class_id, class_rank)
     spell_cd_max = float(d["cd"])
     spell_cd = spell_cd_max
+    _assist(260.0)
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
     _set_anim("cast", 0.3)
@@ -673,6 +713,7 @@ func cast_race_active() -> bool:
     var d := Spells.race_cast(race_id, race_rank)
     race_cd_max = float(d["cd"])
     race_cd = race_cd_max
+    _assist(260.0)
     var c := CastScript.new()
     c.launch(get_parent(), self, d, facing)
     _set_anim("cast", 0.3)

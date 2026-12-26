@@ -5,6 +5,9 @@ const Looks := preload("res://scripts/Looks.gd")
 
 const Vault := preload("res://scripts/Vault.gd")
 const SAVE_PATH := "user://save.json"
+const ID_PATH := "user://player_id.json"   # this install's permanent id, never reset by a wipe
+var saved_at := 0.0                  # stamp of the copy now in play
+var _id := ""
 
 var credits: int = 0
 var achievement_points: int = 0
@@ -419,7 +422,19 @@ func set_hud_layout(n: String) -> void:
 	save_game()
 
 func save_game() -> void:
+	var d := save_dict()
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d, "\t"))
+	f.close()
+	if Net.mode == "client":
+		Net.push_save(d)       # server-bound: the host's disk holds the record too
+
+## The whole record as one dict, stamped with who owns it and when.
+func save_dict() -> Dictionary:
+	saved_at = Time.get_unix_time_from_system()
 	var d := {
+		"pid": identity(),
+		"saved_at": saved_at,
 		"credits": credits,
 		"achievement_points": achievement_points,
 		"achievements": achievements,
@@ -458,9 +473,7 @@ func save_game() -> void:
 		"pets_owned": pets_owned,
 		"pet": pet,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
+	return d
 
 func load_game() -> bool:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -470,6 +483,11 @@ func load_game() -> bool:
 	f.close()
 	if typeof(d) != TYPE_DICTIONARY:
 		return false
+	return apply_save(d)
+
+## One reader for the local file and for the host's copy of it (server-bound saves).
+func apply_save(d) -> bool:
+	saved_at = float(d.get("saved_at", 0.0))
 	credits = int(d.get("credits", 0))
 	achievement_points = int(d.get("achievement_points", 0))
 	achievements = d.get("achievements", [])
@@ -495,7 +513,7 @@ func load_game() -> bool:
 	# Settings merge over defaults so an old save (no settings key) still boots
 	# with every option on, and future keys land at their default instead of nil.
 	var saved_settings = d.get("settings", {})
-	settings = {"shake": true, "numbers": true, "dressing": true}
+	settings = {"shake": true, "numbers": true, "dressing": true, "autoaim": true}
 	if typeof(saved_settings) == TYPE_DICTIONARY:
 		for k in saved_settings:
 			settings[String(k)] = bool(saved_settings[k])
@@ -517,6 +535,33 @@ func load_game() -> bool:
 	if pet != "" and not owns_pet(pet):
 		pet = ""
 	return true
+
+## This install's permanent id. Made once, kept across wipes and reinstalls of the save.
+func identity() -> String:
+	if _id == "":
+		if FileAccess.file_exists(ID_PATH):
+			var f := FileAccess.open(ID_PATH, FileAccess.READ)
+			_id = f.get_as_text().strip_edges()
+			f.close()
+		if _id.length() < 16:
+			_id = Crypto.new().generate_random_bytes(16).hex_encode()
+			var f := FileAccess.open(ID_PATH, FileAccess.WRITE)
+			f.store_string(_id)
+			f.close()
+	return _id
+
+## The host answered with its copy of this crawler's save. The newer copy wins either
+## way: "took" = the host's copy was applied here, "sent" = ours became the server's,
+## "fresh" = the host held nothing, so this install's save starts the record.
+func reconcile_save(d: Dictionary) -> String:
+	var remote_at := float(d.get("saved_at", 0.0))
+	if remote_at <= saved_at:
+		var verdict := "fresh" if remote_at == 0.0 else "sent"
+		save_game()
+		return verdict
+	apply_save(d)
+	save_game()
+	return "took"
 
 func reset() -> void:
 	vault = {}

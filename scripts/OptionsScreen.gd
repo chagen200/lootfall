@@ -18,6 +18,7 @@ const ROWS := [
 	{"id": "sound", "name": "SOUND", "desc": "all game audio (M mutes too)"},
 	{"id": "crew", "name": "TEAM SIZE", "desc": "1 = you alone; 2-4 adds AI crewmates (the TEAM chip on the intake board too)"},
 	{"id": "touch", "name": "TOUCH CONTROLS", "desc": "on-screen pad: auto (touchscreens only) / on / off"},
+	{"id": "autoaim", "name": "AUTO-TARGET", "desc": "a strike turns to the nearest body already in reach - widest on the touch pad"},
 ]
 ## Rows that cycle through named values instead of flipping on/off.
 const CHOICE_ROWS := ["crew", "touch"]

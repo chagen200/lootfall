@@ -5121,6 +5121,41 @@ func _selftest() -> void:
     e.global_position = Vector2(-40, 0)
     print("behind hit:   %s (expect false)" % p.attack_hits(e.global_position, e.hit_radius))
 
+    # AUTO-TARGET: the body is in reach but 31 degrees off the line of the stick
+    var was_auto := GameState.setting("autoaim")
+    GameState.set_setting("autoaim", true)
+    e.global_position = Vector2(30, -18)
+    p.facing = Vector2.RIGHT
+    p._assist(54.0)
+    var turned := absf(p.facing.angle_to((e.global_position - p.global_position).normalized())) < 0.01
+    _check("auto-target turns a strike to the body in reach", turned)
+    GameState.set_setting("autoaim", false)
+    p.facing = Vector2.RIGHT
+    p._assist(54.0)
+    _check("auto-target off keeps the aim exactly as pointed", p.facing == Vector2.RIGHT)
+    GameState.set_setting("autoaim", true)
+    p._aim_hold = 0.0
+    # SERVER-BOUND SAVES: the host's ledger and the join handshake, run solo
+    var kept_ledger: Dictionary = Net.ledger
+    Net.ledger = {}
+    _check("host ledger takes a crawler's first save", Net.store_save(7, {"pid": "T-1", "saved_at": 100, "credits": 5}, false))
+    _check("host ledger keeps the newer copy when an older one arrives late", not Net.store_save(7, {"pid": "T-1", "saved_at": 50, "credits": 9}, false) and int(Net.row_of("T-1")["save"]["credits"]) == 5)
+    _check("host ledger refuses a save with no player id", not Net.store_save(7, {"saved_at": 100}, false))
+    _check("host ledger takes a later save", Net.store_save(7, {"pid": "T-1", "saved_at": 150, "credits": 9}, false) and int(Net.row_of("T-1")["save"]["credits"]) == 9)
+    _check("host ledger holds each crawler as its own row", Net.ledger.size() == 1)
+    Net.ledger = kept_ledger
+    _check("a player id is made once and kept", GameState.identity().length() >= 16 and GameState.identity() == GameState.identity())
+    _check("a save is stamped with its owner and time", String(GameState.save_dict().get("pid", "")) == GameState.identity() and float(GameState.save_dict().get("saved_at", 0.0)) > 0.0)
+    var before_credits: int = GameState.credits
+    _check("with nothing on the host, the local save starts the server's record", GameState.reconcile_save({}) == "fresh")
+    _check("an older host copy never rolls a crawler back", GameState.reconcile_save({"saved_at": GameState.saved_at - 10, "credits": 1}) == "sent" and GameState.credits == before_credits)
+    var took := GameState.reconcile_save({"saved_at": GameState.saved_at + 60, "credits": 4242, "pid": GameState.identity()})
+    _check("a newer host copy restores the crawl onto this install", took == "took" and GameState.credits == 4242)
+    GameState.credits = before_credits
+    GameState.save_game()
+    GameState.set_setting("autoaim", was_auto)
+    p._aim_hold = 0.0
+
     e.global_position = Vector2(30, 0)
     var hp0 := e.health
     var hits: int = p.attack()
@@ -5141,6 +5176,7 @@ func _selftest() -> void:
     var aim0: Vector2 = p.facing
     var aim_mouse0: bool = p.use_mouse_aim
     p.use_mouse_aim = true
+    p._aim_hold = 0.0  # not mid auto-target hold: this pair tests the pointer hand-off
     p.facing = Vector2.DOWN
     var d_key := InputEventKey.new()
     d_key.keycode = KEY_D
@@ -5164,6 +5200,7 @@ func _selftest() -> void:
     p.use_mouse_aim = true
     Input.parse_input_event(aim_m)
     Input.flush_buffered_events()
+    p._aim_hold = 0.0
     p.facing = Vector2.DOWN
     p._physics_process(0.016)
     var mouse_facing: Vector2 = p.facing
