@@ -92,6 +92,7 @@ const CREW_MAX := 3                       # AI crew CAP (offline only); how many
 const CREW_SCRIPT := preload("res://scripts/Crew.gd")
 var _crew_nodes: Array = []               # [{node, brain, entry}] -- the offline crew
 var _fill_nodes: Array = []                # [{node, brain, entry}] -- NPC fill crawlers
+var _party_nodes: Array = []            # [{node, brain, entry}] -- AI crewmates holding empty party seats
 var _dev_look: Dictionary = {}
 var _devour_kind := ""             # --devour=<kind>: QA hook, wear a form at floor start
 var _remotes: Dictionary = {}      # peer_id -> RemoteHero (the rest of the party)
@@ -654,6 +655,21 @@ func _demo_scene() -> void:
             m.global_position = wp.global_position + wrow[i]
             m.ghost = true
             m.set_physics_process(false)
+        return
+    if _demo == "arms":
+        ## one hero per weapon family, at rest and mid-strike: the proof that the
+        ## iron is drawn in hand and swings with the body
+        var ap: Node2D = null
+        for n in get_tree().get_nodes_in_group("player"):
+            ap = n
+            break
+        if ap == null:
+            return
+        ap.visible = false
+        var arms = preload("res://scripts/ArmsLineup.gd").new()
+        arms.labels = ["BLADE", "ROUNDS", "ARCANA"]
+        add_child(arms)
+        arms.global_position = ap.global_position + Vector2(0, 70)
         return
     if _demo == "styles":
         ## every silhouette in the catalogue, one palette, so the row can be judged
@@ -4105,6 +4121,7 @@ func _advance_floor() -> void:
         player.health_changed.emit(player.health, player.max_health)
     _crew_floor_start()
     _fill_floor()
+    _party_floor()
     if Net.mode == "host":
         Net.floor_num = next
         Net.rpc("welcome", Net.floor_seed, next)
@@ -4402,6 +4419,7 @@ func _on_teams_changed() -> void:
         return
     player.team_id = Net.my_team()
     _refresh_team_chip()
+    _party_floor()
     for id in _remotes.keys():
         var r = _remotes[id]
         if is_instance_valid(r):
@@ -6403,6 +6421,12 @@ func _selftest() -> void:
     Net.set_npc_fill(false)
     _check("fill off seats nobody", Net.fill_plan(1) == 0)
     _check("a crawler drops ALONE by default (fireteam %d)" % Net.fire_team, Net.fire_team == Net.FIRE_TEAM_MIN)
+    # Party fill: the host's empty team seats are held by AI crew until a crawler takes one
+    Net.set_fire_team(3)
+    _check("a team of three seats two AI crewmates beside the host", Net.party_plan(1) == 2)
+    _check("a crawler joining the party takes a seat back from the crew", Net.party_plan(2) == 1 and Net.party_plan(3) == 0)
+    Net.set_fire_team(Net.FIRE_TEAM_MIN)
+    _check("a one-seat team seats no AI crew", Net.party_plan(1) == 0)
     var lone_drop := Teams.assign_mode(ids, "teams", Net.fire_team)
     _check("...so a default floor is every crawler for themselves (%d teams)" % Teams.teams_in(lone_drop),
         Teams.teams_in(lone_drop) == 64 and Teams.largest_team(lone_drop) == 1)
@@ -7201,6 +7225,72 @@ func _fill_floor() -> void:
             rec["node"].free()
         if is_instance_valid(rec["brain"]):
             rec["brain"].free()
+
+# ---------------------------------------------------------------------------
+# THE PARTY FILL -- when the host opens a team, its empty seats are held by AI
+# crewmates (ALLY mood: they escort the host, they do not hunt the floor) until
+# a real crawler takes the seat. A player who joins evicts one crewmate; one who
+# leaves hands the seat back. Same Crew brain the offline crew drops with.
+# ---------------------------------------------------------------------------
+func _party_floor() -> void:
+    if Net.mode != "host" or not is_instance_valid(player):
+        _clear_party()
+        return
+    var my: int = Net.my_team()
+    var real := 1                                    # the host holds the first seat
+    for id in _remotes.keys():
+        var r = _remotes[id]
+        if is_instance_valid(r) and r.get("is_bot") != true and int(r.get("team", -1)) == my:
+            real += 1
+    # a fallen crewmate does not crawl again: the seat goes to a fresh body
+    for rec in _party_nodes.duplicate():
+        var b: Node = rec["node"]
+        if not is_instance_valid(b) or not b.visible or b.health <= 0:
+            _party_nodes.erase(rec)
+            if is_instance_valid(b):
+                b.free()
+            if is_instance_valid(rec["brain"]):
+                rec["brain"].free()
+    var want: int = Net.party_plan(real)
+    while _party_nodes.size() > want:
+        var rec: Dictionary = _party_nodes.pop_back()
+        if is_instance_valid(rec["node"]):
+            rec["node"].free()
+        if is_instance_valid(rec["brain"]):
+            rec["brain"].free()
+    while _party_nodes.size() < want:
+        _seat_party_bot()
+    for rec in _party_nodes:
+        if is_instance_valid(rec["node"]):
+            rec["node"].team_id = my
+
+func _seat_party_bot() -> void:
+    var idx := _party_nodes.size()
+    var cname := String(Defs.CREW_NAMES[idx % Defs.CREW_NAMES.size()])
+    var entry := {"name": cname, "crawls": 0, "grudge": {}, "outlaw": false}
+    var bot: Node = PLAYER_SCRIPT.new()
+    bot.is_bot = true                       # set before add_child: _ready reads it
+    bot.hero_name = cname
+    var rid := String(Defs.RACE_ORDER[randi() % Defs.RACE_ORDER.size()])
+    var cid := String(Defs.CLASS_ORDER[randi() % Defs.CLASS_ORDER.size()])
+    Defs.build_player(bot, rid, cid, "female" if randf() < 0.5 else "male")
+    bot.look = GameState.look
+    add_child(bot)
+    bot.global_position = player.global_position + Vector2(randf_range(-46.0, 46.0), randf_range(-46.0, 46.0))
+    var brain: Node = CREW_SCRIPT.new()
+    add_child(brain)
+    brain.brain(bot, entry)
+    var rec := {"node": bot, "brain": brain, "entry": entry}
+    bot.died.connect(_on_bot_died.bind(rec))
+    _party_nodes.append(rec)
+
+func _clear_party() -> void:
+    for rec in _party_nodes:
+        if is_instance_valid(rec["node"]):
+            rec["node"].free()
+        if is_instance_valid(rec["brain"]):
+            rec["brain"].free()
+    _party_nodes.clear()
 
 func _seat_fill_bot() -> void:
     var idx := _fill_nodes.size()

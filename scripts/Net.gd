@@ -626,6 +626,19 @@ func set_fire_team(n: int) -> void:
 func set_npc_fill(on: bool) -> void:
 	npc_fill = on
 
+## The host's empty party seats: on by default, because a team you asked for
+## should not be a team you wait for. The crewmates step aside one by one as
+## real crawlers join (the host re-plans on every roster change).
+var party_fill := true
+
+## How many AI crewmates hold the host's empty fireteam seats. Pure: 0 when off,
+## when the team is a solo, or when real crawlers already fill every seat.
+## `real` counts real crawlers on the host's team, the host included.
+func party_plan(real: int) -> int:
+	if not party_fill or fire_team <= FIRE_TEAM_MIN:
+		return 0
+	return maxi(0, fire_team - real)
+
 func team_of(id: int) -> int:
 	if teams.has(id):
 		return int(teams[id])
