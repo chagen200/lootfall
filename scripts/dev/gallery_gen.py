@@ -46,6 +46,8 @@ CARDS = [
      "IRON WIDOW on the bar and STAND STILL, WIDOWMAKER. on screen. Bosses are the only thing down here that hits back properly."),
     ("12_combat", "Numbers do the talking", "combat",
      "Damage numbers, hit flash, kill pop. Combat reads at a glance so the decision is position, not parsing a tooltip."),
+    ("40_arms", "Iron in hand", "combat",
+     "Every trade's weapon is drawn in the hero's grip - blade, rounds and arcana rest in hand and swing with the strike. Body and iron are drawn to the same hand, so the doll reads armed the moment the floor drops."),
     ("11_bestiary", "Six species, six silhouettes", "combat",
      "Wretch, skitter, brute and the three deeper species each get their own 4x4 sheet and palette, so a pack reads at a glance. The gold chevron is the aggro tell - it only shows once a mob locks on."),
     ("26_bestiary_full", "The pack, lit", "combat",
@@ -71,7 +73,7 @@ CARDS = [
     ("20_death", "Run over: the receipt", "economy",
      "Floor reached, kills, elites, gold lost and gold banked. Every number on this screen is the cost of the gamble."),
     ("17_muster", "The muster", "systems",
-     "Four seats, host or join, pick your body, your form and your trade before the lift goes down. You drop alone by default - raise TEAM to fill a squad of up to four, and the host can seat a full 64-crawler floor (NPC rivals pad empty seats when NPC FILL is on)."),
+     "Four seats, host or join, pick your body, your form and your trade before the lift goes down. You drop alone by default - raise TEAM to fill a squad of up to four, and the host can seat a full 64-crawler floor. Any seat a friend has not claimed is held by an AI crewmate who steps aside the moment a real crawler joins; NPC FILL pads the floor with rivals."),
     ("33_crew", "The crew", "systems",
      "Solo, but never alone - three named crawlers fill the empty seats: they follow, they cover you, they keep their word. Flatten one with your own hand and it remembers your name."),
     ("34_house_interior", "The safehouse", "systems",
@@ -79,7 +81,7 @@ CARDS = [
     ("35_floor_zero", "Floor Zero", "systems",
      "The surface - the town every run leaves from. Train at the yard, spend at the market, claim the house, buy a perk at the shrine, then take the stairs down. Nobody starts the crawl cold."),
     ("19_party", "Co-op, four seats", "systems",
-     "Two AI crewmates ghosted in beside the player - a filled team, which is opt-in: a crawler drops alone until TEAM is raised. Those same seats scale: fireteams, squads of eight, lone wolves or a mixed drop seating up to 64 crawlers, host-seated at the lift."),
+     "Two AI crewmates ghosted in beside the player - a filled team, which is opt-in: a crawler drops alone until TEAM is raised, and every seat a friend leaves open is held by an AI crewmate until they join. Those same seats scale: fireteams, squads of eight, lone wolves or a mixed drop seating up to 64 crawlers, host-seated at the lift."),
     ("29_switchboard", "The switchboard", "systems",
      "The host's rule desk, mid-floor [G]. Drop mode, eight event presets and eight mechanic knobs - Blood Moon is applied, so the board reads gold and every crawler down here feels the flip the instant it lands. Campaign mode seats a four-chair co-op crawl; every knob lands mid-floor, no lobby required."),
     ("18_ticker", "The ticker", "systems",
@@ -283,7 +285,7 @@ def main() -> int:
     <div class="kicker">capture wall &middot; in development</div>
     <h1>LOOT<span>FALL</span></h1>
     <p style="margin:20px 0 4px"><a href="https://chagen200.github.io/lootfall-play/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 28px;border:2px solid #e8c05a;border-radius:8px;color:#ffe08a;font-weight:800;letter-spacing:.14em;text-decoration:none;font-size:18px;background:rgba(232,192,90,.08)">PLAY IN BROWSER &rarr;</a></p>
-    <p class="tagline">A cooperative arcade dungeon crawl — you drop alone unless you fill a team, and the drop also seats squads and lone crawlers on floors of up to sixty-four. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent. Every floor is a 20-minute clock — the way down opens in the last five minutes, and the collapse at zero takes anything still down there. Clearing floor 10 wins the run and opens the prestige dive: 18 floors total. The host can flip the whole night with one click: nine event presets, from classic to horde night to hunter games.</p>
+    <p class="tagline">A cooperative arcade dungeon crawl — you drop alone or at the head of a team of friends and AI crewmates, and the drop also seats squads and lone crawlers on floors of up to sixty-four. Clear the floor, kill the Gatekeeper, then choose: bank what you carry, or go deeper where the loot multiplies and the dying is permanent. Every floor is a 20-minute clock — the way down opens in the last five minutes, and the collapse at zero takes anything still down there. Clearing floor 10 wins the run and opens the prestige dive: 18 floors total. The host can flip the whole night with one click: nine event presets, from classic to horde night to hunter games.</p>
     <div class="stats">
       <span class="stat"><b>{st['races']}</b> races</span>
       <span class="stat"><b>{st['classes']}</b> classes</span>

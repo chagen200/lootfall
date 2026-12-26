@@ -768,7 +768,7 @@ func _coop_strip(root: Control) -> void:
 	_team_btn.focus_mode = Control.FOCUS_NONE
 	_team_btn.add_theme_font_size_override("font_size", 16)
 	Chrome.btn(_team_btn, Color(0.1, 0.09, 0.05), Color(0.6, 0.5, 0.25))
-	_team_btn.tooltip_text = "1 = you alone. Raise it to fill a team (AI crew offline, fireteam size when hosting)."
+	_team_btn.tooltip_text = "1 = you alone. Raise it to fill a team - AI crewmates hold the open seats until friends join."
 	_team_btn.pressed.connect(_cycle_team)
 	root.add_child(_team_btn)
 	_fill_btn = Button.new()

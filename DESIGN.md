@@ -555,6 +555,16 @@ default). Offline the same TEAM chip (and Options > TEAM SIZE) sets `GameState.c
 damage at the *model* level, not in a menu. `mixed` and `solo` remain one button away
 on the intake chip for a deliberate deathmatch.
 
+**Online, an open seat is held by an AI crewmate** (Chase, 2026-12-26: "when forming
+team ask how many in party then fill up with npc unless players join"). When the host raises
+TEAM above the number of humans seated, the empty seats of the host's team are filled with
+allied AI crewmates at the lift (`Net.party_fill`, `Net.party_plan`). A real player who joins
+takes a seat back from the crew, and the crewmate steps aside; a fallen crewmate's seat gets a
+fresh body on the next floor. This is the SAME rule offline and online - raise TEAM and the crew
+fills what friends have not claimed - so the only difference between a solo host and a
+four-chair party is who holds the other three seats. **NPC FILL is a different switch**: it pads
+the floor with RIVALS toward the 64-crawler cap, never allies.
+
 **Breathing floors** - `FloorManager.arena_extent(floor)`: 2400 half-width on floor
 1, tightening 80px per floor to 1600 at floor 11 (prestige holds there). A floor
 is a place to search, not a room to cross (Chase, 2026-12-23: big floors; 2026-12-25:
