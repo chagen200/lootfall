@@ -281,7 +281,8 @@ static func _region(layer: Dictionary, row: int, phase: float) -> Rect2:
 ## Looks.resolve(). Returns false when there is no art for this race.
 ## `decor` draws the ground shadow and the footing ring - menu cards turn it off
 ## so a 92px portrait is not wrapped in a hula hoop.
-static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary, facing: Vector2, layers: Dictionary, phase: float, decor := true, ring: Color = Color(0.45, 0.85, 1.0, 0.42)) -> void:
+static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary, facing: Vector2, layers: Dictionary, phase: float, decor := true, ring: Color = Color(0.45, 0.85, 1.0, 0.42), rot: float = 0.0, warp: Vector2 = Vector2.ONE,
+			alpha: float = 1.0, flash: float = 0.0) -> void:
 	if layers.is_empty():
 		return
 	var row: int = row_for(facing)
@@ -289,7 +290,7 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 	# full-colour art ignores the slot colour; greyscale masks get tinted
 	var straight: bool = String(first.get("tint", "mask")) == "color"
 	var cell: float = float(first.cell) * s
-	var dest := Rect2(at - Vector2(cell * 0.5, cell * _foot_for(first, row)), Vector2(cell, cell))
+	var dest := Rect2(-Vector2(cell * 0.5, cell * _foot_for(first, row)), Vector2(cell, cell))  # transform-relative: the pivot below carries at
 	if decor:
 		# ground cue first, so the art sits on the same shadow as the vector hero
 		ci.draw_set_transform(at + facing * 1.2 * s, 0.0, Vector2(1.0, 0.52))
@@ -304,4 +305,8 @@ static func draw_hero_sheet(ci: CanvasItem, at: Vector2, s: float, c: Dictionary
 		# the glow slot is the weapon: keep it bright so it reads at arcade speed
 		if slot == "glow":
 			tint = tint.lerp(Color.WHITE, 0.35)
-		ci.draw_texture_rect_region(layer.tex, dest, _region(layer, row, phase), tint)
+		# hero pose: the art leans and stretches around the feet anchor, and fades
+		var lit: Color = Color(tint.r + (1.0 - tint.r) * flash, tint.g + (1.0 - tint.g) * flash, tint.b + (1.0 - tint.b) * flash, tint.a * alpha)
+		ci.draw_set_transform(at, rot, warp)
+		ci.draw_texture_rect_region(layer.tex, dest, _region(layer, row, phase), lit)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

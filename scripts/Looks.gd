@@ -6,6 +6,7 @@ extends RefCounted
 ## catalogue changes. Nothing here touches damage, speed or gold - cosmetics
 ## never pay for power, that is the rule the whole shop hangs on.
 
+const HERO_POSE := preload("res://scripts/HeroPose.gd")
 const SLOTS := ["body", "cloak", "accent", "glow"]
 
 const SLOT_NAMES := {
@@ -330,7 +331,8 @@ static func cycle_ring(look: Dictionary, dir: int, unlocked = null) -> Dictionar
 
 ## Paint a hero at `at`, scaled by `s`. Both the live player and the preview
 ## sheet call this, so the sheet can never lie about what you get.
-static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male", decor := true) -> void:
+static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, facing: Vector2, race: String = "", phase: float = 0.0, gender: String = "male", decor := true, pose_state: String = "", pose_prog: float = 0.0, weapon: String = "",
+			hit_dir: Vector2 = Vector2.ZERO) -> void:
 	var c: Dictionary = resolve(look)
 	var rc: Color = ring_color(ring_of(look))
 	# real art wins over the vector doll: layered greyscale masks tinted per slot.
@@ -340,7 +342,17 @@ static func draw_hero(ci: CanvasItem, at: Vector2, s: float, look: Dictionary, f
 	if art != "":
 		var layers: Dictionary = SpriteSheets.hero_layers(art, gender)
 		if not layers.is_empty():
-			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor, rc)
+			var pose_row: int = SpriteSheets.row_for(facing)
+			var pose_cell: Dictionary = layers.values()[0]
+			var behind: bool = HERO_POSE.build(pose_state, pose_prog, facing, weapon, phase, hit_dir,
+					float(pose_cell.cell), SpriteSheets._foot_for(pose_cell, pose_row), pose_row)
+			if behind:
+				# facing away: the weapon hangs on the far side of the body
+				HERO_POSE.draw_weapon(ci, at, s)
+			SpriteSheets.draw_hero_sheet(ci, at, s, c, facing, layers, phase, decor, rc, HERO_POSE.body_rot(), Vector2(HERO_POSE.body_scale_x(), HERO_POSE.body_scale_y()),
+			HERO_POSE.body_alpha(), HERO_POSE.body_flash())
+			if not behind:
+				HERO_POSE.draw_weapon(ci, at, s)
 			return
 	var side: Vector2 = facing.orthogonal()
 	# ground cue: a soft shadow plus a thin footing ring so the hero never gets lost

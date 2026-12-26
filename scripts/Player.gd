@@ -902,7 +902,7 @@ func _draw() -> void:
             pose_at = _hit_dir * (7.0 * hk) + Vector2(randf_range(-1.2, 1.2), randf_range(-1.2, 1.2))
             pose_s = 1.34 * (1.0 - 0.06 * hk)
         "death":
-            pose_s = 1.34 * (1.0 - 0.30 * prog)
+            pose_s = 1.34 * (1.0 - 0.06 * prog)
     ## Dash-end settle: after the burst stops, the body skids a couple of pixels
     ## forward and squashes before springing back to its full height.
     if _settle_t > 0.0:
@@ -920,7 +920,7 @@ func _draw() -> void:
         var t := 1.0 - mimic_time / MIMIC_FORM_TIME
         draw_arc(Vector2.ZERO, 21.0, -0.5, TAU - 0.5, 28, Color(0.95, 0.78, 0.32, 0.45 + 0.25 * sin(t * 12.0)), 2.0)
         return
-    Looks.draw_hero(self, pose_at, pose_s, look, facing, race_id, anim_phase, gender)
+    Looks.draw_hero(self, pose_at, pose_s, look, facing, race_id, anim_phase, gender, true, anim_state, _anim_progress(), weapon_family, _hit_dir)
     if anim_state == "cast":
         # a rising rune-ring under a caster so the cast reads at a glance
         var cr := 14.0 + 12.0 * prog
