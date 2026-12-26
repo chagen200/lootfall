@@ -75,6 +75,20 @@ func set_setting(key: String, v: bool) -> void:
 	settings[key] = v
 	save_game()
 	settings_changed.emit(key, v)
+
+## The verb list on the HUD. Off keeps the frame slim. A save that has never been
+## asked keeps the list up through its first dive (descents counts dives started, so
+## 2 = the second dive), so the keys are learned before they go quiet.
+## --hints=off / --hints=on on a capture flips it for that run only; it is never saved.
+static var qa_hints := -1
+
+
+func hud_hints() -> bool:
+	if qa_hints >= 0:
+		return qa_hints == 1
+	if settings.has("hud_hints"):
+		return bool(settings["hud_hints"])
+	return descents < 2
 var first_run_done := false    # FIRST DIVE objectives shown once, then never again
 var look: Dictionary = {}      # cosmetic slots (body/cloak/accent/glow) -> palette index
 

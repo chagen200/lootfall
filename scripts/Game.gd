@@ -347,6 +347,9 @@ func _ready() -> void:
         elif s.begins_with("--hud="):
             ## QA: force one of the pre-made readout layouts for a capture
             _hud_force = s.substr(6)
+        elif s.begins_with("--hints=off") or s.begins_with("--hints=on"):
+            ## QA: verb list forced for a capture, in memory only - never reaches the save
+            GameState.qa_hints = 1 if s.ends_with("on") else 0
         elif s == "--fill":
             ## host-side NPC fill: pad the roster to the cap with AI crawlers
             Net.set_npc_fill(true)
@@ -3961,6 +3964,11 @@ func _unhandled_input(event: InputEvent) -> void:
             hud.cycle_layout()       # spread / focus / cinema; the pick is saved
         get_viewport().set_input_as_handled()
         return
+    if k == KEY_F2:
+        if is_instance_valid(hud) and hud.has_method("toggle_hints"):
+            hud.toggle_hints()     # verb list on the HUD; the pick is saved
+        get_viewport().set_input_as_handled()
+        return
     if k >= KEY_1 and k <= KEY_4:
         if not _dead:
             _use_pack_slot(k - KEY_1)
@@ -6759,6 +6767,27 @@ func _pack_test() -> void:
         and hud_probe.has_method("apply_layout") and hud_probe.has_method("cycle_layout"))
     var saved_layout := String(GameState.hud_layout)
     _check("the chosen layout is saved with the run (%s)" % saved_layout, saved_layout == "spread")
+    # The verb list is a switch, not furniture: a save that was never asked keeps it
+    # through the first dive; after that it is quiet until F2 (or Options) asks.
+    var kept_hint_asked: bool = GameState.settings.has("hud_hints")
+    var kept_hint_val = GameState.settings.get("hud_hints")
+    var kept_descents: int = GameState.descents
+    GameState.settings.erase("hud_hints")
+    GameState.descents = 0
+    var first_dive_hints: bool = GameState.hud_hints()
+    GameState.descents = 2
+    var later_dive_hints: bool = GameState.hud_hints()
+    GameState.set_setting("hud_hints", true)
+    var asked_hints: bool = GameState.hud_hints()
+    GameState.descents = kept_descents
+    if kept_hint_asked:
+        GameState.settings["hud_hints"] = kept_hint_val
+    else:
+        GameState.settings.erase("hud_hints")
+    GameState.save_game()  # leave the slot as the check found it
+    _check("key hints ride a first dive, go quiet after it and return on request (%s/%s/%s)" % [
+        first_dive_hints, later_dive_hints, asked_hints],
+        first_dive_hints and not later_dive_hints and asked_hints and hud_probe.has_method("toggle_hints"))
     ## The quest log is derived, not authored: it reads the same numbers the strip
     ## prints, so the objective and the counter can never disagree.
     hud_probe.kills = 3

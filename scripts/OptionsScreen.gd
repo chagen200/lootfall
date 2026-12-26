@@ -10,6 +10,7 @@ signal closed
 
 const ROWS := [
 	{"id": "layout", "name": "HUD LAYOUT", "desc": "spread / focus / cinema - cycle it here or press F1"},
+	{"id": "hud_hints", "name": "KEY HINTS", "desc": "the verb list on the HUD - F2 flips it in a dive too"},
 	{"id": "shake", "name": "SCREEN SHAKE", "desc": "camera punch on hits and kills"},
 	{"id": "numbers", "name": "FLOATING NUMBERS", "desc": "damage and gain text in the world"},
 	{"id": "dressing", "name": "FLOOR DRESSING", "desc": "props, torches and dust motes"},
@@ -55,7 +56,7 @@ func _build() -> void:
 
 	var panel := Panel.new()
 	panel.position = Vector2(140, 40)
-	panel.size = Vector2(1000, 620)
+	panel.size = Vector2(1000, 664)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.055, 0.07, 1.0)
 	sb.border_color = Color(0.30, 0.34, 0.42, 1.0)
@@ -79,15 +80,15 @@ func _build() -> void:
 
 	var div := ColorRect.new()
 	div.color = Color(0.22, 0.22, 0.26, 0.8)
-	div.position = Vector2(26, 420)
+	div.position = Vector2(26, 460)
 	div.size = Vector2(940, 1)
 	panel.add_child(div)
 
-	_detail = _mk(Vector2(26, 432), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
+	_detail = _mk(Vector2(26, 472), Vector2(940, 70), 17, Color(0.72, 0.72, 0.8))
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(_detail)
 
-	var hint := _mk(Vector2(26, 560), Vector2(940, 26), 15, Color(0.5, 0.5, 0.58))
+	var hint := _mk(Vector2(26, 592), Vector2(940, 26), 15, Color(0.5, 0.5, 0.58))
 	hint.text = "W/S select   ENTER toggle   ESC/O close   (O opens this from anywhere)"
 	panel.add_child(hint)
 
@@ -107,6 +108,8 @@ func _state(i: int) -> bool:
 		return not Sfx.muted
 	if id == "layout":
 		return true
+	if id == "hud_hints":
+		return GameState.hud_hints()
 	if id == "crew":
 		return GameState.crew_size > 0
 	if id == "touch":

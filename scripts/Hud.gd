@@ -11,6 +11,7 @@ extends CanvasLayer
 ##   bottom-right .... radar, with the party count above it
 ##
 ## F1 cycles three pre-made layouts (spread / focus / cinema); the choice is saved.
+## The verb list is a switch too: F2, or Options > KEY HINTS (GameState.hud_hints).
 
 const Items := preload("res://scripts/Items.gd")
 const Themes := preload("res://scripts/Themes.gd")
@@ -63,6 +64,8 @@ var _gold_lbl: Label
 var _pack_lbl: Label
 var _box_lbl: Label
 var _keys: Label
+var _hints_last := true       # what the rail was last stacked around
+var _nudge_t := -1.0          # counts down to the one-time "hints went quiet" note
 var _rail: Control
 var _rail_box: VBoxContainer
 
@@ -228,7 +231,7 @@ func _ready() -> void:
     _rail_box.add_child(_box_lbl)
 
     _keys = _mk_label(12, Color(0.40, 0.47, 0.56))
-    _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract\n[F] forge   [V] pact   [P] party   [O] options   [F1] layout   [M] sound"
+    _keys.text = "[B] shop   [H] safehouse   [Q] descend   [E] extract\n[F] forge   [V] pact   [P] party   [O] options   [F1] layout   [F2] keys   [M] sound"
 
     _rail_box.add_child(_keys)
 
@@ -296,6 +299,10 @@ func _ready() -> void:
         add_child(radar)
 
     apply_layout(layout, false)
+    # The first dive that opens without the verb list says where it went, once.
+    # A capture forcing the list off is not a player meeting the quiet, so it stays mute.
+    if GameState.qa_hints < 0 and not GameState.hud_hints() and not GameState.settings.has("hud_hints") and GameState.descents == 2:
+        _nudge_t = 3.0
 
 ## Three arrangements of the same cards. `announce` says the name on screen, so
 ## cycling with F1 tells you what you landed on instead of silently reshuffling.
@@ -310,6 +317,12 @@ func apply_layout(name: String, announce: bool = true) -> void:
 func cycle_layout() -> void:
     var i := LAYOUTS.find(layout)
     apply_layout(LAYOUTS[(i + 1) % LAYOUTS.size()])
+
+# F2, or Options > KEY HINTS. The pick is saved, so a slim frame stays slim.
+func toggle_hints() -> void:
+    var on: bool = not GameState.hud_hints()
+    GameState.set_setting("hud_hints", on)
+    show_message("KEY HINTS %s%s" % ["ON" if on else "OFF", "" if layout != "cinema" else "  (the cinema layout hides the rail)"], 1.8)
 
 ## Layouts only move whole cards; each card keeps its own size and its own contents,
 ## so a preset can never clip a line off a plate.
@@ -345,7 +358,7 @@ func _refresh_anchors() -> void:
             _vitals.position = Vector2(16, 16)
             _quest.position = Vector2(16, 16 + v_h + 10)
     _strip.position = Vector2(w * 0.5 - _strip.size.x * 0.5, 8)
-    _keys.visible = not touch      # the verbs live on the buttons now
+    _keys.visible = not touch and GameState.hud_hints()      # the verbs live on the buttons now
     if radar != null:
         radar.position = Vector2(w - 184 - (24.0 if touch else 16.0), 84.0 if touch else h - 184 - 16)
     _team.position = Vector2(w - 208, h - 184 - 42)
@@ -538,6 +551,12 @@ func _process(delta: float) -> void:
         radar.extent = floor_mgr.arena_extent(floor_mgr.floor_num)   # the rim tracks the arena as floors tighten
     _msg_t = max(0.0, _msg_t - delta)
     _gate_t += delta
+    if _nudge_t > 0.0:
+        _nudge_t -= delta
+        if _nudge_t <= 0.0:
+            _nudge_t = -1.0
+            if _msg_t <= 0.0:  # never talk over something the game is saying
+                show_message("KEY HINTS OFF - F2 brings them back, O opens options", 4.0)
     if _msg and _msg_t <= 0.0:
         _msg.text = ""
         if _msg_bg:
@@ -611,8 +630,13 @@ func _process(delta: float) -> void:
     _pack_lbl.visible = _pack_lbl.text != "" and layout != "cinema"
     _box_lbl.text = _box_line()
     _box_lbl.visible = _box_lbl.text != "" and layout != "cinema"
-    _keys.visible = layout != "cinema"
+    _keys.visible = layout != "cinema" and GameState.hud_hints()
     _rail.visible = layout != "cinema" and (_pack_lbl.visible or _box_lbl.visible or _keys.visible)
+    # The rail is measured to stack the cards off it, so a flipped hint list
+    # re-anchors the frame on the tick it lands on.
+    if _keys.visible != _hints_last:
+        _hints_last = _keys.visible
+        _refresh_anchors()
 
     # boss
     var live_boss: bool = is_instance_valid(boss) and boss.health > 0
@@ -724,8 +748,13 @@ func _tick(delta: float) -> void:
     _pack_lbl.visible = _pack_lbl.text != "" and layout != "cinema"
     _box_lbl.text = _box_line()
     _box_lbl.visible = _box_lbl.text != "" and layout != "cinema"
-    _keys.visible = layout != "cinema"
+    _keys.visible = layout != "cinema" and GameState.hud_hints()
     _rail.visible = layout != "cinema" and (_pack_lbl.visible or _box_lbl.visible or _keys.visible)
+    # The rail is measured to stack the cards off it, so a flipped hint list
+    # re-anchors the frame on the tick it lands on.
+    if _keys.visible != _hints_last:
+        _hints_last = _keys.visible
+        _refresh_anchors()
 
     # boss
     var live_boss: bool = is_instance_valid(boss) and boss.health > 0
