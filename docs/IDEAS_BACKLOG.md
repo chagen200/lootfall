@@ -49,7 +49,7 @@
 - **Enclosed, maze-like areas next to big open arenas (in flight 2026-12-25):** "more closed-in areas, maze like, and big open areas for big battles". The deck layout moves from scattered blocks toward corridors/pockets plus open plazas.
 - **On-screen controls vs touch (done 2026-12-25):** Options > TOUCH CONTROLS (auto / on / off) so a player never gets both when they do not want them.
 
-## Parked 2026-12-26 (session 7) - Ascenfell as a look/feel reference
+## Parked 2026-12-25 (session 7) - Ascenfell as a look/feel reference
 Chase: "I like the view of this and this game has a lot I like and want to see in lootfall" - Steam app 5539860 (top-down pixel-art co-op dungeon crawler). Read off the store shots:
 - **The view:** a calm, square-on top-down room with the whole fight readable at once - squad, monsters, loot and both exits on screen together. NOTE: `Player.CAM_ZOOM` is 1.32 on purpose (12-25: "the view sat too far out" at 1.12), so this is NOT a request to zoom back out; what reads well is the clear room, not the distance.
 - **Light:** warm torch pools on sepia brick, dark outside the light, a soft vignette on the edges. The floor is lit where the player is and falls away; ours is a flat, even grey-blue.

@@ -2158,7 +2158,7 @@ func _houseplay() -> void:
         _quit_soon(1)
 
 
-## The layout seed this run is built from (Chase, 2026-12-26: "lot of the screens
+## The layout seed this run is built from (Chase, 2026-12-25: "lot of the screens
 ## show the same kinda layout"). Every run used to be laid out from fixed
 ## constants, so a given floor number was the same maze every time. A real run now
 ## rolls a new seed when it starts: a fresh maze, plaza set, safehouse spot, exit
