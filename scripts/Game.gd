@@ -495,6 +495,8 @@ func _demo_scene() -> void:
         for i in mini(3, _crew_nodes.size()):
             var rec: Dictionary = _crew_nodes[i]
             var bot: Node = rec["node"]
+            if is_instance_valid(player):
+                bot.global_position = player.global_position + Vector2(-120 + i * 120, -90)
             if not is_instance_valid(bot):
                 continue
             var lab := Label.new()
@@ -657,6 +659,8 @@ func _demo_scene() -> void:
             m.set_physics_process(false)
         return
     if _demo == "arms":
+        if _dressing != null:
+                _dressing.visible = false
         ## one hero per weapon family, at rest and mid-strike: the proof that the
         ## iron is drawn in hand and swings with the body
         var ap: Node2D = null
@@ -1007,6 +1011,7 @@ func _on_title_done() -> void:
     _show_intake()
 
 func _on_intake_started(r: String, c: String, g := "male") -> void:
+    _roll_run_seed()
     race_id = r
     class_id = c
     gender = g if Defs.GENDERS.has(g) else "male"
@@ -2153,6 +2158,37 @@ func _houseplay() -> void:
         _quit_soon(1)
 
 
+## The layout seed this run is built from (Chase, 2026-12-26: "lot of the screens
+## show the same kinda layout"). Every run used to be laid out from fixed
+## constants, so a given floor number was the same maze every time. A real run now
+## rolls a new seed when it starts: a fresh maze, plaza set, safehouse spot, exit
+## route and prop scatter every drop. QA captures (--pick, --demo, --shot ...) keep
+## the old 1337 so every shot and selftest stays reproducible; --seed=N pins a layout.
+var _run_seed: int = 1337
+
+func _roll_run_seed() -> void:
+    for a in OS.get_cmdline_user_args():
+        if String(a).begins_with("--seed="):
+            _run_seed = int(String(a).trim_prefix("--seed="))
+            return
+    if Net.mode != "solo" or not OS.get_cmdline_user_args().is_empty():
+        return
+    # Sfx._build() pins the GLOBAL rng (seed 1337) and runs first, so plain randi()
+    # hands every launch the same number (measured: two boots, one seed). Wall clock
+    # and engine ticks differ on every start, so the roll is new each time.
+    var clk: int = int(Time.get_unix_time_from_system()) & 0xFFFFFFFF
+    var tick: int = Time.get_ticks_usec() & 0xFFFFFF
+    _run_seed = int((clk * 2654435761 + tick * 40503) & 0x7FFFFFFF)
+
+## Seed the exits, safehouse, walls and dressing read. Solo and the host play their own
+## roll; a joiner plays the host's. The host's roll is stored as Net.floor_seed, which
+## is exactly what welcome() hands a newcomer, so friends get the host's maze.
+func _layout_seed() -> int:
+    if Net.mode == "client":
+        return int(Net.floor_seed)
+    Net.floor_seed = _run_seed
+    return _run_seed
+
 ## --- floor exits -----------------------------------------------------------
 ## Every floor has one main stair (behind the Gatekeeper) plus bonus routes.
 ## The routes are pads you have to stand on: more of them, and freer, up top;
@@ -2160,7 +2196,7 @@ func _houseplay() -> void:
 
 func _rebuild_exits() -> void:
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
-    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    var seed_v: int = _layout_seed()
     var ext_k: float = (fm.arena_extent(f) if is_instance_valid(fm) else 1100.0) / 1100.0
     exits = EXITS_SCRIPT.plan(f, seed_v, ext_k)
     _place_house()
@@ -2184,7 +2220,7 @@ func _relayout_dressing() -> void:
         for we in exits:
             wall_keep.append(Vector2(we["pos"]))
         _floor_art.keep_out = wall_keep
-        _floor_art.roll(int(fm.floor_num) * 9283 + 77)
+        _floor_art.roll(_layout_seed() + int(fm.floor_num) * 9283 + 77)
     if is_instance_valid(_dressing):
         _dressing.queue_free()
     _dressing = null
@@ -2194,7 +2230,7 @@ func _relayout_dressing() -> void:
     if not is_instance_valid(fm):
         return
     var f: int = int(fm.floor_num)
-    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    var seed_v: int = _layout_seed()
     var ext: float = fm.arena_extent(f)
     # the DRESSING switch owns the air too: props, torches, dust, weather
     if not GameState.setting("dressing"):
@@ -2347,7 +2383,7 @@ func _place_house() -> void:
         _house.queue_free()
     _house = null
     var f: int = int(fm.floor_num) if is_instance_valid(fm) else 1
-    var seed_v: int = int(Net.floor_seed) if Net.mode != "solo" else 1337
+    var seed_v: int = _layout_seed()
     var at: Vector2 = SAFEHOUSE.spot(f, seed_v, (fm.arena_extent(f) if is_instance_valid(fm) else 1100.0) / 1100.0)
     if is_instance_valid(player) and player.global_position != Vector2.ZERO:
         if at.distance_to(player.global_position) < 210.0:
@@ -3689,6 +3725,7 @@ func _open_autopsy(reason: String, lost: int = 0, banked: int = 0) -> void:
     _summary.open(reason, sub_line, rows, GameState.achievement_points - _run_ap0, _run_achs)
 
 func _on_autopsy_retry() -> void:
+    _roll_run_seed()
     get_tree().paused = false
     get_tree().reload_current_scene()
 
